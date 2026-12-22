@@ -12,7 +12,7 @@ const SID = '11111111-2222-3333-4444-555555555555'
 const L = '/h/.lean-agent'
 const T1 = `${L}/threads/t1`
 const PANE = pane()
-// (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would, from the world as it is when the desk has started)
+// (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would
 const inDesk = async ($: any) => {
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
   if (cur) await seedDoctor(cur, ROOT)
@@ -20,7 +20,7 @@ const inDesk = async ($: any) => {
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const has = async (ui: any, re: RegExp) => (await texts(ui)).some(t => re.test(t))
 
-// the mod's own store beneath the pane is a map the spec can read: the requests, the signing key and the approvals live in it
+// the mod's own store beneath the pane is a map the spec can read: the requests
 let cur: ReturnType<typeof fakeHost> | null = null
 function world(on: any) {
   resetLocks()

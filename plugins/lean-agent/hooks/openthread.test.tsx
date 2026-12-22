@@ -21,7 +21,7 @@ const PANE = {
 } as const
 const row = (o: Record<string, unknown> = {}) => ({ sessionId: SID, id: SID.slice(0, 8), name: 't1 · x', cwd: FOLDER, startedAt: 1, status: 'idle', state: 'done', pid: 42, ...o })
 
-// t1 reported blocked with an approval; its session is `rows[0]`; `claude stop` takes the process away; every step is logged in order
+// t1 reported blocked with an approval; its session is `rows[0]`; `claude stop` takes the process away
 function world(rows: any[], on: any = null, last: Record<string, unknown> = { state: 'blocked', approval: ACTION }) {
   resetLocks()
   resetViewCache()

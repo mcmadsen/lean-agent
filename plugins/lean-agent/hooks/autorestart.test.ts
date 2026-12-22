@@ -182,7 +182,7 @@ test('desk tick: never mid-turn, one per 10 minutes, stale checkpoints are dropp
   await autoRestartTick(d.host, { agents: rows(), restart: async () => (n++, ok) })
   expect(marker(d).pending).toBeUndefined()
   expect(n).toBe(1)
-  // a failing restart: retried at every timer tick, ONE notice (reason, offers restart) after five tries, never silently dropped
+  // a failing restart: retried at every timer tick, ONE notice (reason, offers restart) after five tries
   const e = setup().h
   await end(e)
   let tries = 0

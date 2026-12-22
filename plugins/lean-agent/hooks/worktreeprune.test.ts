@@ -412,7 +412,7 @@ test('lean_worktree prune is a dry run of the thread\'s project, prune-confirm r
   expect(d.ok).toBe(true)
   expect(d.text).toContain('1 safe to prune')
   expect(w.removed).toEqual([])
-  // removing needs the user's own typed order, here as for the doctor; the project parameter does not widen it
+  // removing needs the user's own typed order, here as for the doctor
   const no = await threadTool(w.h.host, 't1', 'lean_worktree', { action: 'prune-confirm', project: 'other' })
   expect(no.ok).toBe(false)
   expect(no.text).toContain('Nothing was removed')

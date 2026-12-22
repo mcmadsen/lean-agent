@@ -29,7 +29,7 @@ test('a rotation whose rollup write was lost: the renamed file is found by its s
   expect(total(a)).toBe(2.5)
   expect(a.rows).toBe(2)
   expect(Object.keys(a.files)).toEqual(['ledger-legacy.jsonl'])
-  // and the fresh ledger.jsonl that grows past the old offset is read from its start, not from the stale offset
+  // and the fresh ledger.jsonl that grows past the old offset is read from its start
   h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 4 }) + row(NOON, { usd: 8 }) + row(NOON, { usd: 16 }))
   const b = await syncRollup(h.host)
   expect(total(b)).toBe(2.5 + 28)
@@ -53,7 +53,7 @@ test('a sync between the rename and the rollup write counts the moved file once 
   const mixed = old('2026-11-10T08:00:00') + row(NOON, { usd: 2 })
   h.files.set(`${L}/ledger.jsonl`, mixed)
   await syncRollup(h.host)
-  // what another session sees mid-rotation: the old name gone, the new one there, the rollup not yet rewritten
+  // what another session sees mid-rotation: the old name gone, the new one there
   h.files.set(`${L}/ledger-legacy.jsonl`, mixed)
   h.files.delete(`${L}/ledger.jsonl`)
   expect(total(await syncRollup(h.host))).toBe(2.5)

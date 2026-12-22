@@ -23,8 +23,8 @@ function setup() {
   const call = (i: any) => leanThread(h.host, ROOT, i.action === 'list' ? { verbose: true, ...i } : i) // (the long list form)
   return { h, call }
 }
-// installed plugins: lean-agent itself, a skills-only one, one that brings an MCP server, one with hooks, one that registers its own tools
-// (plugin.json `modules`), one whose folder cannot be read, one with no skills folder, and one the profile allows
+// installed plugins: lean-agent itself, a skills-only one, one that brings an MCP server, one with hooks
+// (plugin.json `modules`), one whose folder cannot be read, one with no skills folder
 function plugins(h: any) {
   h.files.set('/h/.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'lean-agent@mk': [{ installPath: '/c/lean-agent' }], 'skillsonly@mk': [{ installPath: '/c/so' }], 'figma@mk': [{ installPath: '/c/figma' }], 'hooked@mk': [{ installPath: '/c/hooked' }], 'modded@mk': [{ installPath: '/c/modded' }], 'mystery@mk': [{ version: '1' }], 'nothing@mk': [{ installPath: '/c/nothing' }], 'keep@mk': [{ installPath: '/c/keep' }] } }))
   for (const p of ['so', 'keep', 'figma', 'hooked', 'modded']) h.files.set(`/c/${p}/skills/x/SKILL.md`, '# x')
@@ -77,7 +77,7 @@ test('a thread is started with the project profile plus its needs; no profile (o
   expect(loadedLine(l)).toBe('MCP servers: none besides lean-agent; plugins: keep')
   profile(h, 'app', 'garbage')
   expect((await resolveLoaded(h.host, '/h', 'app', [])).mcp).toBeNull() // a damaged profile is no profile
-  // a typo never becomes an empty allow-list (everything deferred) or a silently unrestricted list: the whole profile counts as damaged
+  // a typo never becomes an empty allow-list (everything deferred) or a silently unrestricted list
   profile(h, 'app', { mcp: ['bad/name'], plugins: ['keep'] })
   expect(await readProfile(h.host, '/h', 'app')).toBeNull()
   profile(h, 'app', { mcp: 'azure' })
@@ -168,7 +168,7 @@ test('fill writes only the lists it has evidence for: threads that called nothin
   expect(await readProfile(h.host, '/h', 'app')).toMatchObject({ mcp: ['db', 'sentry'] })
   expect((await readProfile(h.host, '/h', 'app'))!.plugins).toBeUndefined()
   expect((await resolveLoaded(h.host, '/h', 'app', [])).plugins).toBeNull()
-  // a plugins list the profile already has grows with the used plugins; a name an entry already covers is not added twice
+  // a plugins list the profile already has grows with the used plugins
   profile(h, 'app', { mcp: ['db', 'figma'], plugins: ['a'] })
   th('t3', { mcp: { plugin_figma_figma: 1 }, skills: { 'keep:x': 1 } })
   const f = await fillProfile(h.host, '/h', 'app')
@@ -244,7 +244,7 @@ test('new with a profile and needs: plugins off in the thread settings, the load
   // another project without a profile in the same session is untouched
   const o = await call({ action: 'new', title: 'o', project: 'other' })
   expect(o.text).toBe(`t2 started (${SID}) · sonnet/high · ${FREE}${CONN}`)
-  // the argv gained nothing: no --strict-mcp-config, no --mcp-config (the profile works through settings and the mod)
+  // the argv gained nothing: no --strict-mcp-config, no --mcp-config
   const argv = h.claudeCalls().find(a => a[0] === '--bg')!
   expect(argv.some(a => a.startsWith('--strict-mcp') || a === '--mcp-config')).toBe(false)
 })

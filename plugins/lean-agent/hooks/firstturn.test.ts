@@ -219,7 +219,7 @@ test('3 queued messages + a restart: all three are consumed after the first mode
   expect(wakeUpTo(prompt)).toBe(4) // three queued + the continue text: positions 1..4
   const states = async () => (await messageRecs(h.host, '/h', 't1')).map(m => m.state)
   expect(await states()).toEqual(['delivered', 'delivered', 'delivered', 'delivered']) // handed over, not read back yet
-  // what the new session's mod does: the prompt arrives (wakeAt = 4), the model answers the first request (takeWake -> markConsumed)
+  // what the new session's mod does: the prompt arrives (wakeAt = 4), the model answers the first request
   await markConsumed(h.host, '/h', 't1', wakeUpTo(prompt)!)
   expect(await states()).toEqual(['consumed', 'consumed', 'consumed', 'consumed'])
 })

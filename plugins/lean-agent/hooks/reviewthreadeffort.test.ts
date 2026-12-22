@@ -26,7 +26,7 @@ test('a review thread defaults to sonnet / medium; an explicit effort and config
   expect(await created({ threads: { effort: 'high' } }, { effort: 'medium' })).toMatchObject({ effort: 'medium' }) // the call beats the config
 })
 
-// the gate: the review thread runs at medium in both cases; only the effort the reviewer ran at (signed in the record) decides
+// the gate: the review thread runs at medium in both cases; only the effort the reviewer ran at
 async function gate(reviewerEffort: 'high' | 'medium') {
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))

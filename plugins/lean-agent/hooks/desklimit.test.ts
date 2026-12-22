@@ -101,7 +101,7 @@ test('the floor: no desk restart of any kind within 60 s of the last one, a coun
   expect(await restartWaitMs(h.host)).toBe(0)
   expect((await userRestartDesk(h.host, deps(opened))).ok).toBe(true)
   expect(opened).toHaveLength(2)
-  // the 30 min gap and the per-day count are NOT the floor: a restart 61 s after the last is fine, whatever the automatic log says
+  // the 30 min gap and the per-day count are NOT the floor: a restart 61 s after the last is fine
   h.clock.t += 61_000
   expect(AUTO_GAP_MS).toBeGreaterThan(61_000)
   expect((await userRestartDesk(h.host, deps(opened))).ok).toBe(true)

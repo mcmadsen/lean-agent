@@ -102,7 +102,7 @@ test('the start and restart reply says "running X, installed Y" when the new ses
   expect(a.text).toContain('running 1.0.9, installed 1.0.11')
   expect(a.text).toContain('ask it for nothing the running version lacks') // the thread must not be asked for what its version lacks
   expect(rec(h).version).toBe('1.0.9') // what the desk believes it runs is what it really runs
-  // a resume of a session that really runs older code starts a fresh one (the desk had recorded the installed version at the start)
+  // a resume of a session that really runs older code starts a fresh one
   h.clock.t += 60_000
   state.rows = [{ sessionId: S1, id: S1.slice(0, 8), name: 't1 · a', cwd: '/h/.lean-agent/threads/t1', startedAt: 1, status: 'idle', state: 'done' }]
   reports = '1.0.11'
@@ -118,7 +118,7 @@ test('the start and restart reply says "running X, installed Y" when the new ses
   const r = await call({ action: 'restart', tN: 't1' })
   expect(r.ok).toBe(true)
   expect(r.text).not.toContain('running 1.0')
-  // ... but after the wait it SAYS so: a session on code older than the report feature (the stale-plugin case) never reports
+  // ... but after the wait it SAYS so: a session on code older than the report feature
   expect(r.text).toContain('t1 has not reported which lean-agent version it runs')
   expect(r.text).toContain('ask it for nothing newer than it can do')
   // threads shows the same for a live session, a minute after its start

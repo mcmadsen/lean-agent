@@ -190,7 +190,7 @@ export const cleanscanWork: Work = async (h, ctx, args) => {
 }
 export const cleanrunWork: Work = async (h, ctx, args) => {
   await ctx.progress(0, 1, 'removing what you said yes to')
-  const r = await runCleanup(h, (args.offered && typeof args.offered === 'object' ? args.offered : {}) as Offered, { self: typeof args.self === 'string' ? args.self : undefined })
+  const r = await runCleanup(h, (args.offered && typeof args.offered === 'object' ? args.offered : {}) as Offered, { self: typeof args.self === 'string' ? args.self : undefined, onProgress: (d, t) => ctx.progress(d, t, 'checking the worktrees') })
   return { headline: r.text.split('\n')[0] ?? 'cleanup finished', text: r.text, ok: r.ok, notices: [r.text] }
 }
 

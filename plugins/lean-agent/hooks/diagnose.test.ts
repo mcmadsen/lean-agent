@@ -239,7 +239,7 @@ test('the report: one verdict line first, the facts after it, the hooks-module l
     expect(lines.length).toBeGreaterThanOrEqual(8)
     expect(lines.at(-1)).toContain('"lean-agent: hooks module not loaded: ..."')
     expect(lines.at(-1)).toContain('flag fetch has not answered the rollout switch')
-    // "new session" is the FIRST step of NOT-DESK-FOLDER only; after a mod that went away it is the LAST one, after /reload-plugins --force
+    // "new session" is the FIRST step of NOT-DESK-FOLDER only
     expect(/new session/i.test(lines[0]!)).toBe(v === 'NOT-DESK-FOLDER' || v === 'MOD-UNLOADED' || v === 'MOD-NEVER-LOADED')
     if (v === 'MOD-UNLOADED' || v === 'MOD-NEVER-LOADED') expect(lines[0]!.indexOf('/reload-plugins --force')).toBeGreaterThan(0)
     if (v === 'MOD-UNLOADED' || v === 'MOD-NEVER-LOADED') expect(lines[0]!.indexOf('/reload-plugins --force')).toBeLessThan(lines[0]!.search(/new session/i))
@@ -267,7 +267,7 @@ test('MOD-UNLOADED: a heartbeat older than 3 minutes in a session that is in use
   expect(first(bare, INSIDE)).toContain('no handover is waiting')
   // a fresh heartbeat (under 3 minutes) is a healthy mod
   expect(first(world({ files: { [HB]: beatFile(NOW - 2 * 60_000) } }), INSIDE)).toMatch(/^NO-CAUSE-FOUND/)
-  // not in use (nothing says the session is alive: another terminal, no environment, a transcript untouched for hours): no claim
+  // not in use
   expect(first(w)).toMatch(/^NO-CAUSE-FOUND/)
   const transcript = `${HOME}/.claude/projects/${DESK.replace(/[^A-Za-z0-9]/g, '-')}/${SID}.jsonl`
   expect(first(world({ files: { [HB]: beatFile(stopped) }, mtimes: { [transcript]: NOW - 5 * 3_600_000 } }))).toMatch(/^NO-CAUSE-FOUND/)
@@ -295,7 +295,7 @@ test('MOD-CRASHED: errors in the mod\'s log (or the heartbeat) for THIS session:
   const line = first(world({ files: { [LOGF]: log } }))
   expect(line).toBe(`MOD-CRASHED: the mod threw 2 errors in this session in the last 60 min; the last at ${hhmm(NOW - 5 * 60_000)} in ui.render: Cannot read properties of undefined. Next: type /reload-plugins --force in this session; send ~/.lean-agent/logs/mod-errors.jsonl with your feedback (it holds no file contents).`)
   expect(first(world({ files: { [LOGF]: errLine(OTHER, 'turn.start', 'elsewhere') } }))).toMatch(/^NO-CAUSE-FOUND/)
-  // (1.0.43) the heartbeat's own count has no time of any record: it is named, never a verdict (the log's records carry the time)
+  // (1.0.43) the heartbeat's own count has no time of any record: it is named, never a verdict
   const beatOnly = diagnose(ctx(world({ files: { [HB]: beatFile(NOW - 60_000, { errors: 3, lastError: 'tool.call: boom' }) } }), INSIDE))
   expect(beatOnly.lines[0]).toMatch(/^NO-CAUSE-FOUND/)
   expect(beatOnly.lines.join('\n')).toContain("history: 3 more in the heartbeat's own count (no time to judge them by): not counted")
@@ -317,13 +317,13 @@ test('MOD-SLOW: a hook of 10 s or five slow ones; a thread lean_* tool that ran 
   expect(first(world({ files: { [LOGF]: slowLine(SID, 'turn.complete', 3_000).repeat(4) } }))).toMatch(/^NO-CAUSE-FOUND/)
   expect(first(world({ files: { [LOGF]: JSON.stringify({ ts: NOW, kind: 'slow', sid: SID, event: 'tool.call:lean_run', tool: 'lean_run', ms: 40_000 }) + '\n' + slowLine(SID, 'tool.call:Bash', 90_000) } }))).toMatch(/^NO-CAUSE-FOUND/)
   expect(first(world({ files: { [LOGF]: slow + errLine(SID, 'a', 'b') } }))).toMatch(/^MOD-CRASHED/)
-  // (1.0.43) the heartbeat's own slow count has no time of any record: named in the history line, never a verdict
+  // (1.0.43) the heartbeat's own slow count has no time of any record: named in the history line
   const beatOnly = diagnose(ctx(world({ files: { [HB]: beatFile(NOW - 30_000, { slow: { n: 2, maxMs: 12_000, last: 'turn.start 12 s' } }) } })))
   expect(beatOnly.lines[0]).toMatch(/^NO-CAUSE-FOUND/)
   expect(beatOnly.lines.join('\n')).toContain("history: 2 more in the heartbeat's own count (no time to judge them by): not counted")
 })
 
-// 1.0.43: "MOD-SLOW never goes away" (field, 1.0.42 selftest): the 14 slow records of the 1.0.40 timers kept the verdict long after 1.0.41 fixed them.
+// 1.0.43: "MOD-SLOW never goes away" (field, 1.0.42 selftest)
 const OLD_TIMER = (ts: number) => JSON.stringify({ ts, kind: 'slow', sid: SID, event: 'timer 10s #10', what: 'timer 10s #10 = first-turn watch', ms: 10_000, version: '1.0.40' }) + '\n'
 test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone give', () => {
   const before = NOW - 61 * 60_000
@@ -363,7 +363,7 @@ test('MOD-BUSY follows the same window: a start step or an event-loop gap older 
   expect(first(world({ files: { [STARTUP]: file({ phases: { 'session.start': 20_000 } }) } }))).toMatch(/^MOD-BUSY/)
 })
 
-// 1.0.41: the verdict names WHAT ran (the incident: "a hook ran for 927 s ... the last: timer 10s #10 2.1 s" named no culprit)
+// 1.0.41: the verdict names WHAT ran
 test('MOD-SLOW names the culprits: the worst step first, then the top three by max and by total', () => {
   const row = (event: string, what: string, ms: number, ts: number, tool = '') => JSON.stringify({ ts, kind: 'slow', sid: SID, event, what, ms, ...(tool ? { tool } : {}), version: '1.0.40' }) + '\n'
   const log = row('tool.call:lean_doctor', 'lean_doctor worktrees', 927_000, NOW - 30 * 60_000, 'lean_doctor') + row('timer 10s #10', 'timer 10s #10 = first-turn watch', 2_100, NOW - 60_000).repeat(369) + row('timer 60s #19', 'timer 60s #19 = budget parks', 3_000, NOW - 120_000).repeat(2)

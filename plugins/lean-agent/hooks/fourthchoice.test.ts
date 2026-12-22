@@ -52,7 +52,7 @@ async function allowed(s: S, kind: string, params: Record<string, unknown>, labe
   expect((await approveAction(s.host, v.id, s.tell)).ok).toBe(true)
   return v
 }
-// a request made now and whether the written approval sent it at once (not covered: denied, so nothing stays open)
+// a request made now and whether the written approval sent it at once
 const sentNow = async (s: S, kind: string, params: Record<string, unknown>, thread = 't5') => {
   const v = await ask(s, kind, params, thread)
   const sent = (await runGranted(s.host, v.id))?.sent === true

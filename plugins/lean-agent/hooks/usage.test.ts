@@ -239,7 +239,7 @@ test('lean_doctor stats: usage tokens (weighted, with the raw sums), the window 
   ])
   const text = await statsText(h.host, { days: 1 })
   expect(text).toContain('usage (weighted tokens): today 6.3k (3 req)')
-  // 1.0.44: local times with the zone named (the same zone as the short budget view), whatever zone the machine is in
+  // 1.0.44: local times with the zone named (the same zone as the short budget view)
   expect(text).toContain(`window: 6.3k tokens (12% of the window), 3 req, since ${localHm(Date.UTC(2026, 10, 18, 9))} (resets ${localHm(Date.UTC(2026, 10, 18, 14))}; times in ${zoneName(Date.UTC(2026, 10, 18, 12))}) · raw in 3.5k out 100 cache r 10.0k w 1.0k`)
   expect(text).toContain('window by kind: main 4.3k · reviewers 2k')
   expect(text).toContain('window by thread: t1 3.8k · t2 2k')

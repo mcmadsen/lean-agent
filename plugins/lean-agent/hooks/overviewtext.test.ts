@@ -14,7 +14,7 @@ const empty = (): View => ({ window: '', schedules: [], scripts: { candidates: 0
 const row = (id: string, over: Partial<ThreadRow> = {}): ThreadRow => ({ id, title: `job ${id}`, state: 'open', run: 'running', last: '', resumable: false, working: true, done: false, asking: false, blocked: false, needsYou: false, lastReport: `report of ${id}`, review: 'none', cost: 0, ready: false, recTs: 0, unread: 0, ...over })
 const closedRow = (id: string, over: Partial<ClosedRow> = {}): ClosedRow => ({ id, title: `old ${id}`, last: 'delivered', activity: NOW - 30 * MIN, cost: 0, ...over })
 
-// the canned desk: t7 working, t8 asking the user (waiting, 2 queued), t9 done with a green review and ready to push
+// the canned desk: t7 working, t8 asking the user (waiting, 2 queued)
 const canned = (): View => {
   const v = empty()
   v.threads = [row('t7', { unread: 1, cost: 48_000, branch: 'fix-a' }), row('t8', { asking: true, working: false, unread: 2 }), row('t9', { done: true, working: false, run: 'idle', review: 'green', sha: 'abc1234', branch: 'fix-b', ready: true })]

@@ -99,7 +99,7 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   const all = await buttons(ui)
   for (const k of ['card-t1', 'card-t2', 'card-t3', 'card-t4', 'card-t5']) expect(all.find(b => b.key === k)?.text.startsWith('▸'), k).toBe(true)
   expect(all.filter(b => b.text.startsWith('▾')).map(b => b.key)).toEqual(['sec-toolbar'])
-  // what matters is in the two lines: the state chip, "N new", "N to decide"; the decision itself is behind a tap
+  // what matters is in the two lines: the state chip, "N new", "N to decide"
   const t = await texts(ui)
   for (const chip of ['[waiting]', '[working]', '[done]', '[closed]']) expect(t).toContain(chip)
   expect(t).toContain('1 to decide')
@@ -336,7 +336,7 @@ test('1.0.35 the Sessions card: folded it is ONE line, its title (the sort is na
   await openToolbar(ui)
   expect((await toolbarTitle(ui)).startsWith('▾')).toBe(true)
   for (const k of ['sort-active', 'sort-needs', 'sort-usage', 'sort-name', 'ack-all']) expect(await ui.find({ type: 'Button', key: k }), k).toBeTruthy()
-  // in this order inside the card: the sort chips, the tools (Hide all completed, hidden chip, ack all), then the session cards, then "show more"
+  // in this order inside the card: the sort chips, the tools (Hide all completed, hidden chip, ack all)
   const inside = kids((await cardByKey(ui, 'toolbar'))!).find(k => keyOf(k) === 'tb-more')!
   const order = kids(inside).map(k => (keyOf(k) === 'tb-tools' ? 'tools' : isCard(k) ? keyOf(k) : k.type))
   expect(order.indexOf('tools')).toBeGreaterThan(0)

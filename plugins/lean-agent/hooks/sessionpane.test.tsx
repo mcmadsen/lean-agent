@@ -21,7 +21,7 @@ const ok = (stdout = '') => ({ exitCode: 0, stdout })
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const sec = (ui: any, name: string) => ui.find({ type: 'Button', key: `sec-${name}` })
 
-// t1: a thread with a brief, a goal, a worktree (2 changed files), 3 reports, 2 queued messages, one task list; t2: nothing at all
+// t1: a thread with a brief, a goal, a worktree (2 changed files), 3 reports, 2 queued messages
 function world(on: any, o: { config?: unknown; wtGone?: boolean } = {}) {
   resetLocks()
   resetViewCache()

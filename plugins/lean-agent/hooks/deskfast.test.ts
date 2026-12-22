@@ -35,7 +35,7 @@ test('the budgets are one set of numbers', () => {
 })
 
 // ---- session.start
-// the same start (a desk, and a thread whose session id nobody has recorded) in a desk of 200 and of 2000 thread folders
+// the same start
 const trace: string[] = []
 const topOf = (n = 8) => {
   const c = new Map<string, number>()
@@ -201,13 +201,13 @@ test('the doctor rows of the pane come from memory and from the file a finished 
   const r = (await doctorRowsNow(slow.host))!
   expect([r.problems, r.notes, r.info, r.mcp]).toEqual([['desk folder ~/lean-agent-desk'], [], ['a thing'], ['server x needs Y']])
   expect(slow.ops.runs).toEqual([]) // a read of the file, no process
-  // a press that changed the setup drops the rows: the old ones stay until the next check job has written new ones
+  // a press that changed the setup drops the rows
   dropDoctorRows()
   expect((await doctorRowsNow(slow.host))!.at).toBe(r.at)
   w.h.clock.t += 6_000
   w.h.files.set(`${L}/doctor-rows.json`, JSON.stringify({ at: w.h.clock.t, rows: ['ok   claude 2.1.333'] }))
   expect((await doctorRowsNow(slow.host))!.problems).toEqual([])
-  // the 15 s timer starts a check job when there are no rows, they were dropped or are old; never while a job runs
+  // the 15 s timer starts a check job when there are no rows, they were dropped or are old
   resetDoctorRows()
   w.h.files.delete(`${L}/doctor-rows.json`)
   const asked: number[] = []

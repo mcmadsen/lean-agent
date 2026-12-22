@@ -42,7 +42,7 @@ function setup(o: { row?: Record<string, unknown>; direct?: boolean; config?: un
     return { exitCode: 0, stdout: '' }
   }
   const sent: { sid: string; text: string }[] = []
-  // direct: the desk's session can send (SendMessage); default false = "this session has no SendMessage tool" (the field report)
+  // direct: the desk's session can send (SendMessage)
   setThreadSender(o.direct ? async (sid, text) => void sent.push({ sid, text }) : null)
   const rows = async () => st.rows.map(r => ({ sid: r.sessionId, name: '', cwd: r.cwd, status: r.status, state: r.state, startedAt: 1, pid: r.pid, id: r.id, waitingFor: r.waitingFor ?? '' })) as any
   const restarts: { id: string; why: string; rewind: number }[] = []
@@ -137,7 +137,7 @@ test('REGRESSION (field report): a send to a stuck thread is queued, unread afte
   expect(again.text).toContain('already queued as m1')
   expect(again.text).toMatch(/\(30 s\b/)
   expect((h.files.get(`${T1}/inbox.jsonl`) ?? '').trim().split('\n')).toHaveLength(1)
-  // 46 s: unread, the session shows no activity: restarted by script, the inbox is rewound to where the batch began
+  // 46 s: unread, the session shows no activity: restarted by script
   h.clock.t = T0 + 46_000
   const n1 = await deliveryTick(h.host, deps)
   expect(restarts).toHaveLength(1)

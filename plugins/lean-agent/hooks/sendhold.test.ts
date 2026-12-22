@@ -28,7 +28,7 @@ async function setup(config: unknown = undefined) {
   const told: string[] = []
   const tell = async (thread: string, text: string) => void told.push(`${thread}|${text}`)
   const run = async (id: string) => (await runStanding(h.host, id)) ?? (await runGranted(h.host, id))
-  // the user's written instruction (a grant), then the desk delivered it to the thread: nothing newer is pending
+  // the user's written instruction (a grant), then the desk delivered it to the thread
   expect(await say('please fix the comments on PR 42')).toBe(true)
   expect((await allowWrites(h.host, 't5', { pr: 42 })).ok).toBe(true)
   h.clock.t += 2_000

@@ -43,7 +43,7 @@ test('syncOf: unpublished code, an earlier hand-resolved merge, an octopus and a
   expect(typeof clean === 'object' && clean?.merges).toEqual([M2, M1])
   expect(await syncOf(gitOf({ list: `${M2} ${DEV} ${MAIN2} ${MAIN1}\n` }).git, MB, M2, 'develop')).toContain('octopus')
   expect(await syncOf(gitOf({ trees: { [MAIN2]: { exitCode: 129, stdout: '' } } }).git, MB, M2, 'develop')).toContain('git 2.38')
-  // a conflicted auto-merge (exit 1) still gives its tree: the head's difference from it is what was resolved by hand
+  // a conflicted auto-merge (exit 1) still gives its tree
   const conflicted = await syncOf(gitOf({ trees: { [MAIN2]: { exitCode: 1, stdout: `${AUTO}\n100644 x 2\tsrc/a.ts\n` } } }).git, MB, M2, 'develop')
   expect(typeof conflicted === 'object' && conflicted?.auto).toBe(AUTO)
 })
@@ -122,7 +122,7 @@ test('a merge-only sync with nothing resolved by hand: prepare says to start no 
   expect(r.text).toContain('follow-ups (merged code, not blocking)')
 })
 
-// ---- 1.0.57: the sync vs the gates of record (reviewbrief.ts degraded / cut brief, reviewbuild.ts type check)
+// ---- 1.0.57: the sync vs the gates of record
 const briefOf = (text: string) => text.slice(text.indexOf("Put everything below this line in the reviewer's prompt."))
 const plain = { verdict: 'approve', goal: 'g', findings: [], reuse: [], coverage: [] }
 

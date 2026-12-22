@@ -15,7 +15,7 @@ const row = (o: Record<string, unknown> = {}) => ({ sessionId: OLD, id: OLD.slic
 // the old desk as a `claude --bg` session: listed with a live process, idle
 const bg = (o: Record<string, unknown> = {}) => row({ kind: 'background', pid: 4242, state: 'idle', ...o })
 
-// a world where `claude agents` answers `rows` (null = the call fails), `claude rm` is logged and removes the row when it succeeds
+// a world where `claude agents` answers `rows` (null = the call fails)
 function world(rows: any[] | null, rmExit = 0, closeOld?: string) {
   resetOldDesk()
   const h = fakeHost(null)
@@ -429,7 +429,7 @@ test('the close is recorded once: a later session start or turn never stops or r
   const closedAt = (await readOldDesk(w.h.host))?.closedAt
   expect(closedAt).toBeTruthy()
   w.h.clock.t += 60_000
-  // the app lists the old desk again (a stopped row is not a running one): the record is done, nothing runs again
+  // the app lists the old desk again (a stopped row is not a running one): the record is done
   w.state.rows = [bg({ pid: 0, state: 'stopped' })]
   await oldDeskStep(w.h.host, NEW, 'start')
   await oldDeskStep(w.h.host, NEW, 'turn')

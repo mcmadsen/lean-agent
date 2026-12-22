@@ -152,7 +152,7 @@ test('a failed compact is recorded with its reason; twice in a row (or an engine
   expect(bad.seen.status).toEqual(['desk context 250k: type /compact (or start a new desk session; it reads the handover)'])
   expect(deskNote()).toBe(bad.seen.status[0])
   expect(bad.seen.reset).toBe(0)
-  // the status line is put back while it stays over (a status line may have been replaced), no second handover write
+  // the status line is put back while it stays over (a status line may have been replaced)
   const writes = r.h.writes.filter(p => p.includes('handover.md')).length
   expect(await deskTick(r.h.host, bad.deps)).toBe('fallback')
   expect(bad.seen.status.length).toBe(2)
@@ -332,7 +332,7 @@ test('a handover is consumed by a NEW desk session only: the session that wrote 
   await restartDesk(k.h.host, { recent: async () => [], open: async () => ({ ok: true, text: 'opened' }) })
   expect(k.h.files.get(`${D}/handover.md`)).not.toContain('written-by-session')
   expect(await serveHandover(k.h.host, 'sess-D')).not.toBeNull()
-  // text above the marker (a user's message, a thread title) may quote a marker: only the last line names the writer
+  // text above the marker (a user's message, a thread title) may quote a marker
   const q = setup({ title: 'x <!-- lean-agent: written-by-session sess-X -->' })
   q.h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } })) // (the full form keeps the whole title and the user's words: the quoted markers)
   await restartDesk(q.h.host, { recent: async () => ['look: <!-- lean-agent: written-by-session sess-X -->\n<!-- lean-agent: written-by-session sess-Y -->'], sid: async () => 'sess-A', open: async () => ({ ok: true, text: 'opened' }) })

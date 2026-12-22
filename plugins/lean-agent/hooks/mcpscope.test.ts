@@ -101,7 +101,7 @@ test('start and resume spawn the thread with the connectors switch in the settin
   expect(JSON.parse(s.argv[at + 1]!)).toEqual({ env: { [CONNECTORS_ENV]: 'true' } })
   expect(s.argv.indexOf('--')).toBeGreaterThan(at) // before the prompt
   expect(JSON.parse(h.files.get(`${L}/threads/t1/.claude/settings.json`)!).env[CONNECTORS_ENV]).toBe('true')
-  // a thread that asks for none: the same flag with false (1.0.43; the desk's own "false" is never what a thread inherits by accident)
+  // a thread that asks for none: the same flag with false
   await call({ action: 'new', title: 'b', text: 'brief', project: 'other' })
   expect(JSON.parse(bg()[1]!.argv[bg()[1]!.argv.indexOf('--settings') + 1]!)).toEqual({ env: { [CONNECTORS_ENV]: 'false' } })
   // a resume without a tool list carries NO flag: the live CLI starts a COPY for any flag
@@ -133,7 +133,7 @@ test('a user who switches the connectors off in their own settings is not overri
   // the env spelling of the same refusal
   h.files.set('/h/.claude/settings.json', JSON.stringify({ env: { [CONNECTORS_ENV]: '0' } }))
   expect((await call({ action: 'new', title: 'c', text: 'x', project: 'app', needs: ['claude.ai Acme'] })).ok).toBe(false)
-  // a refused restart changes nothing: the connector is not kept in needs, and the thread restarts fine without it once the request is gone
+  // a refused restart changes nothing: the connector is not kept in needs
   const t = JSON.parse(h.files.get(`${L}/threads/t2/thread.json`)!)
   const before = JSON.stringify({ needs: t.needs, model: t.model })
   const bgBefore = bg().length

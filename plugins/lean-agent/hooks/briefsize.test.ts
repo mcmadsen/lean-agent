@@ -46,7 +46,7 @@ test('free context = the limit minus the FIXED base (unknown: 40k); the lint fir
   expect(big?.line.startsWith(lintLine(60_000, 91_800))).toBe(true)
   expect(await briefLint(h.host, 'read docs/living.md and fix the typo', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // 10k of 92k free
   expect(await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // 25k < 45.9k
-  // against a fixed base of 90k (free 30k) the same 25k is over half of the free context, but under the floor (tasks.splitHintTokens, 60000): no hint
+  // against a fixed base of 90k (free 30k) the same 25k is over half of the free context
   expect(await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 90_000 })).toBeNull()
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 20_000 } })) // a lower floor: the hint comes back
   expect((await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 90_000 }))?.line).toContain('reads about 25k tokens')
@@ -62,7 +62,7 @@ test('no hint when the brief names no source that exists, or the estimate is und
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 0 } }))
   expect((await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md'))?.line).toContain('(5 sources named) (counted 5 files from 5 named sources, 1 KB, bytes / 4 = 1k tokens')
   expect(await at('audit the extension build')).toBeNull() // still nothing named
-  // the unit: 240000 bytes of docs/hist/ are 60000 tokens (bytes / 4), shown as "60k", never as 240k or 60000k
+  // the unit: 240000 bytes of docs/hist/ are 60000 tokens (bytes / 4), shown as "60k"
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 60_001 } }))
   expect(await at('read docs/hist/')).toBeNull() // 60000 < 60001
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 60_000 } }))

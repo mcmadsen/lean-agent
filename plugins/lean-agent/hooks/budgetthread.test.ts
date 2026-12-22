@@ -107,7 +107,7 @@ test('softCheckpointTick: an idle thread with work left over its soft size is ch
 })
 
 // ---- the soft budget in usage tokens
-// A busy day: the desk 144 requests, one thread 530 requests, the other threads 636 requests. One request here is 1000 input tokens (usage token weight 1).
+// A busy day: the desk 144 requests, one thread 530 requests
 const row = (o: Record<string, unknown>) => JSON.stringify({ ts: 1_000_000, role: 'thread', model: 'claude-sonnet-5-5', in: 1000, usd: 0.01, ...o })
 function busyDay(h: ReturnType<typeof fakeHost>) {
   const rows: string[] = []
@@ -160,7 +160,7 @@ test('a thread\'s figure is ITS OWN: two threads and a desk in one store, a thre
   expect(totals.t2).toBe(5 * (4000 + 1000) + 2000) // its own requests and its subagent's: 27k
   expect(totals.t3 ?? 0).toBe(0) // just started: nothing (1.0.41: a thread with no usage row has no entry)
   expect(totals.t2!).toBeLessThan(100_000) // a thread started minutes ago cannot exceed what it used
-  // the budgets read the same numbers: a 1M soft budget flags t1 only; t2 and t3 are far under, whatever the desk used
+  // the budgets read the same numbers: a 1M soft budget flags t1 only; t2 and t3 are far under
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { softTokens: 1_000_000, hardTokens: 2_000_000 } }))
   const sent: { action: string; tN: string; text?: string }[] = []
   const notes = await softBudgetTick(h.host, { thread: async (i: any) => (sent.push(i), { ok: true, text: 'queued' }) })

@@ -198,7 +198,7 @@ test('after a desk restart the refused send looks up the desk\'s live session, k
     sent.push(sid)
     return sid === OLD ? { isDelivered: false, reason: `no live session on this machine has id ${OLD}` } : { isDelivered: true }
   }
-  // a listing without a desk session (only a thread, and an ended old desk): nothing to find, the refusal stands
+  // a listing without a desk session (only a thread, and an ended old desk): nothing to find
   state.rows = [{ sessionId: SID, cwd: T, status: 'busy', startedAt: 1 }, { sessionId: OLD, cwd: '/h/lean-agent-desk', status: 'stopped', startedAt: 1 }]
   const gone = await threadTool(h.host, 't1', 'lean_report', { text: 'done!', state: 'done' }, send)
   expect(gone.text).toContain(`refused: no live session on this machine has id ${OLD}`)
@@ -215,7 +215,7 @@ test('after a desk restart the refused send looks up the desk\'s live session, k
   sent.length = 0
   await threadTool(h.host, 't2', 'lean_ask', { question: 'which?' }, send)
   expect(sent).toEqual([NEW]) // no lookup, no retry
-  // no desk recorded and none live: the lookup runs once, a miss is remembered for a minute (not one `claude agents` per report)
+  // no desk recorded and none live: the lookup runs once, a miss is remembered for a minute
   h.files.delete('/h/.lean-agent/desk.json')
   state.rows = []
   const lookups = () => h.claudeCalls().filter(a => a[0] === 'agents').length
@@ -376,7 +376,7 @@ test('one decision to cut: comment markers cannot make the line longer than the 
   await recordDeskSid(h.host, 'd')
   const lines: string[] = []
   const ok = async (_s: string, t: string) => void lines.push(t)
-  // 1400 characters plus 30 comment markers: more than DIRECT_MAX once the markers are masked, so it is cut AND filed (never cut without a file)
+  // 1400 characters plus 30 comment markers: more than DIRECT_MAX once the markers are masked
   const marked = `${'x'.repeat(1400)}${' -->'.repeat(30)}`
   const r = await threadTool(h.host, 't1', 'lean_report', { text: marked, state: 'done' }, ok)
   expect(r.text).toContain('not handed over again')
@@ -462,7 +462,7 @@ test('lean_report has no checkpoint state; a done report says the session is ove
   const done = await threadTool(h.host, 't1', 'lean_report', { text: 'branch b, worktree /w, last commit abc1234, pushed no, open: none, next: pr', state: 'done' })
   expect(done.text).toContain('This session is over once your turn ends')
   for (const state of ['working', 'blocked']) expect((await threadTool(h.host, 't1', 'lean_report', { text: 'x', state })).text).not.toContain('session is over')
-  // a long report is no longer cut in the desk's view, whatever its state (an old 1.0.6 row with state checkpoint shows as it is)
+  // a long report is no longer cut in the desk's view, whatever its state
   const long = 'handover '.repeat(300)
   const [a, b] = renderReports([{ ts: 1, from: 't1', kind: 'report', state: 'checkpoint', text: long }, { ts: 2, from: 't2', kind: 'report', state: 'done', text: long }]).split('\n') as [string, string]
   expect(a.length).toBeGreaterThan(2500)

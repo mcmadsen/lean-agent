@@ -83,7 +83,7 @@ test('lite thread: the first prompt section is REPORT_RULE exactly once, the lit
   expect(lite.split(REPORT_RULE).length - 1).toBe(1)
   expect(lite.startsWith(REPORT_RULE)).toBe(true)
   expect(lite.length).toBeLessThan(withRule.length)
-  // prompt.compose (register.tsx): the rule section leads whatever the thread's sections are, once, also when a section already carries it
+  // prompt.compose (register.tsx): the rule section leads whatever the thread's sections are, once
   for (const guide of [withRule, lite]) {
     const sections = [{ id: 'lean-agent:guide', text: guide, scope: 'session' }, { id: 'lean-agent:report-rule', text: 'stale', scope: 'shared' }]
     const out = withReportRule({ sections }, 'thread').sections

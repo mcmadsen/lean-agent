@@ -13,14 +13,14 @@ const H = '/h'
 const thread = { kind: 'thread', id: 't7' } as const
 const ctx = { role: thread, cwd: `${H}/.lean-agent/threads/t7` }
 
-// every tool a text names (a name of the engine's tools or a lean_* tool), and every `command=...` it asks lean_run for
+// every tool a text names (a name of the engine's tools or a lean_* tool)
 const TOOL_WORDS = /\b(Bash|Agent|Task|Read|Edit|Write|NotebookEdit|Grep|Glob|WebFetch|WebSearch|ToolSearch|Skill|lean_[a-z_]+)\b/g
 const mentionedTools = (text: string): string[] => [...new Set(text.match(TOOL_WORDS) ?? [])]
 const commandsOf = (text: string): string[] => [...text.matchAll(/\blean_run command=(.+?)\.(?:\n|$)/g)].map(m => m[1]!)
-// 1.0.43: the plain Bash read the probe asks for (`Bash command=rg -n -A1 PROBE <cwd>/brief.md (...)`), <cwd> = the thread's working directory
+// 1.0.43: the plain Bash read the probe asks for (`Bash command=rg -n -A1 PROBE <cwd>/brief.md (...)`)
 const bashCommandsOf = (text: string): string[] => [...text.matchAll(/\bBash command=(.+?) \(/g)].map(m => m[1]!.replace('<cwd>', ctx.cwd))
 
-// the call each mentioned tool makes, as the brief describes it; a tool the brief names with no call described here is an error of the spec (add it, and the guard judges it)
+// the call each mentioned tool makes, as the brief describes it
 function callsFor(tool: string, brief: string, servers: string[]): Call[] {
   if (tool === 'ToolSearch') return servers.flatMap(s => [{ tool, query: s, max_results: 3 }, { tool, query: `+${s}`, max_results: 3 }])
   if (tool === 'lean_run') return commandsOf(brief).map(command => ({ tool: 'mcp__lean-agent__lean_run', command }))
@@ -71,7 +71,7 @@ test('1.0.42 / 1.0.43: every tool and command the probe brief names is allowed b
   expect(await decide(h.host, ctx, { tool: 'Bash', command: bashCommandsOf(brief)[0]! })).toBeNull()
   expect(coveredBy(bashCommandsOf(brief)[0]!)).toBe(true)
   expect(await refusalsOf(h, brief, servers)).toEqual([])
-  // the tools the probe needs are on the lite thread's first request (ToolSearch is the engine's): none is deferred behind another search
+  // the tools the probe needs are on the lite thread's first request (ToolSearch is the engine's)
   for (const t of mentionedTools(brief).filter(t => t.startsWith('lean_'))) expect(LITE_DEFERRED_TOOLS).not.toContain(t)
   // the 1.0.41 brief: the check finds the refused Bash step (the spec WOULD have failed)
   const legacy = ['Runtime selftest of lean-agent.', '1. For EACH of these server names run ToolSearch with the name as the query', '2. Run in Bash: echo $ENABLE_CLAUDEAI_MCP_SERVERS', '3. Call lean_report with state done'].join('\n')

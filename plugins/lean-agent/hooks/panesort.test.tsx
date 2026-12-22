@@ -136,7 +136,7 @@ test('config pane.sortDir overrides the default direction of the sort (asc: t7 f
   await ui.unmount()
 })
 
-// a fixture of every state: t1 waiting (a question), t2 working, t3 done, t4 closed, t5 done with a pending approval, t6 done
+// a fixture of every state: t1 waiting (a question), t2 working, t3 done, t4 closed
 function states(w: ReturnType<typeof world>) {
   w.thr('t1', { sid: SID(1) })
   w.thr('t2', { sid: SID(2), lastWake: w.h.clock.t - 5 * 60_000 })
@@ -151,7 +151,7 @@ function states(w: ReturnType<typeof world>) {
   w.report({ ts: w.h.clock.t - 2 * HOUR, from: 't6', kind: 'report', text: 'Done as well', state: 'done' })
   w.report({ ts: w.h.clock.t - 3 * HOUR, from: 't1', kind: 'ask', text: 'which cache?' })
 }
-// the unread rows are read, so a done thread is only "done" (acknowledge all: the reports of t3, t5, t6 are not news)
+// the unread rows are read, so a done thread is only "done"
 const ackAll = async (ui: any) => {
   if (await ui.find({ type: 'Button', key: 'ack-all' })) await ui.press({ key: 'ack-all' })
 }

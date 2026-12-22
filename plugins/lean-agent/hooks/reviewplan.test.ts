@@ -42,7 +42,7 @@ test('the stops of one big review (cost, wrong range) still exist as limits; the
   expect(restartsFor(REVIEW_PER_SESSION + 1)).toBe(1)
   // the user's yes (confirm) covers every limit of the same plan: no second question, no restart
   expect(await planStop(h.host, 't1', plan, true)).toBeNull()
-  // ... unless the plan itself changed: a new base (other merge base) or another area count is asked again, once
+  // ... unless the plan itself changed: a new base (other merge base) or another area count is asked again
   const moved = (await planStop(h.host, 't1', { ...plan, mb: 'c'.repeat(40) }, true))!
   expect(moved).toContain('the plan changed')
   expect(await planStop(h.host, 't1', { ...plan, mb: 'c'.repeat(40) }, true)).toBeNull() // and that answer covers the new plan
@@ -199,7 +199,7 @@ test('chain: a rebased A (not an ancestor of B), another merge base, a start tha
   const f = `${L}/app/reviews/${B}.json`
   h.files.set(f, String(h.files.get(f)).replace(A!, C!))
   expect(await pushReview(h.host, 'app', B!, '/r/app')).toBeNull()
-  // the base branch the gate resolves the target from is signed too: edited to another ref, the record no longer verifies
+  // the base branch the gate resolves the target from is signed too: edited to another ref
   const h2 = fakeHost(null)
   await writeReview(h2.host, { project: 'app', sha: B!, green: true, effort: 'high', model: 'sonnet', base: 'main', mb: MB, from: A })
   h2.files.set(f, String(h2.files.get(f)).replace('"base":"main"', '"base":"feature-x"').replace('"base": "main"', '"base": "feature-x"'))

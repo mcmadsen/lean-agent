@@ -218,7 +218,7 @@ test('1.0.60 the write\'s answer: a create left at the root area or unassigned i
   expect(s.text).toContain('work item 1 has the generic area "proj-a" / no assignee')
   expect(told.join()).toContain('created WI 1 u1; work item 1 has the generic area')
   expect(JSON.parse(w.h.files.get(`${L}/threads/t5/thread.json`)!).wiWarn).toEqual({ 1: 'work item 1 has the generic area "proj-a" / no assignee' })
-  // an update is checked only in a project with workitems.defaults (a project may use its root area on purpose)
+  // an update is checked only in a project with workitems.defaults
   for (const cfg of [null, DEF]) {
     const u = world({}, cfg as any)
     const b0 = u.h.exec.handler!

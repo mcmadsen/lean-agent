@@ -408,7 +408,7 @@ test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is
   expect(named.text).toContain('(2 commits; the oldest, dddddddd, was never reviewed)')
   h.git.handler = git
   expect(await greenReview(h.host, 'app', H2)).toBe(false)
-  // a block that merely says runs: 2 is one pass; the same block twice is no second pass; one block in reviews is not two
+  // a block that merely says runs: 2 is one pass; the same block twice is no second pass
   expect((await tool(h, { sha: H2, base: 'main', green: true, review: { ...runA, runs: 2 } })).ok).toBe(false)
   const same = await tool(h, { sha: H2, base: 'main', green: true, reviews: [runA, runA] })
   expect(same.ok).toBe(false)
@@ -425,7 +425,7 @@ test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is
   const m = await tool(h, { action: 'merge', reviews: [runA, runB] })
   expect(m.ok).toBe(true)
   expect(m.text).toContain('1 found by both [2/2]')
-  // 1.0.28: the reply is compact (counts, the top findings, the path of the full merged JSON), never the block itself
+  // 1.0.28: the reply is compact (counts, the top findings, the path of the full merged JSON)
   expect(m.text).not.toContain('```json')
   expect(m.text).toMatch(/verdict: .*; \d+ /)
   const path = /in (\/\S+review-merged-[0-9a-f]+\.json)/.exec(m.text)![1]!

@@ -6,7 +6,7 @@
 // from its own files). Files, all atomic (write a temp file, then `mv -f`):
 //   jobs/<id>.json    the whole job: kind, args, started, pid, state, progress, partial lines, result, finished, error
 //   jobs/current.json the pointer (always under 4 KB): the job that runs or ran last, with its progress: what the mod's cheap timer reads
-//   jobs/lock.json    { id, pid, at }: the job that runs now; a second job never starts while that pid lives
+//   jobs/lock-<g>.json { id, pid, at }: the job of group g that runs now (lock.json: up to 1.0.65, any job)
 //   jobs/<id>.log     what the script printed (the reason when it did not start)
 const join = (...p) => p.join('/').replace(/\/{2,}/g, '/')
 
@@ -14,14 +14,21 @@ export const MAX_MINUTES = 15 // a job ends itself after this long (config jobs.
 export const FRESH_MS = 5 * 60_000 // a finished job's result is reused for this long
 export const POINTER_MAX = 4096 // the pointer file the timer reads stays under this
 export const START_GRACE_MS = 30_000 // a job that has no pid after this long did not start
+export const HOLD_MS = 30_000
 export const PROGRESS_MS = 1_000 // the job writes its progress at most this often
+export const BEAT_MS = 20_000 // a running job writes its file at least this often
+export const STALE_MS = 120_000 // a running job silent this long is over (its process ended or hangs)
+// 1.0.66: a job waits only for a running job of its own kind or of a group it shares, the state both write: wt (worktrees, branches, the registry, space.json), doctor (doctor-rows.json, setup files)
+export const GROUPS = { worktrees: ['wt'], prune: ['wt'], cleanup: ['wt'], cleanrun: ['wt'], fix: ['wt', 'doctor'], check: ['doctor'] }
+export const groupsOf = kind => [String(kind), ...(GROUPS[kind] ?? [])]
+export const conflicts = (a, b) => groupsOf(a).some(g => groupsOf(b).includes(g))
 export const KINDS = ['worktrees', 'prune', 'cleanup', 'selftest', 'export', 'index']
 export const SILENT = ['index'] // jobs nobody needs to hear about (the live-thread index)
 export const jobsDir = home => join(home, '.lean-agent', 'jobs')
 export const jobFile = (home, id) => join(jobsDir(home), `${id}.json`)
 export const jobLog = (home, id) => join(jobsDir(home), `${id}.log`)
 export const pointerFile = home => join(jobsDir(home), 'current.json')
-export const lockFile = home => join(jobsDir(home), 'lock.json')
+export const lockFile = (home, g) => join(jobsDir(home), g ? `lock-${g}.json` : 'lock.json')
 export const ID_RE = /^j\d{1,9}$/
 
 let seq = 0
@@ -81,6 +88,8 @@ export function effective(job, now, h) {
     if (now - num(job.started) > START_GRACE_MS) return { ...job, state: 'error', error: job.error || `the job did not start within ${START_GRACE_MS / 1000} s (its log names the node: ~/.lean-agent/jobs/${job.id}.log)`, finished: job.finished ?? now }
     return { ...job, state: 'starting' }
   }
+  const silent = job.beat && now - num(job.updated || job.started) > STALE_MS
+  if (silent) return { ...job, state: 'error', error: job.error || `no sign of life from the job for ${ageText(now - num(job.updated || job.started))} (its process ended or hangs; its log: ~/.lean-agent/jobs/${job.id}.log)`, finished: job.finished ?? now }
   const alive = isAlive(job.pid, h)
   // past its own deadline (plus a grace) a job is over whatever its pid says: after a reboot the pid may belong to an unrelated process
   const overdue = now - num(job.started) > (num(job.maxMinutes) || MAX_MINUTES) * 60_000 + 120_000
@@ -93,6 +102,8 @@ export const ageText = ms => {
   return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`
 }
 export const progressText = p => (p && num(p.total) > 0 ? `${num(p.done)} of ${num(p.total)}` : p && num(p.done) > 0 ? `${num(p.done)} done` : 'starting')
+export const stepText = j => (j?.state === 'running' && progressText(j.progress) === 'starting' ? 'running' : progressText(j?.progress))
+export const cancelHint = id => `to stop it: lean_doctor job ${id} cancel`
 
 // ONE line for the pane's Health and the notice: "job j1 worktrees: 18 of 44 (2 min)"
 export function jobLine(job, now) {
@@ -101,7 +112,7 @@ export function jobLine(job, now) {
   if (job.state === 'done') return `job ${job.id} ${job.kind}: finished in ${age}${job.result?.headline ? ` (${job.result.headline})` : ''}`
   if (job.state === 'error') return `job ${job.id} ${job.kind}: failed after ${age}: ${String(job.error ?? '').slice(0, 120)}`
   if (job.state === 'interrupted') return `job ${job.id} ${job.kind}: interrupted after ${age}${job.progress ? ` at ${progressText(job.progress)}` : ''}`
-  return `job ${job.id} ${job.kind}: ${job.state === 'starting' ? 'starting' : progressText(job.progress)} (${age})`
+  return `job ${job.id} ${job.kind}: ${job.state === 'starting' ? 'starting' : stepText(job)} (${age})`
 }
 
 // the whole job as text for `lean_doctor job [id]`
@@ -112,7 +123,7 @@ export function jobText(job, now) {
   if (job.state === 'done' && job.result?.text) rest.push(String(job.result.text))
   else {
     if (Array.isArray(job.partial) && job.partial.length) rest.push(`partial results (${job.partial.length}):`, ...job.partial.slice(-40))
-    if (job.state === 'running' || job.state === 'starting') rest.push(`still running: ask again with: show job ${job.id}`)
+    if (job.state === 'running' || job.state === 'starting') rest.push(`still running: ask again with: show job ${job.id}; ${cancelHint(job.id)}`)
     if (job.state === 'interrupted' || job.state === 'error') rest.push(`ask again for the whole analysis to run it from the start (what it found so far is above)`)
   }
   return [head, ...rest].join('\n')
@@ -155,13 +166,29 @@ export async function lastDone(h, home, kind) {
   return undefined
 }
 
-// the job that runs now (pointer + its process), or null
-export async function running(h, home, now) {
-  const p = await readPointer(h, home)
-  if (!p || !p.id) return null
-  if (p.state !== 'running' && p.state !== 'starting') return null
-  const j = effective(await readJob(h, home, p.id), now, h)
-  return j && (j.state === 'running' || j.state === 'starting') ? j : null
+// the newest job that runs now and that a job of `kind` must wait for (conflicts), or null
+export async function running(h, home, now, kind) {
+  for (const id of (await jobIds(h, home)).slice(0, 8)) {
+    const j = effective(await readJob(h, home, id), now, h)
+    if (j && (j.state === 'running' || j.state === 'starting') && conflicts(kind, j.kind)) return j
+  }
+  return null
+}
+
+// `lean_doctor job j1 cancel`: a job that runs is marked failed with the reason; its runner is killed when its pid is still this job's script
+export async function cancelJob(h, home, id, now) {
+  const raw = await readJob(h, home, id)
+  const j = effective(raw, now, h)
+  if (!j) return `no job ${id} (no name lists the newest jobs)`
+  if (j.state !== 'running' && j.state !== 'starting') return `job ${id} is not running (${j.state}): nothing to cancel`
+  const run = a => h.process.run(a, { timeoutMs: 2_000 }).catch(() => null)
+  const ps = j.pid > 0 ? await run(['ps', '-o', 'command=', '-p', String(j.pid)]) : null
+  const killed = ps?.exitCode === 0 && /job\.mjs/.test(ps.stdout) && ps.stdout.includes(` ${id} `) && (await run(['kill', '-TERM', String(j.pid)]))?.exitCode === 0
+  const failed = { ...raw, state: 'error', error: `cancelled by you (lean_doctor job ${id} cancel)${killed ? `; its process ${j.pid} was stopped` : ''}`, finished: now }
+  await atomic(h, jobFile(home, id), JSON.stringify(failed) + '\n')
+  if ((await readPointer(h, home))?.id === id) await atomic(h, pointerFile(home), JSON.stringify(pointerOf(failed)) + '\n')
+  for (const g of ['', ...groupsOf(j.kind)]) if ((await readJson(h, lockFile(home, g)))?.id === id) await run(['rm', '-f', lockFile(home, g)])
+  return jobLine(failed, now)
 }
 
 // the argv that starts the script detached and returns at once: `sh -c 'log=$1; shift; nice -n 10 "$@" >"$log" 2>&1 </dev/null &' sh <log> node <script> <args>`
@@ -177,8 +204,8 @@ export function startJob(h, o) {
 }
 async function startOne(h, o) {
   const now = num(await h.clock.now())
-  const cur = await running(h, o.home, now)
-  if (cur) return { id: cur.id, started: false, same: cur.kind === o.kind && cur.key === (o.key ?? ''), job: cur, why: `job ${cur.id} (${cur.kind}) is still running: ${progressText(cur.progress)}` }
+  const cur = await running(h, o.home, now, o.kind)
+  if (cur) return { id: cur.id, started: false, same: cur.kind === o.kind && cur.key === (o.key ?? ''), job: cur, why: `job ${cur.id} (${cur.kind}) is still running: ${stepText(cur)}` }
   const next = Number((await jobIds(h, o.home))[0]?.slice(1) || 0) + 1
   const id = `j${next}`
   const job = { id, kind: o.kind, key: o.key ?? '', args: o.args ?? {}, started: now, state: 'starting', progress: { done: 0, total: 0 }, version: o.version ?? '', maxMinutes: o.maxMinutes ?? MAX_MINUTES }
@@ -200,6 +227,7 @@ async function startOne(h, o) {
 // the pointer: small, whatever the job holds (never the partial lines or the result)
 export function pointerOf(job) {
   const p = { id: job.id, kind: job.kind, state: job.state, started: job.started, pid: job.pid ?? 0, maxMinutes: job.maxMinutes ?? MAX_MINUTES, progress: job.progress ?? { done: 0, total: 0 }, updated: job.updated ?? job.started }
+  if (job.beat) p.beat = job.beat
   if (job.key) p.key = String(job.key).slice(0, 40) // (a job the pane's own timer started is silent: bgjob.ts quiet)
   if (job.finished) p.finished = job.finished
   if (job.error) p.error = String(job.error).slice(0, 200)
@@ -215,32 +243,48 @@ export async function runJob(h, o) {
   const clock = async () => num(await h.clock.now())
   const started = await clock()
   const prev = (await readJob(h, o.home, o.id)) ?? { id: o.id, kind: o.kind, args: o.args ?? {}, started, key: o.key ?? '' }
-  let job = { ...prev, state: 'running', pid: o.pid, started: prev.started ?? started, updated: started, progress: prev.progress ?? { done: 0, total: 0 }, partial: [] }
+  if (prev.state === 'error') return prev // (cancelled before it started)
+  let job = { ...prev, state: 'running', pid: o.pid, beat: BEAT_MS, started: prev.started ?? started, updated: started, progress: prev.progress ?? { done: 0, total: 0 }, partial: [] }
   let lastWrite = 0
-  const save = async force => {
+  let chain = Promise.resolve() // (one write at a time: a heartbeat never lands after the end)
+  const save = force => (chain = chain.then(() => saveNow(force)).catch(() => undefined))
+  const saveNow = async force => {
     const now = await clock()
     if (!force && now - lastWrite < PROGRESS_MS) return
     lastWrite = now
     job.updated = now
     await atomic(h, jobFile(o.home, o.id), JSON.stringify(job) + '\n').catch(() => undefined)
+    // another job's end stays in the pointer HOLD_MS, so the 15 s timer tells it: a progress write skips, the final one waits (a host that cannot sleep writes)
+    for (let i = 0; i < 9; i++) {
+      const p = await readPointer(h, o.home)
+      if (!(p && p.id !== o.id && p.finished && (await clock()) - num(p.finished) < HOLD_MS)) break
+      if (job.state === 'running' || !h.clock.sleep) return
+      await h.clock.sleep(5_000)
+    }
     await atomic(h, pointerFile(o.home), JSON.stringify(pointerOf(job)) + '\n').catch(() => undefined)
   }
-  const lock = await readJson(h, lockFile(o.home))
-  const lockLive = lock && lock.pid !== o.pid && isAlive(lock.pid, h) !== false && num(started) - num(lock.at) < ((num(o.maxMinutes) || MAX_MINUTES) * 60_000 + 120_000) // (an old lock is a pid that was reused)
-  if (lock && lockLive) {
-    job = { ...job, state: 'error', error: `another job runs (${lock.id}, pid ${lock.pid}): not started`, finished: await clock() }
-    await save(true)
-    return job
+  const locks = ['', ...groupsOf(o.kind)].map(g => lockFile(o.home, g))
+  for (const f of locks) {
+    const lock = await readJson(h, f)
+    const lockLive = lock && lock.pid !== o.pid && lock.id !== o.id && isAlive(lock.pid, h) !== false && num(started) - num(lock.at) < ((num(o.maxMinutes) || MAX_MINUTES) * 60_000 + 120_000) // (an old lock is a pid that was reused)
+    if (lockLive) {
+      job = { ...job, state: 'error', error: `another job runs (${lock.id}, pid ${lock.pid}): not started`, finished: await clock() }
+      await save(true)
+      return job
+    }
   }
-  await atomic(h, lockFile(o.home), JSON.stringify({ id: o.id, pid: o.pid, at: started }) + '\n').catch(() => undefined)
+  for (const f of locks.slice(1)) await atomic(h, f, JSON.stringify({ id: o.id, pid: o.pid, at: started }) + '\n').catch(() => undefined)
   await save(true)
+  const beat = typeof setInterval === 'function' ? setInterval(() => save(true), BEAT_MS) : undefined
+  beat?.unref?.()
   const ctx = {
     home: o.home,
     args: o.args ?? {},
     now: clock,
     progress: async (done, total, label) => {
+      const first = !num(job.progress.total) && num(total) > 0 // (written at once: a job whose first step is long never reads "starting")
       job.progress = { done, total, ...(label ? { label: String(label).slice(0, 80) } : {}) }
-      await save(false)
+      await save(first)
     },
     partial: async line => {
       job.partial = [...job.partial, String(line).slice(0, 300)].slice(-200)
@@ -261,10 +305,10 @@ export async function runJob(h, o) {
     job = { ...job, state: 'error', error: String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 300), finished: await clock() }
   } finally {
     clearTimeout(timer)
+    if (beat) clearInterval(beat)
   }
+  for (const f of locks.slice(1)) if ((await readJson(h, f))?.id === o.id) await h.process.run(['rm', '-f', f]).catch(() => undefined)
   await save(true)
-  const l = await readJson(h, lockFile(o.home))
-  if (l && l.id === o.id) await h.process.run(['rm', '-f', lockFile(o.home)]).catch(() => undefined)
   return job
 }
 

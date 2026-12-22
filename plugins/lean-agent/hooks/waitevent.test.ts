@@ -98,7 +98,7 @@ test('W1 the open-TODO rule and keep-going never fire for a thread that waits by
   expect(await end(h, WAIT_TEXT)).toBe('none') // open TODO 2, keep-going on, and still: it waits for the push
   expect(await end(h, 'Going on with the next item.')).toBe('none')
   expect(pend(h)).toEqual({})
-  // the same text, the push has happened: nothing waits, the conditional text gets the reminder (W3), not "do it now"
+  // the same text, the push has happened: nothing waits, the conditional text gets the reminder (W3)
   hist(h, { ts: T0 - 1_000, kind: 'push', sha: '1a2b3c4', ok: true })
   expect(await end(h, WAIT_TEXT)).toBe('remind')
   // the timer re-checks: a record that appeared meanwhile cancels it
@@ -133,7 +133,7 @@ test('W2 a last paragraph that is conditional on an external event is not a stal
     expect(announcedNext(text), text).toBeNull()
     expect(announcedNext(text.toLowerCase()), text).toBeNull()
   }
-  // not conditional: an announcement of the thread's own step, and a conditional sentence that is not in the LAST paragraph
+  // not conditional: an announcement of the thread's own step
   expect(isConditional("I'm continuing with TODO 2 in the next step.")).toBe(false)
   expect(announcedNext('Waiting for CI.\n\nNext: run the suite')).toBe('run the suite')
 })

@@ -45,7 +45,7 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 1 })
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log && python3 ${DIR}/run /tmp/y.log`, 't1', 0)).toBeNull()
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 2 }) // two segments naming the same script: one use per command
-  // a probe SEGMENT never counts a failure (--help, --version, --dry-run, -h in the segment that runs the script): the use counts, no failure
+  // a probe SEGMENT never counts a failure
   for (const [cmd, exit] of [[`python3 ${DIR}/run --help`, 2], [`python3 ${DIR}/run --dry-run /tmp/x`, 1], [`python3 ${DIR}/run -h`, 1], [`python3 ${DIR}/run --version`, 1]] as const) expect(await noteRunUse(h.host, cmd, 't1', exit)).toBeNull()
   expect(meta(h).failures ?? 0).toBe(0)
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 6 })
@@ -55,7 +55,7 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   expect(await noteRunUse(h.host, `cd /tmp && python3 ${DIR}/run /tmp/x.log`, 't1', 1)).toBeNull() // (a leading cd is a chain too: not accepted)
   expect(meta(h).failures ?? 0).toBe(0)
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 9 })
-  // the script's own run alone (env assignments before it are fine): -h with another argument is a host flag, not a probe; exit 2 is a failure
+  // the script's own run alone (env assignments before it are fine)
   const first = await noteRunUse(h.host, `FOO=1 python3 ${DIR}/run -h myhost`, 't1', 1)
   expect(first).toContain('failed (1 failure')
   expect(meta(h).failures).toBe(1)
@@ -65,7 +65,7 @@ test('lean_run of an adopted script counts one use; a non-zero exit is a failure
   const rows = await readJsonl<any>(h.host, '/h/.lean-agent/scripts/uses.jsonl')
   expect(rows.filter(r => r.failed).length).toBe(2)
   expect(rows.length).toBe(11)
-  // another scripts/ path (a repo's own scripts/build.sh) is not an adopted script: nothing counts, no failure
+  // another scripts/ path (a repo's own scripts/build.sh) is not an adopted script: nothing counts
   expect(await noteRunUse(h.host, 'bash /repo/scripts/build.sh', 't1', 1)).toBeNull()
   const before = rows.length
   expect(await noteRunUse(h.host, 'npm test', 't1', 0)).toBeNull()

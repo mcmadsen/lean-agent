@@ -124,11 +124,11 @@ test('a hook over 2 s is recorded as slow, over 10 s the desk is told ONCE per s
   await hooked('command.run:lean-agent-setup', $, {}, async () => { clock.t += 60_000 })
   expect(sess.slow).toBe(3)
   expect(log(h).length).toBe(3)
-  // 1.0.43: a WAITING tool (lean_run: a test run or a CI check, the desk's loop is free while it waits for its child process) is no slow record at all: not logged, not counted, no notice
+  // 1.0.43: a WAITING tool
   await hooked('tool.call:lean_run', $, { tool: 'mcp__lean-agent__lean_run' }, async () => { clock.t += 30_000 })
   expect(log(h).length).toBe(3)
   expect(sess.slow).toBe(3)
-  // a DESK tool that holds the desk for 10 s or more IS counted (1.0.41: none runs a heavy step, it starts a job) and names what ran: 'lean_doctor worktrees'
+  // a DESK tool that holds the desk for 10 s or more IS counted
   await hooked('tool.call:lean_doctor', $, { tool: 'mcp__lean-agent__lean_doctor', action: 'worktrees' }, async () => { clock.t += 30_000 })
   expect(log(h).at(-1)).toMatchObject({ kind: 'slow', tool: 'lean_doctor', what: 'lean_doctor worktrees', ms: 30000 })
   expect(sess.slow).toBe(4)

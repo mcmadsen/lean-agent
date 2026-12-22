@@ -62,7 +62,7 @@ const noToken = (s: S) => {
   for (const c of s.h.calls) expect(`${c.argv.join(' ')}`).not.toContain(TOKEN)
   expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN)
 }
-// the own-PR default: the request is made, then the default decides (a request it does not cover waits for the user: denied here so nothing stays open)
+// the own-PR default: the request is made, then the default decides
 const own = async (s: S, kind: string, params: Record<string, unknown>) => {
   const made = await addActionRequest(s.host, 't5', { kind, params, why: 'the review round' })
   expect(made.ok, made.text).toBe(true)
@@ -138,7 +138,7 @@ test('ado-pr-vote: the own-PR default covers ONLY a reset on the owned PR; appro
     expect([vote, r]).toEqual([vote, null])
   }
   for (const vote of ['approve', 'approve-with-suggestions']) {
-    // 1.0.41: asked (not covered by the default) when the PR was created by someone else, whatever the thread's record of the PR says ...
+    // 1.0.41: asked (not covered by the default) when the PR was created by someone else
     const r = await own(s, 'ado-pr-vote', { ...BASE, vote })
     expect([vote, r]).toEqual([vote, null])
   }

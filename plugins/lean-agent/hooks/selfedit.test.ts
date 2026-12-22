@@ -129,7 +129,7 @@ test('a human click (the pane) or the human answer to the desk\'s canonical ques
   await bindSelfEditAnswers(s.host, asked, { [q.question]: 'Dismiss' })
   const sentTo: string[] = []
   const typed = await bindSelfEditAnswers(s.host, asked, { [q.question]: 'yes please, but only the README' }, async (t, text) => { sentTo.push(`${t}: ${text}`) })
-  // free text is no grant and no silent drop: the user's words go to the thread by script and the desk is told so (1.0.33)
+  // free text is no grant and no silent drop
   expect(typed.join()).toContain('not one of the three options')
   expect(typed.join()).toContain('sent it to t9')
   expect(sentTo).toHaveLength(1)
@@ -241,7 +241,7 @@ test('the pane never shows an Open button without a prompt behind it: a denial c
   expect(await denialCard(h.host, 't9', { blocked: true, approval: 'edit the settings module', noPrompt: true, reportTs: 1_000_000, working: false, text: 'worker denied' })).toEqual({ category: 'unspecified' })
   // the list says a prompt IS open: the approval stays (no card)
   expect(await denialCard(h.host, 't9', { blocked: true, approval: 'git push origin x', noPrompt: false, reportTs: 1_000_000, working: false, text: 'needs the push' })).toBeNull()
-  // the list could not be read: a real approval is never hidden on a guess; a recorded denial still is explained
+  // the list could not be read: a real approval is never hidden on a guess
   expect(await denialCard(h.host, 't9', { blocked: true, approval: 'git push', noPrompt: false, reportTs: 1_000_000, working: false, text: 'x' })).toBeNull()
   h.store.set('denial.rec.t9', { ts: 999_000, category: 'Destructive or Unwanted Actions', kind: 'worker', agent: 'x', roots: [] })
   expect(await denialCard(h.host, 't9', { blocked: true, approval: '', noPrompt: false, reportTs: 1_000_000, working: false, text: 'the worker was denied' })).toEqual({ category: 'Destructive or Unwanted Actions' })

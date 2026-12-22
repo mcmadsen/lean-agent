@@ -129,7 +129,7 @@ test('push then PR: the desk pushes the exact branch, opens the PR with gh from 
   const r = await s.push({ pr: { title: 'Fix the thing', body: 'What changed.\n\nTested: yes.' } })
   expect(r.ok).toBe(true)
   expect(r.text).toBe(`pushed ${SHA} to origin/feat; PR https://github.com/o/r/pull/7`)
-  // the approved object goes out (not whatever the branch is at by then), no tag rides along, nothing is forced
+  // the approved object goes out (not whatever the branch is at by then), no tag rides along
   expect(s.pushes()).toEqual([['-C', WT, '-c', 'push.followTags=false', 'push', '--no-follow-tags', 'origin', `${SHA}:refs/heads/feat`]])
   expect(JSON.stringify(s.pushes())).not.toMatch(/--force|--tags|--delete|\+refs|--mirror|--all/)
   expect(s.pushCall()).toMatchObject({ timeoutMs: 120_000, env: { GIT_TERMINAL_PROMPT: '0' } }) // bounded, never waits for a prompt
@@ -444,7 +444,7 @@ test('an unregistered linked worktree at the approved sha is adopted by the push
   expect((await b.push()).text).toContain('no green review record')
   expect(b.pushes()).toEqual([])
   expect(registry(b)).toEqual({}) // a refused push changes nothing: the registry is written only once the review and approval hold
-  // the second push of that worktree (re-approved) finds it registered, though it lives outside the project's folders
+  // the second push of that worktree (re-approved) finds it registered
   await writeApproval(a.h.host, { project: 'app', sha: SHA, thread: 't1' })
   const log2 = a.log.length
   expect((await a.push()).ok).toBe(true)
@@ -490,7 +490,7 @@ test('an unregistered worktree is NOT adopted unless it is the one linked worktr
   }
 })
 
-// the field case: tA closed, its worktree still registered to it; the successor thread t1 has none and pushes the approved sha
+// the field case: tA closed, its worktree still registered to it
 const CLOSED = (o: Opts = {}): Opts => ({ registry: { 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't2' } }, wtList: LIST(['/w/feat', SHA, 'feat']), threads: { t2: 'closed' }, live: ['/w/feat'], ...o })
 
 test('a worktree registered to a CLOSED thread is taken over by the push (by the script), logged', async () => {
@@ -703,7 +703,7 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
   expect(r.text).toContain('owns PR 7 from the branch feature/form-finder')
   expect(r.text).toContain('feat -> feature/form-finder')
   expect(s.pushes()).toEqual([])
-  // the approval was kept: approving again with the branch the user saw pushes to the PR branch and opens/finds the PR for it
+  // the approval was kept
   await approveFor(s, { branch: 'feature/form-finder' })
   const ok = await s.push({ pr: { title: 'T' } })
   expect(ok.ok, ok.text).toBe(true)
@@ -735,7 +735,7 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
 // ---- 1.0.50 integration: the approval (remote branch, on: true) and the review chain judge different things
 const MB0 = '1'.repeat(40)
 const A0 = 'a'.repeat(40)
-// git answers for the chain: every start is an ancestor, the base branch's merge base with the pushed sha is MB0
+// git answers for the chain: every start is an ancestor
 function chainGit(s: Awaited<ReturnType<typeof setup>>) {
   const old = s.h.git.handler
   s.h.git.handler = (a, c) => {
@@ -760,7 +760,7 @@ test('a chain-green record (whole range A + delta A..SHA) is accepted when pushi
   expect(r.ok, r.text).toBe(true)
   expect(ok.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/form-finder`)
   expect(r.text).not.toContain('no green review')
-  // the same push with a gap (A was never reviewed): refused with the chain reason, the approval is kept, nothing pushed
+  // the same push with a gap (A was never reviewed): refused with the chain reason, the approval is kept
   const gap = await owner('feature/form-finder', 'OPEN', { review: false })
   chainGit(gap)
   await chainRecords(gap, true)
@@ -769,13 +769,13 @@ test('a chain-green record (whole range A + delta A..SHA) is accepted when pushi
   expect(rg.ok).toBe(false)
   expect(rg.text).toContain('has no usable green review')
   expect(gap.pushes()).toEqual([])
-  // approving again with on: true (sha + remote branch + the waiver, one approval) pushes in spite of the gap, to the PR branch
+  // approving again with on: true
   await approveFor(gap, { branch: 'feature/form-finder', override: true })
   const ro = await gap.push()
   expect(ro.ok, ro.text).toBe(true)
   expect(ro.text).toContain('the user approved the push in spite of it')
   expect(gap.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/form-finder`)
-  // the chain does not weaken the branch rule: a complete chain still refuses a push at a branch other than the PR's when the approval names none
+  // the chain does not weaken the branch rule
   const other = await owner('feature/form-finder', 'OPEN', { review: false })
   chainGit(other)
   await chainRecords(other, false)
@@ -788,7 +788,7 @@ test('a chain-green record (whole range A + delta A..SHA) is accepted when pushi
 
 test('a SHARED worktree at the approved sha is pushed from (only the sha counts); the registry', async () => {
   const shared = { registry: { 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't2', shared: true } }, wtList: LIST(['/w/feat', SHA, 'feat']), threads: { t2: 'open' }, live: ['/w/feat'] } as Opts
-  // another thread's branch name is not what the user saw: an approval without the remote branch is refused (and kept)
+  // another thread's branch name is not what the user saw: an approval without the remote branch is refused
   const u = await setup(shared)
   const ru = await u.push()
   expect(ru.ok).toBe(false)

@@ -92,7 +92,7 @@ test('check, Azure DevOps: unresolved threads (system and deleted comments left 
   const { h } = world(ADO_PR, 'https://dev.azure.com/acme/shop%20floor/_git/app')
   const r = await runPrCheck(h.host, 't5', { get: azure({ merge: 'conflicts', failed: true }), mine: async () => true })
   expect(r.snap!.x).toEqual({ title: '', draft: false, merge: 'yes', pipe: 'failed', mine: true }) // 1.0.60: kept for the pane's own-PR list
-  // a creator read that fails keeps what the last check of THIS PR knew; a failed check of ANOTHER PR keeps nothing of the old one
+  // a creator read that fails keeps what the last check of THIS PR knew
   expect((await runPrCheck(h.host, 't5', { get: azure({}), mine: async () => undefined })).snap!.x!.mine).toBe(true)
   expect((await runPrCheck(h.host, 't5', { get: azure({}), mine: async () => false })).snap!.x!.mine).toBe(false)
   expect(failSnap({ ...r.snap!, url: 'old' }, { at: 1, pr: 9, url: 'new' }, 'x')).toEqual({ v: 1, at: 1, ok: false, why: 'check failed: x', pr: 9, url: 'new', lines: ['check failed: x'] })
@@ -266,7 +266,7 @@ test('the block: the age line first, never over 10 lines or 160 characters; the 
   expect(snapAge(0, 3 * 86_400_000)).toBe('checked 3 d ago')
 })
 
-// 1.0.48 review fix 3: every page of the check runs, startup_failure / action_required / cancelled count as failing, and the legacy commit statuses are read
+// 1.0.48 review fix 3: every page of the check runs
 const runOf = (name: string, conclusion: string | null, status = 'completed') => ({ name, status, conclusion })
 const page = (runs: unknown[]) => JSON.stringify({ total_count: 150, check_runs: runs })
 async function ghLines(checkPages: string, status: unknown = { state: 'pending', statuses: [] }) {

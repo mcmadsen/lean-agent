@@ -96,7 +96,7 @@ test('the same worktree of another thread is refused with the reason, unless it 
   // the same thread again: its own entry is refreshed, no third key
   expect((await registerWorktree(sh.h.host, input('/w/a'))).key).toBe('app/feat~2')
   expect(Object.keys(sh.reg())).toEqual(['app/feat', 'app/feat~2'])
-  // another thread's worktree is never taken over under a NEW key either (its branch may have changed since it was registered)
+  // another thread's worktree is never taken over under a NEW key either
   const moved = setup({ registry: { 'app/old-name': { path: '/w/a', branch: 'old-name', thread: 't2' } }, threads: { t2: 'parked' } })
   moved.live('/w/a')
   const mr = await registerWorktree(moved.h.host, input('/w/a', { branch: 'new-name' }))
@@ -117,12 +117,12 @@ test('a worktree registered to a CLOSED (or vanished) thread is taken over by re
   gone.live('/w/a')
   expect(await registerWorktree(gone.h.host, input('/w/a'))).toMatchObject({ ok: true, from: 't9' })
   expect(gone.reg()['app/feat']).toMatchObject({ thread: 't1', from: 't9' })
-  // the closed thread's entry sits under another key (its branch was renamed): it moves, no second entry stays behind
+  // the closed thread's entry sits under another key (its branch was renamed): it moves
   const renamed = setup({ registry: { 'app/old-name': { path: '/w/a', branch: 'old-name', thread: 't2' }, 'app/other': { path: '/w/o', branch: 'other', thread: 't2' } }, threads: { t2: 'closed' } })
   renamed.live('/w/a')
   expect(await registerWorktree(renamed.h.host, input('/w/a', { branch: 'new-name' }))).toMatchObject({ ok: true, key: 'app/new-name', from: 't2' })
   expect(Object.keys(renamed.reg())).toEqual(['app/other', 'app/new-name'])
-  // a shared entry of a closed thread stays its own; a thread that is closing, unreadable or has a damaged id is never taken over
+  // a shared entry of a closed thread stays its own; a thread that is closing
   for (const [name, threads, entry] of [['closing', { t2: 'closing' }, {}], ['unreadable', {}, {}], ['bad id', {}, { thread: '../t2' }]] as const) {
     const n = setup({ registry: { 'app/feat': { path: '/w/a', branch: 'feat', thread: 't2', ...entry } }, threads })
     n.live('/w/a')
@@ -156,7 +156,7 @@ test('takeoverCandidate: only a live linked worktree at the sha whose owners are
     expect(c.why).toContain(`/w/a is registered to t2 (${st})`)
     expect(c.why).toContain('ask t2 to close it, or run lean_worktree register from t1 after t2 closed')
   }
-  // another commit, the thread's own entry, an unregistered worktree, a shared one, a folder that is not live: no candidate
+  // another commit, the thread's own entry, an unregistered worktree, a shared one
   expect(await takeoverCandidate(s.h.host, '/h', '/r/app', 'f'.repeat(40), 't1')).toEqual({})
   expect(await takeoverCandidate(s.h.host, '/h', '/r/app', SHA, 't2')).toEqual({})
   expect(await takeoverCandidate(setup({ list, registry: {} }).h.host, '/h', '/r/app', SHA, 't1')).toEqual({})

@@ -19,7 +19,7 @@ const T0 = Date.UTC(2026, 10, 18, 14, 7)
 const EXP = '/h/.lean-agent/feedback-export'
 const PRIVATE = '/h/.lean-agent/.private/projects.map.json'
 const ROOT = '/p'
-// 1.0.35 (draftnote.ts): a draft without a "Plugin version" line shows its version as unknown and says it may be fixed already (the installed version here is 1.0.4)
+// 1.0.35 (draftnote.ts)
 const NOTE = '> Plugin version: lean-agent unknown\n> written against an unknown version, installed 1.0.4: this may be fixed already, check README/CHANGELOG or the current skill before relying on it\n\n'
 
 function setup(home = '/h') {
@@ -246,7 +246,7 @@ test('the export refuses when a branch name survives; the blocked-thread lines k
   expect(bad.text).toContain('not written')
   expect(bad.text).not.toContain('quebec')
   expect(['files', [...h2.files.keys()].filter(k => k.includes('feedback-export/2'))]).toEqual(['files', []])
-  // a branch NOT in the registry, written after the word branch, is caught by the generic rule and by the check
+  // a branch NOT in the registry, written after the word branch
   const h3 = setup()
   h3.files.set(lean(h3, 'desk/inbox.jsonl'), jl([{ ts: T0 - 1000, from: 't1', kind: 'report', state: 'blocked', text: 'Branch infra/xray-whiskey is blocked' }]))
   const ok3 = await run(h3)
@@ -296,7 +296,7 @@ test('a private string the rules cannot catch makes the export refuse: nothing i
   expect(a.anonymise('zeldaquuxbox')).toBe('<user>box') // a long name is masked inside longer words too
   expect(a.missed('zeldaquuxbox')).toEqual(['user name']) // and the check would still flag it
   expect(a.missed('fine ~/code <user> project-A <url> <email>')).toEqual([])
-  // a rule that regressed (the user name is no longer masked): the final check refuses, whatever the rules did
+  // a rule that regressed (the user name is no longer masked): the final check refuses
   const faulty = (real: any) => ({ anonymise: (t: string) => real.anonymise(t).replace(/<user>/g, 'zeldaquux'), name: real.name, missed: real.missed })
   const r = await exportFeedback(h.host, ROOT, { version: '1.0.4' }, { wrap: faulty })
   expect(r.ok).toBe(false)
@@ -531,7 +531,7 @@ test('every section is printed, "none" when empty, and the old feedback/feedback
     expect(e, s).toContain(s)
   expect(e).toContain('## Doctor check: problems')
   expect(e).toContain('Read: feedback.jsonl: not found; feedback/feedback.jsonl: not found')
-  // 133 rows in the 0.45 place, with the old shapes: seconds and ISO dates as time, strings for `missing` and `refused`, no status on some
+  // 133 rows in the 0.45 place, with the old shapes: seconds and ISO dates as time
   const h = setup()
   const rows: unknown[] = []
   for (let i = 0; i < 100; i++) rows.push({ ts: 1_700_000_000 + i, status: 'done', missing: i % 10 === 0 ? 'no build command for alpha' : '' })

@@ -8,7 +8,7 @@ import { MAX_FILES, pruneOutput } from './output'
 
 const L = '/h/.lean-agent'
 const OUT = `${L}/output` // the one output folder (the Bash line squeeze saves there too)
-// n characters in lines of 1000 (few lines: the older line-based squeeze of Bash output, which runs first, leaves them alone)
+// n characters in lines of 1000
 const big = (n: number, line = 'line of output number') => Array.from({ length: Math.ceil(n / 1000) }, (_, i) => `${line} ${i} `.padEnd(999, '.')).join('\n').slice(0, n)
 const outFiles = (h: any) => [...h.files.keys()].filter((k: string) => k.startsWith(OUT + '/'))
 

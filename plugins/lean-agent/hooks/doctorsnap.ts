@@ -67,6 +67,6 @@ export async function doctorTick(h: Host, ask: () => Promise<unknown>): Promise<
   const home = await homeDir(h)
   const now = Number(await h.clock.now())
   const p: any = await h.fs.stat(pointerFile(home)).then(() => readPointer(h as any, home), () => null)
-  if (p && (p.state === 'running' || p.state === 'starting')) return // one job at a time: the next tick asks again
+  if (p && (p.kind === 'check' || p.kind === 'fix') && (p.state === 'running' || p.state === 'starting')) return // (1.0.66: a check runs beside other kinds)
   if (!mem || dirty || now < mem.at || now - mem.at > REFRESH_MS) await ask()
 }

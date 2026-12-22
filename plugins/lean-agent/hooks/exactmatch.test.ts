@@ -5,6 +5,7 @@ import { STANDING_LABEL, STANDING_LABEL_WI, addActionRequest, actionListText, an
 import { auditStanding, revokeWrites, writesListText, writesView } from './deskwrites'
 import { resetLocks } from './threads'
 import { relaxOwnTaskForSpecs } from './owntask'
+import { recordHumanPrompt } from './humanprompts'
 relaxOwnTaskForSpecs() // these specs test how a request ends, not whose task it is (owntask.test.ts does)
 
 const L = '/h/.lean-agent'
@@ -336,4 +337,16 @@ test('4: finished requests make room first; an open request is never dropped for
   }
   expect(await stateOfId(s, first.id)).toBe('pending')
   expect(((await s.host.store.get('action.requests')) as unknown[]).length).toBeLessThanOrEqual(40)
+})
+
+test('1.0.66: a question about a job or the state ("job j1 status") withdraws no waiting request; a rejection does', async () => {
+  const s = setup()
+  const v = await ask(s, 'ado-workitem-update', WI('Active'))
+  await recordHumanPrompt(s.host, { text: 'job j1 status', origin: { kind: 'composer' } })
+  const no = await withdrawAction(s.host, v.id, 'the user moved on to an unrelated message', s.tell)
+  expect(no.ok).toBe(false)
+  expect(no.text).toContain('stays pending')
+  expect(await stateOfId(s, v.id)).toBe('pending')
+  await recordHumanPrompt(s.host, { text: 'no, drop that update', origin: { kind: 'composer' } })
+  expect((await withdrawAction(s.host, v.id, 'you rejected it in chat', s.tell)).ok).toBe(true)
 })

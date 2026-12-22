@@ -150,7 +150,7 @@ test('record-audit is refused: a wrong or missing sha, no auditor started, a cal
     expect(r.text, sha).toMatch(/sha256|needs sha/)
   }
   expect(meta(h).audit).toBeUndefined()
-  // a thread that is neither the auditor's starter nor its audit thread (another project's, or the author when it did not start it)
+  // a thread that is neither the auditor's starter nor its audit thread
   expect((await record(h, { kind: 'thread', id: 't2' })).text).toContain('belongs to project')
   h.files.set('/h/.lean-agent/threads/t5/thread.json', JSON.stringify({ id: 't5', project: 'proj', state: 'open' }))
   expect((await record(h, { kind: 'thread', id: 't5' })).text).toContain('only the thread that started the auditor')

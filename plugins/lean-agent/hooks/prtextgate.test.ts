@@ -103,7 +103,7 @@ test('a description update request: warn lists the findings and keeps the text; 
   expect(a.findings.every(f => f.did === 'warned')).toBe(true)
   expect(a.findings.map(f => f.what).join('\n')).toContain('GitHub syntax')
   expect(a.findings.map(f => f.what).join('\n')).toContain('parent (or source)')
-  // (the work item reader is the real one here: no login in the fake, so only the syntax and the source are known)
+  // (the work item reader is the real one here: no login in the fake
   const k = world(ADO, { prs: { checkText: 'ask', requiredText: ['Work item: {workItem}'] } })
   const b = await checkActionText(k.host, 't1', 'ado-pr-update', params)
   expect((b.params as typeof params).description).toBe('Work item #12 and\n\nWork item: #12')

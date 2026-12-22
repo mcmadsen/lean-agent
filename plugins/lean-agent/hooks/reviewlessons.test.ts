@@ -8,7 +8,7 @@ const L = '/h/.lean-agent'
 const STORE = `${L}/proj/review-lessons.jsonl`
 const AREAS = ['billing', 'orders', 'search', 'auth', 'export', 'inbox', 'sync', 'reports']
 
-// a synthetic store of 500 lines: 160 helpers (each in its own file of an area) and 340 checklist lines (areas, topics and filler)
+// a synthetic store of 500 lines: 160 helpers (each in its own file of an area) and 340 checklist lines
 function bigStore() {
   const h = fakeHost(null)
   const rows: any[] = []
@@ -381,7 +381,7 @@ test('learn: a helper whose path and symbol are not in the code is refused by na
   expect(r.text).toContain('added #2 shared-helpers: fetchJson (src/api/http.ts)')
   expect(r.text).toContain('refused helper ghostHelper (src/gone/ghost.ts): path src/gone/ghost.ts and symbol ghostHelper not found on HEAD')
   expect((await readLessons(h.host, 'proj')).map(l => l.text).join('\n')).not.toContain('ghostHelper')
-  // a symbol that exists elsewhere in the code is enough (git grep finds it): the helper moved, the path is wrong
+  // a symbol that exists elsewhere in the code is enough (git grep finds it): the helper moved
   h.git.handler = a => (a.includes('grep') ? { exitCode: 0, stdout: '' } : a.join(' ').includes('rev-parse') ? { exitCode: a.includes('HEAD^{commit}') ? 0 : 1, stdout: 'x\n' } : { exitCode: 0, stdout: 'README.md\n' })
   expect((await learn({ helpers: [{ name: 'movedHelper', where: 'src/old/place.ts', what: 'now elsewhere' }] })).text).toContain('added #3 shared-helpers: movedHelper')
   // not a registered project and no repo: nothing to check against

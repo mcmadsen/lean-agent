@@ -19,7 +19,7 @@ const DONE = JSON.stringify({ ts: 5_000_000, from: 't1', kind: 'report', state: 
 const QUEUED = JSON.stringify({ ts: 9_990_000, text: 'one more thing' }) + '\n'
 
 type Opts = { thread?: Record<string, unknown>; ctx?: number | null; ctxSid?: string; done?: boolean; row?: Record<string, unknown>; config?: unknown; queued?: boolean }
-// a thread t1 with an idle session (a process), a scripted `claude`, a recorded context size unless told otherwise, and one queued message
+// a thread t1 with an idle session (a process), a scripted `claude`
 function setup(o: Opts = {}) {
   resetLocks()
   resetFinish()
@@ -33,7 +33,7 @@ function setup(o: Opts = {}) {
   if (o.queued !== false) h.files.set(`${T1}/inbox.jsonl`, QUEUED)
   if (o.done) h.files.set(INBOX, DONE)
   if (o.ctx !== null && o.ctx !== undefined) h.files.set(CTX, JSON.stringify({ tokens: o.ctx, at: 9_000_000, sid: o.ctxSid ?? SID }))
-  // (1.0.35: the default limit is 200000; these specs test the mechanics at 120000, the default itself is pinned in the config specs below)
+  // (1.0.35: the default limit is 200000; these specs test the mechanics at 120000
   h.files.set(`${L}/config.json`, JSON.stringify(o.config !== undefined ? o.config : { threadTokens: 120_000 }))
   const st ={ rows: [{ sessionId: SID, name: 't1 · fix login', cwd: T1, status: 'idle', startedAt: 1, pid: 42, id: 'abcd1234', ...o.row }] as any[] }
   h.claude.handler = (a: string[]) => {
@@ -342,7 +342,7 @@ test('over the limit inside the 30 s wake gap the message still queues; a usage-
   const r = await gap.run({ action: 'send', tN: 't1', text: 'x' })
   expect(r.text).toContain('was woken')
   expect(gap.starts().length + gap.resumes().length).toBe(0)
-  // the desk's usage-limit resume: the session was blocked inside a turn, so its last turn-end size is not current
+  // the desk's usage-limit resume: the session was blocked inside a turn
   const lim = setup({ ctx: 500_000 })
   lim.h.files.set(`${T1}/limit.json`, JSON.stringify({ resetAt: 9_900_000, seenAt: 9_000_000, source: 'mod', sid: SID, resumedFor: 9_900_000, resumedAt: 9_950_000 }))
   const l = await lim.run({ action: 'limit-resume', tN: 't1' })

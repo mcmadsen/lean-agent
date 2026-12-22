@@ -141,7 +141,7 @@ test('globs are compiled once per rule file and bounded; a pattern over the caps
   const h = setup()
   const real = globalThis.RegExp
   let made = 0
-  // count the regular expressions built for the globs of a read: the second read of the same files builds none
+  // count the regular expressions built for the globs of a read
   const Counting: any = function (this: any, ...a: any[]) { made++; return new real(a[0], a[1]) }
   Counting.prototype = real.prototype
   await ruleContext(h.host, who, 'Read', { file_path: '/repo/services/billing/warm.ts' }) // reads the rule files (and compiles)
@@ -152,7 +152,7 @@ test('globs are compiled once per rule file and bounded; a pattern over the caps
     ;(globalThis as any).RegExp = real
   }
   expect(made).toBeLessThan(10) // uncached it is one per glob and call (20 calls, 3 globs): 60 and more
-  // over the caps: 5 `**`, 300 characters, 5 brace groups, 17 commas; the rule's other, normal pattern still matches
+  // over the caps: 5 `**`, 300 characters, 5 brace groups, 17 commas; the rule's other
   const bad = ['a/**/b/**/c/**/d/**/e/**/f', `x/${'y'.repeat(300)}/*.ts`, '{a,b}/{a,b}/{a,b}/{a,b}/{a,b}', 'k/{a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r}/*']
   h.files.set(`${L}/proj/rules/odd.md`, rule([...bad, 'odd/*.ts'], '# odd\n- careful'))
   h.clock.t += 60_000 // past the rules' 15 s cache

@@ -400,7 +400,7 @@ test('the create goes out on the wire as built (curl config on stdin: the body u
   expect(post.stdin).toContain('header = "Content-Type: application/json-patch+json"')
   expect(bodyOf(post.stdin!)).toEqual(JSON.parse(checkAction(CREATE as any).ok ? (checkAction(CREATE as any) as any).plan.body : '[]'))
   expect(post.argv.join(' ')).not.toContain(TOKEN)
-  // E: shown as failed, never as approved-and-waiting; the thread is told; the same id is not sent again (no duplicate work item)
+  // E: shown as failed, never as approved-and-waiting; the thread is told; the same id is not sent again
   const list = await actionListText(s.h.host, s.tell)
   expect(list).toContain(`${r.request!.id} · t5 · ado-workitem-create · failed: HTTP 400: TF401320`)
   expect(list).not.toContain('call lean_thread approve-action')

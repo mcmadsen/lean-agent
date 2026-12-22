@@ -21,11 +21,19 @@ Since 1.0.41 the desk's mod never runs a heavy step itself ([timers.md](timers.m
 - The pane's Health shows `job j1 worktrees: 18 of 44 (2 min)` while it runs and for ten minutes after, and the desk gets ONE notice when it finished (or failed, or was interrupted).
 - `lean_doctor job` lists the newest jobs; `lean_doctor job j1` shows one: progress, the partial results found so far, and the result. "show job" is enough to ask for it.
 - A job that does not finish: the file says `interrupted` when its process is gone (a new session never reads "running" for good), or `stopped by its own deadline` after
-  `jobs.maxMinutes` (default 15); what it found stays in the partial results.
+  `jobs.maxMinutes` (default 15); what it found stays in the partial results. Since 1.0.66 a running job writes its file at least every 20 s; one that is silent for 2 minutes
+  (its process ended, or hangs) reads as failed with `no sign of life from the job for ...` for every reader (the desk's answer, `show job`, the 15 s timer), and a job whose
+  work stops waiting for anything is marked failed by its own script instead of ending silently. A job with no pid 30 s after its start reads as failed the same way.
+- **Cancel a job**: `lean_doctor job j1 cancel` (action `job`, name `j1 cancel`). The job is marked failed (`cancelled by you`), its runner is stopped
+  (`kill -TERM`, only when that pid still runs this job's script) and its locks are freed. Every "is still running" answer names it.
 
 ## How it works
 
-- One job at a time. `jobs/lock.json` names the pid that runs; a second job refuses while that process lives, and the mod answers "job j1 is still running" instead of starting one.
+- A job waits only for a running job that writes the same state (1.0.66; up to 1.0.65 every job waited for any other): a job of its own kind, or one of its group.
+  Groups (`GROUPS` in `scripts/bgjob-core.mjs`): `wt` = `worktrees`, `prune`, `cleanup`, `cleanrun`, `fix` (worktrees, branches, the registry `worktrees.json`, `space.json`);
+  `doctor` = `check`, `fix` (`doctor-rows.json`, the setup files). The read-only kinds (`prcheck`, `check`, `cleanscan`, `budget`, `index`, `export`, `selftest`) run beside a
+  cleanup. `jobs/lock-<group>.json` names the pid of each; a second job of the group refuses while that process lives, and the mod answers "job j1 is still running ...
+  to stop it: lean_doctor job j1 cancel" instead of starting one. Two jobs that run at once share the pointer: a job's end stays in it 30 s, so the desk is told of each.
 - Files, all written atomically: `jobs/<id>.json` (kind, started, pid, state, progress done / total, partial lines, result, finished, error), `jobs/current.json` (a pointer under 4 KB:
   what the mod's 15 s timer reads), `jobs/<id>.args.json`, `jobs/<id>.log` (what the script printed: the reason when it did not start), `jobs/told.json` (the job the desk was told about).
   The newest 30 are kept.

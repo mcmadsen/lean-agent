@@ -357,7 +357,7 @@ test('no tool action, flag, config value or message creates an approval: only gr
   // a record planted in the store (a made-up signature) counts for nothing
   await h.host.store.set('model.approvals.t1', { opus: { scope: 't1', family: 'opus', model: 'opus', reason: 'x', ts: h.clock.t, exp: h.clock.t + HOUR, sig: 'a'.repeat(64) } })
   expect(await modelAllowed(h.host, 't1', 'opus')).toBe(false)
-  // (that grantModelApproval is called only from the pane's one Approve press, and that nothing else touches the approvals, is checked on
+  // (that grantModelApproval is called only from the pane's one Approve press
 })
 
 // ---- the guard inside sessions
@@ -459,7 +459,7 @@ test('compare: a model that is not haiku or sonnet needs the thread\'s approval;
   expect((await compare(h.host, ROOT, { project: 'app', mode: 'overhead', model: 'haiku' }, 'desk')).text).not.toContain("needs the user's approval")
 })
 
-// (a row with a `usd` of N is N thousand input tokens: the usage tokens of the opus share are weighted tokens, usd is only the old estimate)
+// (a row with a `usd` of N is N thousand input tokens
 const row = (ts: number, o: Record<string, unknown> = {}) => JSON.stringify({ ts, role: 'thread', tN: 't1', model: 'claude-sonnet-5-5', in: 1000, out: 100, cache_read: 5000, cache_write: 200, usd: 1, ...(typeof o.usd === 'number' ? { in: o.usd * 1000, out: 0, cache_read: 0, cache_write: 0 } : {}), ...o }) + '\n'
 const NOON = Date.UTC(2026, 10, 18, 12)
 

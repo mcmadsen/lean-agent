@@ -91,7 +91,7 @@ test('(b) a different file: the answer says own / edited / foreign; the typed wo
   // a next deliver of the same file is identical again: no second overwrite
   const again = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(again.text).toContain('already delivered, identical')
-  // the overwrite word is the FIRST word of a message: a sentence that only mentions it is not the word (1.0.37)
+  // the overwrite word is the FIRST word of a message: a sentence that only mentions it is not the word
   s.h.files.set(FILE, 'deck v3')
   await s.say('please do not overwrite anything of mine unless I say so, I will think about it for a while')
   const asked: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
@@ -106,7 +106,7 @@ test('(b) the label Overwrite and a typed answer to the question both allow ONE 
   s.h.files.set(FILE, 'deck v2')
   const a: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   const asked = [{ question: a.data.ask.question, options: a.data.ask.options }]
-  // a bent LABEL, another question, another answer: nothing (1.0.37: the description text is not compared: only the labels)
+  // a bent LABEL, another question, another answer: nothing
   await bindDeliverAnswers(s.host, [{ question: a.data.ask.question, options: [{ ...a.data.ask.options[0], label: 'Overwrite everything' }, ...a.data.ask.options.slice(1)] }], { [a.data.ask.question]: 'Overwrite' })
   await bindDeliverAnswers(s.host, asked, { [a.data.ask.question]: 'yes' })
   await bindDeliverAnswers(s.host, asked, { [a.data.ask.question]: 'Do not save' })
@@ -117,14 +117,14 @@ test('(b) the label Overwrite and a typed answer to the question both allow ONE 
   expect(r.ok, r.text).toBe(true)
   expect(r.text).toContain('overwrote')
   expect(s.h.files.get('/h/Downloads/deck.pptx')).toBe('deck v2')
-  // one overwrite only: another change asks again; the free text "overwrite" (the field case) works as the label
+  // one overwrite only: another change asks again; the free text "overwrite"
   s.h.files.set(FILE, 'deck v3')
   const b: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(b.ok).toBe(false)
   await bindDeliverAnswers(s.host, [{ question: b.data.ask.question, options: b.data.ask.options }], { [b.data.ask.question]: 'overwrite' })
   expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })).text).toContain('overwrote')
   expect(s.h.files.get('/h/Downloads/deck.pptx')).toBe('deck v3')
-  // the user typed "overwrite" to the plain save question (nothing was there yet when it was asked): it counts, and the file is saved
+  // the user typed "overwrite" to the plain save question (nothing was there yet when it was asked)
   const t = setup()
   const q: any = await deliver(t.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(q.data.ask.question).toBe('Save deck.pptx (from t5) to Downloads?')

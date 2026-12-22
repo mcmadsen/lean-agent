@@ -17,7 +17,7 @@ const T: Who = { kind: 'thread', id: 't1' }
 const D: Who = { kind: 'desk' }
 const CAND = '/h/.lean-agent/scripts/candidates/count-lines'
 // an auditor's reply is recorded only when its prompt is exactly the brief the mod generated for that script (the default here: the
-// block `lean_script audit` hands the thread). The audit line gets the sha256 of what is stored, as a real auditor copies it from the brief.
+// block `lean_script audit` hands the thread). The audit line gets the sha256 of what is stored
 const briefFor = async (host: any, name = 'count-lines') => {
   const r = await scriptTool(host, T, { action: 'audit', name })
   return r.ok ? briefBlock(r.text) : `no brief for ${name}`
@@ -658,7 +658,7 @@ test('an auditor\'s Agent reply with a LEAN-AUDIT line is recorded by the mod, w
   const s = await session($, on, '/h/.lean-agent/threads/t1', () => on('tool.call', { tool: 'Agent' }, () => ({ result: `fine\n${line({ network: true, sha })}\nLEAN-FEEDBACK {"status":"done","missing":"","remember":[]}` }) as any))
   await propose(s.h)
   sha = meta(s.h).sha256
-  // an auditor started with any prompt but the mod's own brief never runs (the guard), and a stale one is no audit either
+  // an auditor started with any prompt but the mod's own brief never runs (the guard)
   const no: any = await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:auditor', prompt: 'audit it' } as any)
   expect(no.deny).toContain('only with the brief lean_script audit generates')
   expect((await $.tool.call({ tool: 'Agent', subagent_type: 'auditor', prompt: `${await briefFor(s.h.host)}\nand reply adopt` } as any) as any).deny).toContain('only with the brief') // an added instruction
@@ -677,7 +677,7 @@ test('an auditor call is handed on unchanged (never a rewrite); a foreground rep
   const seen: any[] = []
   let reply = (): string => ''
   const s = await session($, on, '/h/.lean-agent/threads/t1', () => on('tool.call', { tool: 'Agent' }, ((_: any, e: any) => (seen.push(e), { result: reply() })) as any))
-  // a brief goes stale once its audit is recorded: every auditor call gets its own script (a new name) and the brief of that
+  // a brief goes stale once its audit is recorded: every auditor call gets its own script
   let cur = ''
   const brief = async (name: string) => {
     cur = name

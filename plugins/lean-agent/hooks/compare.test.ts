@@ -87,12 +87,12 @@ test('overhead: clean (lean-agent switched off by settings), thread-shaped and d
   h.files.set(`${L}/proj/gaps.jsonl`, JSON.stringify({ text: 'had to count the open items by hand' }) + '\n')
   const r = await overhead(h.host, ROOT, 'proj')
   expect(r.ok).toBe(true)
-  // the clean column: in the project folder, with every installed lean-agent key off and the env's plugin dirs emptied
+  // the clean column: in the project folder
   const clean = seen.find(s => s.cwd === '/repo' && s.args.includes('Reply with OK.') && !s.args.includes('--disable-slash-commands') && !s.args.includes('--strict-mcp-config'))!
   const settings = JSON.parse(clean.args[clean.args.indexOf('--settings') + 1]!)
   expect(settings).toEqual({ enabledPlugins: { 'lean-agent@mk': false } })
   expect(clean.env).toEqual({ CLAUDE_CODE_PLUGIN_DIRS: '' })
-  // the thread column: a thread-shaped folder (removed afterwards), a desk column in the desk folder; neither switched off
+  // the thread column: a thread-shaped folder (removed afterwards), a desk column in the desk folder
   const th = seen.find(s => s.cwd?.includes('/threads/t9') && s.args.includes('Reply with OK.'))!
   expect(th.args).not.toContain('--settings')
   expect(th.args).not.toContain('--plugin-dir') // installed: the plugin loads by itself
@@ -107,7 +107,7 @@ test('overhead: clean (lean-agent switched off by settings), thread-shaped and d
   expect(r.text).toContain('| custom agents (est.) | 0 | 429 | 429 |')
   expect(r.text).toContain('skills: 6.3k tokens (first turn 38.7k -> 32.4k with skills off)')
   expect(r.text).toContain('MCP servers: 9.0k tokens')
-  // saved: <date>-<project>.md and one history line, names and numbers only, no contents, no home or project path
+  // saved: <date>-<project>.md and one history line, names and numbers only, no contents
   const file = `${L}/compare/2026-11-18-proj.md`
   expect(h.files.get(file)).toBe(r.text.replace(/Saved: .*$/, '').replace(/\n$/, '\n'))
   expect(h.files.get(file)).not.toContain('SECRET-CONTENT')
@@ -317,7 +317,7 @@ test('the judge sees the answers in an alternating order and the verdict is mapp
   const { h } = taskHost()
   h.clock.t += 1 // odd: the thread answer is A
   const r = await taskMode(h.host, ROOT, 'proj', 'Which module owns retries?')
-  // the judge says "A is better" only when A is CLEAN-ANSWER; here A is the thread answer, so it answers B = clean
+  // the judge says "A is better" only when A is CLEAN-ANSWER; here A is the thread answer
   expect(r.text).toContain('Judge (correctness and completeness only): clean.')
 })
 

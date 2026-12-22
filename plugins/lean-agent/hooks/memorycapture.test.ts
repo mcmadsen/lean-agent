@@ -135,7 +135,7 @@ test('the desk tool: add asks for the scope when it cannot tell, edit and retire
   expect(await memoryTool(h.host, '/h', { action: 'list' })).toMatchObject({ ok: true, text: expect.stringContaining('resets at three') })
   expect((await memoryTool(h.host, '/h', { action: 'retire', id: 'm1' })).ok).toBe(true)
   expect((await memoryTool(h.host, '/h', { action: 'zap' })).ok).toBe(false)
-  // lean_remember: this thread by default, its project with the legacy field, extended with trigger and output
+  // lean_remember: this thread by default, its project with the legacy field
   const r = await rememberTool(h.host, '/h', 't1', { text: 'keep the plan doc current', trigger: 'after-commit', output: '/h/Downloads/plan.md' })
   expect(r.text).toContain('(thread:t1, rule, after-commit)')
   expect((await rememberTool(h.host, '/h', 't1', { text: 'tests need docker', project: 'form-finder' })).text).toContain('project:form-finder')
@@ -147,7 +147,7 @@ test('the desk tool: add asks for the scope when it cannot tell, edit and retire
   expect((await threadTool(h.host, 't1', 'lean_remember', { text: 'uses pnpm' })).text).toContain('remembered as m4')
 })
 
-// 1.0.64 (field 1.0.62: reopened threads saved the resume prompt's fixed line as a rule, m17): text the mod writes is never captured
+// 1.0.64 (field 1.0.62: reopened threads saved the resume prompt's fixed line as a rule, m17)
 test('every mod-written prompt builder is recognised; such prompts are not captured, the user\'s own words are', async () => {
   const h = fresh()
   const line = 'Answer status requests with a short lean_report as a side effect, never as the whole turn.'

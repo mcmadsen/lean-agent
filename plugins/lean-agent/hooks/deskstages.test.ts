@@ -123,7 +123,7 @@ test('the desk handover carries open questions, pending requests, grants and wha
   expect(text).toContain('make the parser accept the new header form')
   expect(text.length).toBeLessThan(HANDOVER_MAX_CHARS)
   expect(text).toMatch(/<!-- lean-agent: written-by-session desk-sess-1 -->\n$/)
-  // many threads with long titles and reports: built again with half the widths, then cut; the writer's line stays last
+  // many threads with long titles and reports: built again with half the widths, then cut
   const recs: string[] = []
   for (let n = 1; n <= 80; n++) {
     h.files.set(`${L}/threads/t${n}/thread.json`, JSON.stringify({ id: `t${n}`, title: `title ${'x'.repeat(200)}`, project: 'demo', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 }))

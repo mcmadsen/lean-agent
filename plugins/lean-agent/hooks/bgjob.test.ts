@@ -4,6 +4,7 @@ import { fakeHost } from './fake'
 import { counting, doJob, resetJobFake } from './jobfake'
 import { askJob, busyText, etaOf, jobAction, jobHealth, jobTick, resetJobTick } from './bgjob'
 import { POINTER_MAX, effective, jobFile, lockFile, pointerFile, pointerOf, readJob, readPointer, runJob, startArgv, startJob } from '../scripts/bgjob-core.mjs'
+import { STALE_MS, jobLine } from '../scripts/bgjob-core.mjs'
 import { worktreesStep } from './worktreeprune'
 import { WORK, worktreesWork } from './jobwork'
 
@@ -209,7 +210,7 @@ test('every job kind runs its work and returns a headline and a text (prune, cle
   expect(out[5]).toContain('live threads')
   expect(out[1]).toContain('cleanup')
   expect(Object.keys(WORK).sort()).toEqual(['budget', 'check', 'cleanrun', 'cleanscan', 'cleanup', 'export', 'fix', 'index', 'prcheck', 'prune', 'selftest', 'worktrees'])
-  // 1.0.43: the doctor's check and fix are jobs: the rows are in the result and in the pane's file (doctorsnap.ts)
+  // 1.0.43: the doctor's check and fix are jobs: the rows are in the result and in the pane's file
   const c = await WORK.check!(h.host, ctx, { root: '/plug', version: '1.0.43', session: { version: '1.0.43' } })
   expect([typeof c.headline, Array.isArray(c.rows), typeof c.text]).toEqual(['string', true, 'string'])
   expect(JSON.parse(String(h.files.get(`${L}/doctor-rows.json`))).rows).toEqual(c.rows)
@@ -225,7 +226,7 @@ test('review fixes: a typed order is not spent while a job runs; a timer does no
   expect(await busyText(h.host)).toContain('your order is not used')
   // two asks in flight: one job
   const h2 = world()
-  const [a, b] = await Promise.all([ask(h2), ask(h2, { kind: 'index', args: {}, key: 'index' })])
+  const [a, b] = await Promise.all([ask(h2), ask(h2, { kind: 'cleanup', args: { mode: 'dry' }, key: 'dry' })]) // (1.0.66: kinds that write the same state)
   expect([a.started, b.started].filter(Boolean).length).toBe(1)
   expect(h2.calls.filter(c => c.argv[0] === 'sh').length).toBe(1)
   // backoff: the newest job of the kind failed 10 s ago: a timer-started ask does nothing
@@ -246,4 +247,60 @@ test('review fixes: a typed order is not spent while a job runs; a timer does no
   // a pid that is alive but a job older than its deadline plus the grace: over
   const old = { id: 'j1', kind: 'worktrees', state: 'running', pid: 55, started: T0 - 20 * 60_000, maxMinutes: 15 }
   expect(effective(old, T0, { alive: () => true })!.state).toBe('interrupted')
+})
+
+// 1.0.66 (field: a cleanrun read "starting" 16 min; pr-check and doctor check waited behind it)
+const put = (h: any, j: any) => { h.host.alive = () => true; h.files.set(jobFile('/h', j.id), JSON.stringify(j)); h.files.set(pointerFile('/h'), JSON.stringify(pointerOf(j))) }
+const clean: any = { id: 'j1', kind: 'cleanrun', state: 'running', pid: 55, beat: 20_000, started: T0, updated: T0, progress: { done: 0, total: 0 } }
+test('1.0.66: a read-only check runs beside a cleanup; a job that writes the same state waits, the message names the cancel', async () => {
+  const h = world()
+  put(h, clean)
+  const pr = await ask(h, { kind: 'prcheck', args: { thread: 't1' }, key: 't1', reuse: false })
+  expect(pr.text).toContain('started j2: PR check')
+  expect((await ask(h, { kind: 'check', args: {}, key: '', reuse: false })).text).toContain('started j3: doctor check')
+  const wt = await ask(h)
+  expect(wt.text).toContain('job j1 (cleanrun) is still running: running; worktree analysis starts after it')
+  expect(wt.text).toContain('to stop it: lean_doctor job j1 cancel')
+  expect(await busyText(h.host)).toContain('lean_doctor job j1 cancel')
+  // the runner side: a check takes no worktree lock; a fix shares it and refuses
+  h.files.set(lockFile('/h', 'wt'), JSON.stringify({ id: 'j1', pid: 55, at: T0 }))
+  const live = { ...h.host, alive: () => true }
+  expect((await runJob(live, { home: '/h', id: 'j8', kind: 'check', pid: 8, work: async () => ({ headline: 'x', text: 'x' }) })).state).toBe('done')
+  expect((await runJob(live, { home: '/h', id: 'j9', kind: 'fix', pid: 9, work: async () => ({ headline: 'x', text: 'x' }) })).error).toContain('another job runs (j1')
+})
+
+test('1.0.66: a job that shows no sign of life is failed with the reason by whoever reads it, and blocks nothing', async () => {
+  const h = world()
+  put(h, clean)
+  h.clock.t = T0 + STALE_MS + 1_000
+  const e = effective(clean, h.clock.t, { alive: () => true })!
+  expect(e.state).toBe('error')
+  expect(e.error).toContain('no sign of life from the job for 2 min')
+  expect((await jobTick(h.host)).notices.join()).toContain('job j1 cleanrun: failed after 2 min: no sign of life')
+  expect((await ask(h)).text).toContain('started j2: worktree analysis')
+  expect(effective({ ...clean, updated: h.clock.t - 5_000 }, h.clock.t, { alive: () => true })!.state).toBe('running')
+})
+
+test('1.0.66: lean_doctor job j1 cancel stops the runner, marks the job failed and frees its locks', async () => {
+  const h = world()
+  put(h, clean)
+  h.files.set(lockFile('/h', 'wt'), JSON.stringify({ id: 'j1', pid: 55, at: T0 }))
+  h.exec.handler = argv => (argv[0] === 'ps' ? { exitCode: 0, stdout: 'node /plug/scripts/job.mjs cleanrun j1 --home /h\n' } : { exitCode: 0, stdout: '' })
+  const out = await jobAction({ ...h.host, alive: () => true } as any, 'j1 cancel')
+  expect(out).toContain('job j1 cleanrun: failed after 0 s: cancelled by you (lean_doctor job j1 cancel); its process 55 was stopped')
+  expect(h.calls.some(c => c.argv.join(' ') === 'kill -TERM 55')).toBe(true)
+  expect(JSON.parse(h.files.get(pointerFile('/h'))!).state).toBe('error')
+  expect(h.files.has(lockFile('/h', 'wt'))).toBe(false)
+  expect(await jobAction(h.host, 'j1 cancel')).toContain('not running (error): nothing to cancel')
+  expect(await jobAction(h.host, 'j1 later')).toContain('"j3 cancel"')
+  // a cancelled start never runs
+  expect((await runJob(h.host as any, { home: '/h', id: 'j1', kind: 'cleanrun', pid: 9, work: async () => { throw new Error('ran') } })).error).toContain('cancelled by you')
+})
+
+test('1.0.66: the first progress of a job is written at once (a long first step never reads "starting")', async () => {
+  const h = world()
+  await startJob({ ...h.host, alive: () => true }, { home: '/h', root: '/plug', kind: 'cleanrun' })
+  let seen = ''
+  await runJob({ ...h.host, alive: () => true }, { home: '/h', id: 'j1', kind: 'cleanrun', pid: 7, work: async ctx => { await ctx.progress(0, 1); seen = jobLine(JSON.parse(h.files.get(pointerFile('/h'))!), T0); return { headline: 'x', text: 'x' } } })
+  expect(seen).toContain('job j1 cleanrun: 0 of 1')
 })

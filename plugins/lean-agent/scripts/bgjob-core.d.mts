@@ -11,6 +11,7 @@ export type Job = {
   state: JobState | string
   pid?: number
   updated?: number
+  beat?: number
   maxMinutes?: number
   progress?: JobProgress
   partial?: string[]
@@ -44,7 +45,16 @@ export const jobsDir: (home: string) => string
 export const jobFile: (home: string, id: string) => string
 export const jobLog: (home: string, id: string) => string
 export const pointerFile: (home: string) => string
-export const lockFile: (home: string) => string
+export const lockFile: (home: string, g?: string) => string
+export const BEAT_MS: number
+export const STALE_MS: number
+export const HOLD_MS: number
+export const GROUPS: Record<string, string[]>
+export const groupsOf: (kind: string) => string[]
+export const conflicts: (a: string, b: string) => boolean
+export const stepText: (j?: Partial<Job> | null) => string
+export const cancelHint: (id: string) => string
+export function cancelJob(h: JobHost, home: string, id: string, now: number): Promise<string>
 export function isAlive(pid: number, h?: { alive?: (pid: number) => boolean }): boolean | null
 export function readJob(h: JobHost, home: string, id: string): Promise<Job | null>
 export function readPointer(h: JobHost, home: string): Promise<Pointer | null>
@@ -57,7 +67,7 @@ export function jobText(job: Job | null, now: number): string
 export function jobListText(h: JobHost, home: string, now: number, n?: number): Promise<string>
 export function freshJob(h: JobHost, home: string, kind: string, now: number, key?: string): Promise<Job | undefined>
 export function lastDone(h: JobHost, home: string, kind: string): Promise<Job | undefined>
-export function running(h: JobHost, home: string, now: number): Promise<Job | null>
+export function running(h: JobHost, home: string, now: number, kind: string): Promise<Job | null>
 export const startArgv: (o: { log: string; node?: string; script: string; args: string[] }) => string[]
 export function startJob(h: JobHost, o: { home: string; root: string; kind: string; key?: string; args?: Record<string, unknown>; version?: string; node?: string; refuse?: string; maxMinutes?: number }): Promise<{ id: string; started: boolean; same?: boolean; why?: string; job: Job }>
 export function pointerOf(job: Partial<Job> & { result?: JobResult }): Pointer

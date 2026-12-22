@@ -49,7 +49,7 @@ test('a PR without a merge commit is read as the source head against the default
   expect(r.note).toBeUndefined()
 })
 
-// a prepare of PR 7 whose git range holds `n` files (a range from the wrong base) while its own commits touch two files
+// a prepare of PR 7 whose git range holds `n` files
 function bigPr(n: number) {
   const h = origin(true)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'app' }))

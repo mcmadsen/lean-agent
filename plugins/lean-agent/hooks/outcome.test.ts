@@ -115,7 +115,7 @@ test('a failed send: the thread is told the status and the first 200 chars of th
   expect(s.told[0]).toContain(`${'x'.repeat(20)}`)
   expect(s.told[0]!.length).toBeLessThan(700)
   expect(await actionListText(s.host)).toContain('failed')
-  // the same failure inside the thread's own call (a grant sends it at once): the reply says it, nothing is queued
+  // the same failure inside the thread's own call (a grant sends it at once): the reply says it
   const t = setup()
   setOutcomeTeller(t.tell)
   await grantNew(t)

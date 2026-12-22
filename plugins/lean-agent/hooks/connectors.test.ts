@@ -48,7 +48,7 @@ test('connectors per thread: a thread that asks for none starts with the switch 
   expect(r.text).toContain('connectors: off (none requested)')
   expect(await readConnectors(h.host, '/h', 't1')).toMatchObject({ on: false, names: [], mode: 'auto', why: 'none-requested' })
   expect(bg()[0]!.env).toBeUndefined() // (no spawn env: the --settings layer is what was checked live)
-  // the thread tool schema budget is at its cap: the decision is made from what a thread already carries, no new parameter
+  // the thread tool schema budget is at its cap: the decision is made from what a thread already carries
   expect(THREAD_ENV[CONNECTORS_ENV]).toBe('false')
   expect(threadSettings().env[CONNECTORS_ENV]).toBe('false')
   expect(JSON.parse(threadSpawnArgv()[1]!).env[CONNECTORS_ENV]).toBe('false')
@@ -198,7 +198,7 @@ test('a connector asked for LATER (a message "use Acme", an allow-mcp line for a
   expect(await decide(h.host, ctx, agent('look up\nallow-mcp: claude_ai_Acme, acme-docs'))).toContain('needs: claude_ai_Acme')
   expect(await decide(h.host, ctx, agent('look up\nallow-mcp: acme-docs'))).toBeNull() // a plain server is not a connector
   expect(connectorsOffText(['a', 'b'])).toContain('needs: a, b')
-  // switched off by config or by the user's own settings: a restart would not change it, and the text does not send the thread in a loop
+  // switched off by config or by the user's own settings: a restart would not change it
   h.files.set(`${L}/threads/t7/connectors.json`, JSON.stringify({ on: false, names: ['claude_ai_Acme'], mode: 'off', why: 'config-off', at: 1 }))
   const cfgOff = await decide(h.host, ctx, agent('look up\nallow-mcp: claude_ai_Acme'))
   expect(cfgOff).toContain('switched off by config threads.connectors off: a restart does not change that')

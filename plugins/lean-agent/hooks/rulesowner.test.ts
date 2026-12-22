@@ -141,7 +141,7 @@ test('D, E, F: the gate drops restated commands, versions, file lists, code desc
   expect(row('Use a separate worktree').why).toContain('session note')
   expect(row('The settlement job')).toMatchObject({ decision: 'keep', evidence: 'code fact' })
   expect(p.lines.filter(l => l.decision === 'keep')).toHaveLength(1)
-  // a user correction or a repeated review comment stays even when it names a command; a session note never does
+  // a user correction or a repeated review comment stays even when it names a command
   expect(gate('Reviewers asked that the format step runs `pnpm fmt` first.', [])).toMatchObject({ decision: 'keep', evidence: 'user correction' })
   const lessons = [{ id: 7, family: 'review-checklist', topic: 'other', text: 'Every new endpoint validates its input schema before the handler runs.', paths: [], keywords: [], source: 'x', added: '2026-01-01' }] as any
   expect(evidenceOf('Every new endpoint validates its input schema before the handler runs.', lessons)).toEqual({ tag: 'review comment', from: 'lesson #7' })

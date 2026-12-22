@@ -145,7 +145,7 @@ test('counts follow the PRs learned from: a wrong first fetch, then the right fe
   // a look at one PR of that set leaves the record alone
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 18 })
   expect((await lastFetchCounts(h.host, 'widgets'))!.prs).toEqual([24, 18, 12])
-  // a wrong first fetch, then PR by PR (outside the set): the record is the PRs fetched by number, counts summed
+  // a wrong first fetch, then PR by PR (outside the set): the record is the PRs fetched by number
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5, creator: 'any' })
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 9 })
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 6 })

@@ -86,7 +86,7 @@ test('the DEFAULT desk pin is sonnet / medium (the 1.0.10 opus pin is reverted):
   const same = engine([modelRow({ value: 'sonnet' }), effortRow({ value: 'medium' })])
   expect((await checkDeskModel(ok.host, same.engine, SONNET, true)).kind).toBe('match')
   expect(same.sets).toEqual([])
-  // a config.json desk.model the user set wins over the default: opus configured, an opus session is on the pin
+  // a config.json desk.model the user set wins over the default: opus configured
   const c = world(JSON.stringify({ desk: { model: 'opus' } }))
   const cs = engine([modelRow({ value: 'opus' }), effortRow({ value: 'medium' })])
   expect((await checkDeskModel(c.host, cs.engine, OPUS, true)).kind).toBe('match')
@@ -196,7 +196,7 @@ test('the pane shows ONE top row for it, and the notice is not listed a second t
   await ui2.unmount()
 })
 
-// the desk session through the hooks: the first request of a session on another model is judged (and the state written when the engine
+// the desk session through the hooks: the first request of a session on another model is judged
 // has no way to set it); a request on the pin clears it
 test('the desk\'s first request on another model writes the state when nothing can set it; a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
@@ -450,7 +450,7 @@ test('a refused app choice counts into the same one-line tally and the record sa
 // ---- 1.0.23: the app's own model at start is not "by hand"; the state in words
 import { deskModelStatus, forgetUserChoice } from './deskmodel'
 
-// a desk session on a scripted engine: `model` is what $.session.model() says; a Model row write moves it to sonnet
+// a desk session on a scripted engine: `model` is what $.session.model() says
 async function liveDesk($: any, on: any, o: { startModel: string; sid?: () => string; setThrows?: boolean }) {
   const h = fakeHost(on)
   h.files.set(`${L}/config.json`, SONNET_DESK)
@@ -496,7 +496,7 @@ test('the same switch AFTER a prompt is by hand: kept for the session, said in w
   const d = new Date(h.clock.t)
   const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   expect((await deskModelStatus(h.host))?.text).toBe(`opus: you chose it by hand at ${hhmm} (kept for this session)`)
-  // a restart: the new session starts on opus again (the app's last-used model) and the pin is applied at its start
+  // a restart: the new session starts on opus again
   sid = 'S2'
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
   expect((await readDeskSwitch(h.host))?.user).toBeUndefined()

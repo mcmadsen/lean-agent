@@ -28,7 +28,7 @@ test('A: a thread\'s worker CREATES a new feedback draft with Write; nothing els
   h.files.set(`${L}/feedback-drafts/old.md`, '# old')
   const over = await as(h, W[0]!, { tool: 'Write', file_path: `${L}/feedback-drafts/old.md`, content: '# new' })
   expect(over).toContain('never overwritten')
-  // Edit of an existing draft, a delete by shell, a non-md file, a subfolder, a hidden or odd name, a path with ..: refused
+  // Edit of an existing draft, a delete by shell, a non-md file, a subfolder, a hidden or odd name
   expect(await as(h, W[0]!, { tool: 'Edit', file_path: `${L}/feedback-drafts/old.md` })).toContain('Write only')
   for (const p of ['x.json', 'x.sh', '.hidden.md', 'sub/x.md', 'a b.md', 'x.md.bak', '../config.json', 'x/../../config.json'])
     expect([p, typeof (await as(h, W[1]!, { tool: 'Write', file_path: `${L}/feedback-drafts/${p}`, content: 'x' }))]).toEqual([p, 'string'])

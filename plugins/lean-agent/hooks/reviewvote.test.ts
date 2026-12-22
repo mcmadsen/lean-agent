@@ -88,7 +88,7 @@ test('Azure DevOps: a review thread on a PR created by someone else may request 
   expect(w!.argv).toContain('PUT')
   expect(w!.argv[w!.argv.length - 1]).toBe(`https://dev.azure.com/acme/Shop%20App/_apis/git/repositories/shop-api/pullRequests/4321/reviewers/${ME}?api-version=7.1`)
   expect(w!.stdin).toContain('data-binary = "{\\"vote\\":10}"')
-  // a thread with no recorded PR at all gets the same answer; a batch of comments and an approve is one request
+  // a thread with no recorded PR at all gets the same answer
   const none = setup(null)
   expect((await ask(none, adoV('approve'))).ok).toBe(true)
 })

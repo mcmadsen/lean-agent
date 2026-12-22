@@ -142,7 +142,7 @@ test('the user lifts it for ONE work item with their typed words; config workite
   expect((await w.ask(STATE)).ok).toBe(false) // no "anyway"
   w.h.store.set('desk.human.prompts', [{ text: 'move WI 4210 anyway', ts: w.h.clock.t }])
   expect((await w.ask(STATE)).ok).toBe(true)
-  // the words the link refusal names ("link it anyway") lift a LINK request once, never a state change; a failed read is still not lifted
+  // the words the link refusal names ("link it anyway") lift a LINK request once, never a state change
   const lk = world(undefined, { assignee: ANN })
   lk.h.store.set('desk.human.prompts', [{ text: 'link it anyway', ts: lk.h.clock.t }])
   expect((await lk.ask(STATE)).ok).toBe(false)
@@ -157,7 +157,7 @@ test('the user lifts it for ONE work item with their typed words; config workite
   two.h.store.set('desk.human.prompts', [{ text: 'link it anyway', ts: two.h.clock.t }])
   expect((await two.ask({ kind: 'batch', items: [LINK, LINK2] })).ok).toBe(false) // one batch with two links is two link requests
   expect((await two.ask({ kind: 'batch', items: [LINK] })).ok).toBe(true) // exactly one
-  // send time: the approved request is the one waiting: the plain words still fit it; a second one waiting made them void
+  // send time: the approved request is the one waiting: the plain words still fit it
   const sw = world(undefined, { assignee: ANN })
   sw.h.store.set('desk.human.prompts', [{ text: 'link it anyway', ts: sw.h.clock.t }])
   const m1 = await sw.ask(LINK)

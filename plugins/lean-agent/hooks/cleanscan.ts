@@ -111,13 +111,13 @@ export async function scanCleanup(h: Host, o: { forge?: boolean; self?: string; 
 
 // ---- the removal of the worktree and branch groups (the `cleanrun` job): only what was offered AND is found by the same rules now
 export type Offered = { worktrees?: { repo: string; path: string }[]; folders?: string[]; branches?: Branch[] }
-export async function runCleanup(h: Host, o: Offered, opts: { self?: string } = {}): Promise<{ ok: boolean; text: string }> {
+export async function runCleanup(h: Host, o: Offered, opts: { self?: string; onProgress?: (d: number, t: number) => Promise<void> } = {}): Promise<{ ok: boolean; text: string }> {
   const home = await homeDir(h)
   const lines: string[] = []
   let ok = true
   if (o.worktrees?.length || o.folders?.length) {
     const only = new Set([...(o.worktrees ?? []).map(w => w.path), ...(o.folders ?? [])])
-    const r = await pruneConfirm(h, { self: opts.self, cap: 1000, only })
+    const r = await pruneConfirm(h, { self: opts.self, cap: 1000, only, onProgress: opts.onProgress })
     lines.push(r.text)
     ok = ok && r.ok
   }

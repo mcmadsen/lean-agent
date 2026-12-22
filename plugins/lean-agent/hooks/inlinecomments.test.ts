@@ -269,7 +269,7 @@ test('60 inline comments, one request: refused at request time while any anchor 
   s.w.diffs['/src/a.ts'] = a100
   s.w.diffs['/src/b.ts'] = [edit(1, 29), edit(31, 70)] // item 30 sits on line 30 of b.ts: not changed now
   const items = review(60)
-  // request time: item 30 is on line 30 of b.ts, which this diff does not change; item 45 of a.ts-only lines is fine
+  // request time: item 30 is on line 30 of b.ts, which this diff does not change
   const bad = await ask(s, { kind: 'batch', items })
   expect(bad.ok).toBe(false)
   expect(bad.text).toContain('batch item 30 (src/b.ts:30 "Issue 30: the value is not escaped before it is rendered."): t5 asked for src/b.ts:30: the PR does not change that line (changed ranges: 1-29, 31-100)')
@@ -429,7 +429,7 @@ test('lean_run pr-changes: a compact table of changed files with added / removed
   expect(big.length).toBeLessThanOrEqual(PR_CHANGES_MAX + 200)
   expect(big).toContain('cut at 6000 characters: the whole table is in')
   expect(s.h.files.get(`${L}/threads/t5/scratch/pr-changes-7.txt`)).toContain('src/module-199/handler.ts')
-  // refusals: unknown field, bad forge, bad names, unreadable PR (nothing is guessed), a token never in the output
+  // refusals: unknown field, bad forge, bad names, unreadable PR (nothing is guessed)
   for (const bad of [{ forge: 'gitlab', pr: 1 }, { forge: 'ado', org: 'acme', pr: 1 }, { forge: 'github', repo: 'nope', pr: 1 }, { forge: 'github', repo: 'acme/shop', pr: 0 }, { forge: 'github', repo: 'acme/shop', pr: 7, iteration: 2 }, { forge: 'github', repo: 'acme/shop', pr: 7, ref: 'x' }, null])
     expect([bad, typeof (await fails(runPrChanges(s.h.host, 't5', bad)))]).toEqual([bad, 'string'])
   s.w.ghFiles = null

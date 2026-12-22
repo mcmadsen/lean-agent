@@ -15,7 +15,7 @@ const SHA = '1234567890abcdef1234567890abcdef12345678'
 const L = '/h/.lean-agent'
 const WT = `${L}/worktrees`
 
-// a project acme at /r/acme with N linked worktrees (registered), a git that answers like a clean, merged, old worktree, and a counter per git subcommand
+// a project acme at /r/acme with N linked worktrees (registered), a git that answers like a clean, merged
 function world(n: number, o: { orphans?: number; live?: number; recent?: string[]; du?: Record<string, number>; sessions?: unknown[] } = {}) {
   clearHeavyCache()
   const h = fakeHost(null)
@@ -61,7 +61,7 @@ function world(n: number, o: { orphans?: number; live?: number; recent?: string[
   })
   h.files.set(`${L}/worktrees.json`, JSON.stringify(reg))
   h.files.set(`${L}/threads/t9/thread.json`, JSON.stringify({ id: 't9', title: 'x', project: 'acme', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
-  // folders under ~/.lean-agent/worktrees: live ones (their .git names an admin folder that names them) and orphans (no .git file at all)
+  // folders under ~/.lean-agent/worktrees: live ones
   for (let i = 0; i < (o.live ?? 0); i++) {
     const f = `${WT}/acme/live${i}`
     h.files.set(`${f}/.git`, `gitdir: /r/acme/.git/worktrees/live${i}`)

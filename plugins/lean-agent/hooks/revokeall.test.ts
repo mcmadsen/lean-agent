@@ -93,7 +93,7 @@ test('the list covers each kind, grouped, one line each with the thread, what it
   const s = setup()
   await allKinds(s)
   s.th('t7', { pr: PR_OWN }) // (the own-PR default: t7 owns PR 4321)
-  // 1.0.45: the user's MCP write approval (mcpwrite.ts): signed by the user's Allow answer, listed as a USER grant (the worker grant above stays apart)
+  // 1.0.45: the user's MCP write approval (mcpwrite.ts): signed by the user's Allow answer
   const ask = (await askMcpWrite(s.host, 't5', { mcp: 'acme-browser' })).ask!
   expect(await bindMcpAnswers(s.host, [{ question: ask.question, options: ask.options }], { [ask.question]: 'Allow' })).toEqual([expect.stringContaining('the user allowed MCP writes of acme-browser for t5')])
   const es = await approvalEntries(s.host)
@@ -106,7 +106,7 @@ test('the list covers each kind, grouped, one line each with the thread, what it
   expect(by('standing 24 h approval')[0]!.source).toBe('pane button')
   expect(by('status approval')[0]!.covers).toContain('status changes (fixed, closed, active)')
   expect(by('own-PR default')[0]).toMatchObject({ thread: 't7', exp: null })
-  // 1.0.51: the line does not promise what the default does not do: the work item a thread was only started for
+  // 1.0.51: the line does not promise what the default does not do
   expect(by('own-PR default')[0]!.covers).toContain('only for a work item the thread created or its brief and branch name together')
   expect(by('own-PR default')[0]!.covers).toContain('only started for asks once')
   expect(by('self-edit')[0]).toMatchObject({ thread: 't9', cats: ['edit'] })
@@ -273,7 +273,7 @@ test('a revoke that takes no write-capable approval of a thread (a self-edit gra
 const PRN = (i: number) => 4300 + i
 const NOTICE = (key: string) => `${L}/notices/${key}.txt`
 type Canned = { keys: string[] }
-// 30 lines: 10 live threads with an active default (4 opened their PR, 3 you passed, 3 review of someone else's PR), t21 with its PR and a work item line, 2 more work item lines (t22, t23:
+// 30 lines: 10 live threads with an active default
 async function screenshotDesk(s: S): Promise<Canned> {
   const keys: string[] = []
   const put = (key: string, text: string) => {
@@ -317,7 +317,7 @@ test('the desk of the screenshot: every own-PR, own-work-item and review LINE is
   expect(await approvalCount(s.host)).toBe(base + 30)
   expect(countOf(es).byThread.t11).toBe(5) // (its active default + 4 older PR lines)
   expect(countOf(es).byThread.t21).toBe(2) // (its default + its work item line)
-  // what 1.0.46 counted: the live thread with an active default only (its own entry, `own:tN`); the rest were rows without an entry
+  // what 1.0.46 counted: the live thread with an active default only (its own entry, `own:tN`)
   const old = lines.filter(e => e.id.startsWith('own:'))
   expect(old.map(e => e.thread).sort()).toEqual(['t11', 't12', 't13', 't14', 't15', 't16', 't17', 't18', 't19', 't20', 't21'])
   expect(lines.length - old.length).toBe(19) // (the 19 lines that had no entry: 3 work items, 8 closed threads, 4 taken back, 4 older PRs of t11)
@@ -394,7 +394,7 @@ test('the view fills the count from the lines it read; when the count step fails
   expect(v.errors.filter(e => e.startsWith('approvals count'))).toEqual([])
   expect(v.approvals?.n).toBe(31) // (30 lines and t7's own-PR default)
   expect(v.notices.filter(n => n.info)).toHaveLength(30)
-  // the step fails (the store throws): the error is logged once, however often the view is built; v.approvals stays unset
+  // the step fails (the store throws): the error is logged once, however often the view is built
   const bad = { ...s.host, store: { ...s.host.store, get: (k: string) => { if (k === 'action.writes.grants') throw new TypeError('the store is gone'); return s.host.store.get(k) } } } as typeof s.host
   const v1 = await loadView(bad)
   expect(v1.approvals).toBeUndefined()

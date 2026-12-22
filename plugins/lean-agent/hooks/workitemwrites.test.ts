@@ -161,7 +161,7 @@ test('the failing sequence of the field report: create, assign, state: the threa
   const created = await ok(w, task('The task'))
   expect((await go(w, created.id)).ok).toBe(true)
   expect(await createdRows(w.h.host)).toMatchObject([{ id: 5001, org: 'acme', project: 'Shop App', thread: 't5' }])
-  // assign it (one request), then move its state (another): both are asked, neither is refused although the item is unassigned
+  // assign it (one request), then move its state (another): both are asked
   const assign = await ok(w, upd(5001, { assignedTo: 'me' }))
   expect((await go(w, assign.id)).ok).toBe(true)
   const state = await w.ask(upd(5001, { state: 'Active' }))

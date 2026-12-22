@@ -72,7 +72,7 @@ test('a refusal lists what was recorded; the same refusal twice with nothing new
   expect(b.ask!.question).toBe(a.ask!.question) // the same canonical question: the Allow answer is the written yes
   await recordHumanPrompt(s.host, { text: 'and the second one', origin: { kind: 'composer' } })
   expect((await allowWrites(s.host, 't5', { pr: 42 })).text).toContain('To proceed, in order')
-  // the offered question is the one allow-writes granted by: an Allow answer makes the grant through the dialog path
+  // the offered question is the one allow-writes granted by
   const r = await answer(s, b.ask!, 'Allow')
   expect(r.granted.length).toBe(1)
   expect((await writesView(s.host)).grants.length).toBe(1)

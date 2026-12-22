@@ -153,7 +153,7 @@ test('a worker-brief allow-mcp-write alone stays refused and is not listed as ac
   const w = (await approvalEntries(s.h.host)).filter(e => e.kind === 'worker grant')
   expect(w).toHaveLength(1)
   expect(w[0]).toMatchObject({ thread: 't6', covers: 'allow-mcp acme-browser' })
-  // the user's Allow: listed as a USER grant with server, tools, expiry, and the request of that thread is no longer "requested"
+  // the user's Allow: listed as a USER grant with server, tools, expiry
   await s.allow('t5', { mcp: 'acme-browser' })
   list = (await leanThread(s.h.host, ROOT, { action: 'action-list' })).text
   expect(list).toContain('user MCP grant (1):')
@@ -224,7 +224,7 @@ test('the blocked report of a guard refusal uses the guard\'s own words and the 
   const why = (await s.run('t5', 'w1', TAB))!
   const rec = await guardRefusalRec(s.h.host, 't5')
   expect(rec).toMatchObject({ code: 'mcp-write', server: 'acme-browser', tools: ['tabs_create_mcp'] })
-  // an older classifier denial of this thread (the field case) is on record too: the guard's newer refusal decides
+  // an older classifier denial of this thread (the field case) is on record too
   await noteDenialRec(s.h.host, 't5', { category: 'Undermining Oversight', kind: 'worker', agent: 'lean-agent:worker-sonnet', roots: [] })
   s.h.clock.t += 60_000
   await s.run('t5', 'w1', TAB)
@@ -244,7 +244,7 @@ test('the blocked report of a guard refusal uses the guard\'s own words and the 
   const quoted = await blockedTruth(fakeHost(null).host, 't7', `tabs_create was refused: ${why}`, '')
   expect(quoted.guard).toBe(true)
   expect(quoted.text).toContain('lean_thread allow-mcp-write t7, target {mcp: "acme-browser"}')
-  // a live permission prompt is never rewritten because of an old guard record, and a report about something else keeps its text
+  // a live permission prompt is never rewritten because of an old guard record
   const p = setup() // (a thread with a guard record and no classifier record)
   await p.brief('t5')
   await p.run('t5', 'w1', TAB)

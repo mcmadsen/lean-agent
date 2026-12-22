@@ -91,7 +91,7 @@ test('the thread\'s own mod records the breakdown at its first turn end (full) a
   on('session.measure', (_: any, e: any) => ({ changed: e.changed }))
   on('prompt.attachment', (_: any, e: any) => ({ text: e.text }))
   await $.session.start({ cwd: '/h/.lean-agent/threads/t1', surface: 'desktop', isInteractive: true } as any)
-  // the model reads the thread's trimmed listing; the engine's breakdown counts every skill it has (7.9k): the record uses what was read
+  // the model reads the thread's trimmed listing; the engine's breakdown counts every skill it has (7.9k)
   const listing = ['The following skills are available for use with the Skill tool:', '', '- lean-agent:review: both', '- other:big: ' + 'x'.repeat(30_000), '- lean-agent:doctor: the desk only'].join('\n')
   const read: any = await $.prompt.attachment({ type: 'skill_listing', text: listing, origin: { kind: 'engine' } } as any)
   const carried = Math.round(read.text.length / 4)

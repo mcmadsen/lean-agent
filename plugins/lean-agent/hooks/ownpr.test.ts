@@ -1,4 +1,4 @@
-// 1.0.28 the own-PR default (ownpr.ts): a thread that owns a PR replies on it and moves its own work item without a question; everything else is asked.
+// 1.0.28 the own-PR default (ownpr.ts)
 // Canned curl output, synthetic names only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
@@ -40,7 +40,7 @@ function setup(opts: { thread?: Record<string, unknown>; config?: unknown; remot
 }
 type S = ReturnType<typeof setup>
 const history = (s: S) => s.h.files.get(`${L}/threads/t5/history.jsonl`) ?? ''
-// a request, then whether the default sent it at once; a request that is not covered waits for the user: denied here so nothing stays open
+// a request, then whether the default sent it at once; a request that is not covered waits for the user
 const go = async (s: S, kind: string, params: Record<string, unknown>, thread = 't5') => {
   const made = await addActionRequest(s.host, thread, kind === 'batch' ? { kind, items: params.items, why: 'the PR round' } : { kind, params, why: 'the PR round' })
   expect(made.ok, made.text).toBe(true)
@@ -99,7 +99,7 @@ test('the thread\'s own work item moves to Reviewing | Active | In Progress | Re
   expect((await go(s, 'ado-pr-workitem-link', LINK))?.sent).toBe(true)
   expect(await go(s, 'ado-pr-workitem-link', { ...LINK, workitem: 999 })).toBeNull()
   expect(await go(s, 'ado-pr-workitem-link', { ...LINK, pr: 5660 })).toBeNull()
-  // a PR round: reply + link of one PR are ONE request (a batch is covered only when EVERY item is), the state move another: no prompt for either
+  // a PR round: reply + link of one PR are ONE request (a batch is covered only when EVERY item is)
   const round = [
     { kind: 'ado-pr-reply', params: { ...REPLY, body: 'Build 4982 is green.' } },
     { kind: 'ado-pr-workitem-link', params: { ...LINK, workitem: 1234 } },

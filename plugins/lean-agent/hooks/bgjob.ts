@@ -3,7 +3,7 @@
 //   - STARTS it (askJob: one process spawn that returns at once, one job at a time) or answers from a fresh finished one,
 //   - READS its progress from a small pointer file (jobTick: a stat, and a read of at most 4 KB when it changed) for the pane's Health and ONE notice when it finished,
 //   - SHOWS it (`lean_doctor job [id]`).
-import { SILENT, recentFailure, running, jobLine, jobListText, jobText, pointerFile, effective, freshJob, lastDone, POINTER_MAX, readJob, readPointer, startJob, ageText, progressText, jobsDir } from '../scripts/bgjob-core.mjs'
+import { SILENT, recentFailure, running, jobLine, jobListText, jobText, pointerFile, effective, freshJob, lastDone, POINTER_MAX, readJob, readPointer, startJob, ageText, stepText, cancelHint, cancelJob, jobsDir } from '../scripts/bgjob-core.mjs'
 import type { Job, Pointer } from '../scripts/bgjob-core.mjs'
 import { atomicWrite, homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
@@ -22,9 +22,9 @@ export async function jobsConfig(h: Host, home: string): Promise<JobCfg> {
 export type Ask = { root: string; version: string; kind: string; args?: Record<string, unknown>; key?: string; reuse?: boolean; eta?: string; backoffMs?: number }
 
 // what a destructive order says when a job already runs (checked BEFORE the typed order is spent: a refused start must not cost the user's order); null = nothing runs
-export async function busyText(h: Host): Promise<string | null> {
-  const cur = await running(h as any, await homeDir(h), Number(await h.clock.now()))
-  return cur ? 'job ' + cur.id + ' (' + name(cur.kind) + ') is running: ' + progressText(cur.progress) + '; your order is not used: ask again when it has finished (show job ' + cur.id + ')' : null
+export async function busyText(h: Host, kind = 'prune'): Promise<string | null> {
+  const cur = await running(h as any, await homeDir(h), Number(await h.clock.now()), kind)
+  return cur ? 'job ' + cur.id + ' (' + name(cur.kind) + ') is running: ' + stepText(cur) + '; your order is not used: ask again when it has finished (show job ' + cur.id + '; ' + cancelHint(cur.id) + ')' : null
 }
 // "started j7 ..." (a job starts and the call returns at once), the fresh result of an earlier job, or the progress of the one that runs
 export async function askJob(h: Host, o: Ask): Promise<{ text: string; id?: string; started?: boolean; fresh?: boolean }> {
@@ -44,9 +44,9 @@ export async function askJob(h: Host, o: Ask): Promise<{ text: string; id?: stri
   if (r.started) return { text: `started ${r.id}: ${name(o.kind)}${o.eta ? `, ${o.eta}` : ''}; it runs outside the desk (low priority) and the desk stays free; ask: show job ${r.id}`, id: r.id, started: true }
   const cur = r.job
   const same = r.same === true
-  const prog = `${progressText(cur?.progress)} (${ageText(now - (cur?.started ?? now))})`
+  const prog = `${stepText(cur)} (${ageText(now - (cur?.started ?? now))})`
   if (same) return { text: `${r.id} is already running: ${name(o.kind)} ${prog}; ask: show job ${r.id}`, id: r.id }
-  if (cur && (cur.state === 'running' || cur.state === 'starting')) return { text: `${r.why}; ${name(o.kind)} starts after it: ask again in a minute (show job ${r.id})`, id: r.id }
+  if (cur && (cur.state === 'running' || cur.state === 'starting')) return { text: `${r.why}; ${name(o.kind)} starts after it: ask again in a minute (show job ${r.id}; ${cancelHint(r.id!)})`, id: r.id }
   return { text: `could not start the ${name(o.kind)} job: ${r.why}`, id: r.id }
 }
 
@@ -61,12 +61,13 @@ export async function etaOf(h: Host): Promise<string | undefined> {
   }
 }
 
-// lean_doctor job [id]
+// lean_doctor job [id] (name "j3 cancel": cancelJob)
 export async function jobAction(h: Host, id?: string): Promise<string> {
   const home = await homeDir(h)
   const now = Number(await h.clock.now())
-  const want = String(id ?? '').trim()
+  const [want = '', verb] = String(id ?? '').trim().split(/\s+/)
   if (!want) return jobListText(h as any, home, now)
+  if (verb) return /^j\d+$/.test(want) && /^(cancel|stop)$/i.test(verb) ? cancelJob(h as any, home, want, now) : 'job: a job id like j3, or "j3 cancel" to stop it'
   if (!/^j\d+$/.test(want)) return 'job: name is a job id like j3 (no name lists the newest jobs)'
   const j = effective(await readJob(h as any, home, want), now)
   return j ? jobText(j as Job, now) : `no job ${want} (no name lists the newest jobs)`

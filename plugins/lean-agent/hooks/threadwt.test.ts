@@ -81,7 +81,7 @@ test('threads.cwd worktree: cwd = the worktree, --setting-sources user, --settin
   expect(s.h.writes.filter(p => p.startsWith(WT + '/'))).toEqual([])
   expect(s.h.files.has(`${WT}/.claude/settings.json`)).toBe(false)
   expect(s.h.files.has(`${FOLDER}/.claude/settings.json`)).toBe(true)
-  // git made it from the project's repo; registered to t1; trusted (only this one); recorded before the session existed
+  // git made it from the project's repo; registered to t1; trusted (only this one)
   expect(s.h.calls.some(x => x.argv[0] === 'git' && x.argv.join(' ').includes(`-C /r/app worktree add ${WT} -b t1-fix-login HEAD`))).toBe(true)
   expect(JSON.parse(s.h.files.get('/h/.lean-agent/worktrees.json')!)['app/t1-fix-login']).toMatchObject({ path: WT, thread: 't1' })
   expect(Object.keys(JSON.parse(s.h.files.get('/h/.claude.json')!).projects)).toContain(WT)
@@ -116,7 +116,7 @@ test('role: a session in the thread\'s registered worktree is that thread; any o
   expect(await role('/h/.lean-agent/worktrees/app/t1-fix-login-2')).toEqual({ kind: 'plain' }) // a sibling folder is not inside it
   expect(await role('/r/app')).toEqual({ kind: 'plain' }) // the user's checkout
   expect(await role('/elsewhere')).toEqual({ kind: 'plain' })
-  // a registered entry whose thread.json does not name it as `wt` (an adopted worktree), a shared one and a closed thread: plain
+  // a registered entry whose thread.json does not name it as `wt` (an adopted worktree)
   const reg = JSON.parse(s.h.files.get('/h/.lean-agent/worktrees.json')!)
   const file = `${FOLDER}/thread.json`
   const rec = JSON.parse(s.h.files.get(file)!)
@@ -157,7 +157,7 @@ test('a restart whose worktree is no longer registered to the thread starts in t
   expect(c.cwd).toBe(FOLDER)
   expect(c.argv).not.toContain('--setting-sources')
   expect(r.text).toContain('no longer registered')
-  // the fallback: the thread's guide is the normal one (it no longer claims the working folder is the worktree) and the record is cleared
+  // the fallback: the thread's guide is the normal one
   const guide = String(s.h.files.get(`${FOLDER}/CLAUDE.md`))
   expect(guide).not.toContain('Your working folder IS your git worktree')
   expect(guide).toContain('A repository change goes in a worktree under')

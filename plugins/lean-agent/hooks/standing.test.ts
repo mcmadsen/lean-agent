@@ -51,7 +51,7 @@ async function granted(s: S, params: Record<string, unknown> = STATUS) {
   return v
 }
 // a request made now, and whether the standing approval sent it at once
-// (a request that is not covered waits for the user: denied here, so a thread never reaches its five open requests)
+// (a request that is not covered waits for the user: denied here
 const tryNow = async (s: S, kind: string, params: Record<string, unknown>, thread = 't5') => {
   const id = (await ask(s, kind, params, thread)).id
   const r = await runStanding(s.host, id)

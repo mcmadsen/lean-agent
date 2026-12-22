@@ -1,4 +1,4 @@
-// 1.0.37 (field feedback "deliver: a saved 'overwrite without asking' rule does not stop the overwrite question"):
+// 1.0.37 (field feedback "deliver
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { recordHumanPrompt } from './humanprompts'
@@ -67,7 +67,7 @@ test('the 4-delivery sequence of the field report: deliver, rule, deliver passes
   expect(four.ok, four.text).toBe(true)
   expect(s.h.files.get('/h/Downloads/plan.md')).toBe('plan v3')
   expect(s.h.files.get('/h/Downloads/plan.md.bak')).toBe('plan v2')
-  // 5. a fifth, after a restart of the desk (an empty store): the rule is in the memory file, not in a store key
+  // 5. a fifth, after a restart of the desk (an empty store): the rule is in the memory file
   s.h.store.clear?.()
   s.h.files.set(PLAN, 'plan v4')
   const five = await s.go()
@@ -108,7 +108,7 @@ test('the rule needs the user\'s typed words, the right file, folder and scope; 
   await s.say('save the plan in Downloads')
   await s.go()
   s.h.files.set(PLAN, 'plan v2')
-  // the desk's own lean_memory add of the same words: refused (it loosens a safety rule), the refusal names the user's command
+  // the desk's own lean_memory add of the same words: refused (it loosens a safety rule)
   const add = await memoryTool(s.host, '/h', { action: 'add', text: 'Overwrite plan.md in Downloads without asking me.', scope: 'desk' })
   expect(add.ok).toBe(false)
   expect(add.text).toContain('/lean-agent:remember')

@@ -42,7 +42,7 @@ test('capabilities: every entry is well formed and has at least one check; a "mu
 
 test('capabilities: the desk, thread and connector regressions of 1.0.15-1.0.39 each have a', () => {
   const checksOf = (id: string) => CAPABILITIES.find(c => c.id === id)!.checks
-  // a thread that requests a connector or a server can reach it: a spec on the spawn AND the runtime selftest (specs run against fake hosts)
+  // a thread that requests a connector or a server can reach it
   for (const id of ['mcp-thread-connector', 'mcp-thread-server']) {
     expect([id, checksOf(id).some(k => k.kind === 'selftest' && k.id.startsWith('thread-mcp'))]).toEqual([id, true])
     expect([id, checksOf(id).some(k => k.kind === 'spec')]).toEqual([id, true])

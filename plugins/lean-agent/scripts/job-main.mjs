@@ -5,11 +5,11 @@
 // Needs node 22.18+ (type stripping on by default) or 22.6+ (this script restarts itself with --experimental-strip-types). It ends itself after config
 // jobs.maxMinutes (default 15) and never runs beside another job (jobs/lock.json names the pid that does).
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { register } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { MAX_MINUTES, jobFile, pruneJobs, runJob } from './bgjob-core.mjs'
+import { MAX_MINUTES, groupsOf, jobFile, lockFile, pointerFile, pointerOf, pruneJobs, runJob } from './bgjob-core.mjs'
 import { nodeHost } from './jobhost.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -62,6 +62,16 @@ async function main() {
     console.error(`unknown job kind ${kind}`)
     process.exit(2)
   }
+  // 1.0.66: the work waits for nothing any more (no result, no error): node would end silently and leave the job "running"; it is marked failed here
+  process.once('beforeExit', () => {
+    const j = readJson(jobFile(home, id))
+    if (!j || j.state !== 'running' || j.pid !== process.pid) return
+    const put = (p, v) => (writeFileSync(`${p}.x${process.pid}`, JSON.stringify(v) + '\n'), renameSync(`${p}.x${process.pid}`, p))
+    const f = { ...j, state: 'error', error: 'the job stopped without a result (its work waited for nothing that could finish)', finished: Date.now() }
+    put(jobFile(home, id), f)
+    if (readJson(pointerFile(home))?.id === id) put(pointerFile(home), pointerOf(f))
+    for (const g of groupsOf(kind)) if (readJson(lockFile(home, g))?.id === id) rmSync(lockFile(home, g), { force: true })
+  })
   const job = await runJob(h, { home, id, kind, pid: process.pid, maxMinutes, args, work: ctx => work(h, ctx, args) })
   await pruneJobs(h, home).catch(() => undefined)
   process.exit(job.state === 'done' ? 0 : 1)

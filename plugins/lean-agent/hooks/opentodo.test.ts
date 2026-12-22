@@ -1,4 +1,4 @@
-// The open-TODO rule (1.0.31): a thread turn that ends while its task list has an open item is continued by script
+// The open-TODO rule (1.0.31)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetActivity } from './threadstate'

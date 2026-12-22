@@ -531,7 +531,7 @@ test('gaps that read like mechanical work are listed as script candidates by sta
   expect(s.scriptCandidates).toEqual(['src/a.ts: Count how many files import the old client', 'find all usages of the flag'])
 })
 
-// ---- review round: audits tied to the text they read, numbers never reused, project limits, lock, rule-line edges ------------------
+// ---- review round: audits tied to the text they read, numbers never reused, project limits, lock
 test('an audit that read an older text is never recorded against a newer one: new number for', async () => {
   const h = setup()
   await adopted(h)
@@ -539,7 +539,7 @@ test('an audit that read an older text is never recorded against a newer one: ne
   const old = meta(h).pending.sha256
   await upd(h, { edits: [{ find: 'sum(1 for _ in open(sys.argv[1]))', replace: 'sum(1 for _ in open(sys.argv[1]) if len(_) > 1)' }] }) // replaces it: v3
   expect(meta(h).pending.v).toBe('v3')
-  // the auditor started on v2 finishes now: its folder is gone, and with the old sha it would not match v3 either
+  // the auditor started on v2 finishes now: its folder is gone
   expect(await audited(h.host, 't1', line(), `audit ${DIR}/v2/`)).toContain('exactly the brief')
   expect(await audited0(h.host, 't1', line({ sha: old }), await brief(h))).toContain('does not carry the sha256')
   expect(await audited0(h.host, 't1', line({ sha: old.slice(0, 11) }), await brief(h))).toContain('does not carry the sha256') // too short to count

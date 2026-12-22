@@ -63,7 +63,7 @@ test('a restarted thread reports `waiting` once; without a report the mod writes
   expect(after.word).toBe('waiting')
   expect(after.text).toContain('waiting on the desk since')
   expect(stateOf({ run: 'idle', live: 'waiting' } as any)).toEqual({ word: 'waiting for answer', color: 'warning' }) // amber, never idle or done
-  // its own `waiting` report: no second question, since kept, held set; a later restart still finds the original open item
+  // its own `waiting` report: no second question, since kept, held set
   const h2 = fakeHost(null)
   h2.files.set(INBOX, jl([ASK]))
   await restartWaiting(h2.host, H, 't1', [ASK], true)

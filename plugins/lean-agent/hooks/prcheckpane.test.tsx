@@ -96,7 +96,7 @@ test('the view row of a thread with a PR: the link, the label and the snapshot; 
   expect(v.threads.find(t => t.id === 't3')!.pr).toEqual({ url: ADO.url, label: 'PR 77' })
 })
 
-// 1.0.60: My open PRs: the user's own PRs of their threads (the last check says the signed-in user created it, or the thread's push opened it)
+// 1.0.60: My open PRs: the user's own PRs of their threads
 test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, checks and age', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ pane: { myPrs: false } })) // (1.0.61: the threads' own PRs, as before the forge list)
@@ -208,7 +208,7 @@ test('Check PRs and a row\'s Check drop a PR read closed (list and thread rows) 
   await doJob(h, 'prcheck', args)
   expect(await rows()).toEqual([['t3'], [10], [10]])
   expect(await rows()).toEqual([['t3'], [10], [10]]) // (the next render too)
-  // a merged Azure DevOps PR whose thread has a work item: the job says where its question comes from (an unreadable re-read keeps the mark)
+  // a merged Azure DevOps PR whose thread has a work item: the job says where its question comes from
   h.files.set(`${L}/threads/t3/thread.json`, JSON.stringify({ id: 't3', project: 'app', state: 'open', pr: ADO, workItem: { id: 55 } }))
   h.files.set(`${L}/threads/t3/pr-check.json`, JSON.stringify({ ...SNAP, pr: 77, url: ADO.url, state: 'completed', card: true }))
   expect(((await doJob(h, 'prcheck', { threads: ['t3'], card: true })) as any).result.notices[1]).toBe('PR 77 merged: press Check PR on t3 for work item 55')

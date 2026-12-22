@@ -311,7 +311,7 @@ test('pause, list and remove are the tool\'s own actions (they only take power a
   const row = (await scheduleRows(x.h.host, at(1, 9), 'UTC'))[0]!
   expect(row).toMatchObject({ name: 'dep-audit', state: 'paused', why: 'holiday', next: null })
   expect((await scheduleDoctorRows(x.h.host, at(1, 9), 'UTC'))[0]!.text).toContain('paused (holiday)')
-  // lifting a plain pause by the user's own order needs no new Approve (the definition is what they confirmed)
+  // lifting a plain pause by the user's own order needs no new Approve
   expect((await scriptTool(x.h.host, D, { action: 'schedule', name: 'dep-audit', at: 'resume' })).text).toContain('active')
   expect((await scriptTool(x.h.host, D, { action: 'schedule', name: 'dep-audit', at: 'remove' })).ok).toBe(true)
   expect(await scheduleRows(x.h.host, at(1, 9), 'UTC')).toEqual([])

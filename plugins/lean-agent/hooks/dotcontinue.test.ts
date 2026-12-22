@@ -84,7 +84,7 @@ test('the notices say "type . to continue": the handover first line (full and co
   expect((await deskHandover(h.host, 250_000, [], 'S1')).split('\n')[0]).not.toContain('type . to continue')
 })
 
-// ---- through the hooks of a live desk: the new desk serves the handover at its start, its first typed "." is what the model gets ----
+// ---- through the hooks of a live desk: the new desk serves the handover at its start
 async function liveDesk($: any, on: any, handover: string | null, sid = 'S2') {
   const h = fakeHost(on)
   resetLocks()

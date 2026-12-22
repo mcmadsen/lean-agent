@@ -21,7 +21,7 @@ function setup(on: any = null, rows: any[] = []) {
   resetViewCache()
   const h = (cur = fakeHost(on))
   const f = (p: string, o: unknown) => h.files.set(`/h/.lean-agent/${p}`, typeof o === 'string' ? o : JSON.stringify(o))
-  // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup (see setUp)
+  // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup
   templates(h, ROOT, '# {{id}}', true)
   f('goals.json', { t1: { text: 'ship it', ts: 1_000_000 }, t2: { text: 'old goal', ts: 1 } })
   f('desk/inbox.jsonl', [{ ts: 1, from: 't1', kind: 'report', text: 'first done' }, { ts: 2, from: 't2', kind: 'ask', text: 'which db?' }].map(r => JSON.stringify(r)).join('\n') + '\n')
@@ -39,7 +39,7 @@ function setup(on: any = null, rows: any[] = []) {
 }
 // 1.0.32: a card's other actions (Resume, Close, Restart, Start) and its messages are on its unfolded part
 const openMore = (ui: any, id: string) => openCard(ui, id)
-// the fake home is not set up (the doctor finds the desk folder missing: a finding, so Health is unfolded and counts it)
+// the fake home is not set up
 const setUp = async (ui: any) => {
   if (await ui.find({ type: 'Button', key: 'setup' })) await ui.press({ key: 'setup' })
 }
@@ -639,7 +639,7 @@ test('a finished thread is ONE row (chip done, Open); the "next message starts a
   await ui.unmount()
 })
 
-// A desk request that reports `n` tokens of context (the plugin notes it for its compaction and the pane's bar). The hook is registered
+// A desk request that reports `n` tokens of context
 function deskFeed(on: any) {
   let tokens = 0
   on('turn.step', async function* (_: any, e: any) {
@@ -691,7 +691,7 @@ test('Restart desk (1.0.33): one tap, no second confirm; the handover is written
   await ui.unmount()
 })
 
-// (deskcompact.test.ts covers the compaction states; here the desk's context size comes from a request, as in a real session)
+// (deskcompact.test.ts covers the compaction states; here the desk's context size comes from a request
 test('header card: the Restart desk button is always on its line (under the limit too), folded', { timeoutMs: 20_000 }, async ($, on) => {
   const feed = deskFeed(on)
   const h = setup(on, [])
@@ -728,7 +728,7 @@ test('header card: the Restart desk button is always on its line (under the limi
   expect(await ui.find({ type: 'Text', text: 'desk context 85k of 100k: press Restart desk when it suits you (the handover is ready)' })).toBeTruthy()
   expect(await ui.findAll({ type: 'Button', key: 'restart-desk' })).toHaveLength(1)
   await ui.unmount()
-  // over the limit (1.0.33: a warning level only, the desk goes on): the same ONE amber finding in its own words, a quiet chip in the header line, nothing red, no "restarting"; the button stays
+  // over the limit (1.0.33: a warning level only, the desk goes on)
   await feed($, 105_000)
   ui = await $.ui.mount(DESKPANE as any)
   expect((await ui.find({ type: 'Button', key: 'sec-header' }))?.text).toMatch(/^▸ lean-agent · desk 105k of 100k - Restart desk/)
@@ -773,7 +773,7 @@ test('a USER restart ignores the automatic guards (the 30 min gap, the per-day c
   const h = setup(on, [])
   on('command.run', () => ({}))
   h.files.set('/h/lean-agent-desk/CLAUDE.md', 'desk')
-  // 12 automatic restarts in the last 24 h, the last one 5 min ago: an automatic one is refused by both guards
+  // 12 automatic restarts in the last 24 h, the last one 5 min ago
   h.files.set('/h/.lean-agent/desk/auto-restarts.json', JSON.stringify({ runs: Array.from({ length: 12 }, (_, n) => ({ at: h.clock.t - 300_000 - n * 60_000, kind: 'context', text: 'context' })) }))
   await inDesk($)
   await feed($, 40_000)

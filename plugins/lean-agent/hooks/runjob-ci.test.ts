@@ -245,7 +245,7 @@ test('lean_run {ci} through the engine: a result, an error on a failed run, a re
   expect(h.files.get(`${L}/refusals.jsonl`) ?? '').toContain('run-refused')
 })
 
-// ---- the engine counts a tool hook's own time (10 s per dispatch) and a $.clock.sleep is that time: a wait through the clock fails the
+// ---- the engine counts a tool hook's own time (10 s per dispatch) and a $.clock.sleep is that time
 // hook ("the hook outran its budget"), a wait through $.process.run costs it nothing
 test('lean_run {ci} waits through the process API: a $.clock.sleep inside the tool hook would', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })
@@ -275,7 +275,7 @@ test('lean_run {ci} waits through the process API: a $.clock.sleep inside the to
   expect(done.isError).toBeUndefined()
   expect(JSON.stringify(done)).toContain('301: completed / succeeded')
   expect(h.calls.filter(c => c.argv[0] === 'sleep')).toHaveLength(3)
-  // an unfinished run: capped at 9 minutes, the state and "call again", not an error; waitMinutes 30 is the same
+  // an unfinished run: capped at 9 minutes, the state and "call again", not an error
   const still: any = await call({ ci: { ...ADO, build: 302, waitMinutes: 30 } })
   expect(still.isError).toBeUndefined()
   expect(JSON.stringify(still)).toContain('build 302 still inProgress after 9 min (asked to wait 30; one call waits at most 9): call again')

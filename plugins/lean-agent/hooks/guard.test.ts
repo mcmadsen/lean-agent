@@ -438,7 +438,7 @@ test('the subagent cap (config.json agents.cap) counts a thread\'s subagents per
   for (let i = 0; i < 3; i++) expect(await agent('lean-agent:reader-haiku')).toBeNull() // traces: the cap is used up
   expect(await agent('lean-agent:worker-sonnet')).toContain('subagent cap reached: 3 subagents already started in this session (cap 3')
   expect(await agent('general-purpose')).toContain('subagent cap reached')
-  // the review still runs: reviewer passes and the marked second-opinion reader are neither counted nor refused
+  // the review still runs
   const second = 'Look for duplicates.\nallow-cmd: git -C /w log\nreview: second-opinion\n'
   expect(await agent('lean-agent:reader-haiku', second)).toBeNull()
   expect(await agent('lean-agent:reviewer', 'review the diff')).toBeNull()
@@ -564,7 +564,7 @@ test('approve-push: the desk approves one sha once, for 2 h; forged, wrong-sha a
   expect(String(h.files.get('/h/.lean-agent/threads/t1/history.jsonl'))).toContain('approve-push')
   expect(await run(h, thread, push)).toBeNull() // accepted like a green review
   expect(await run(h, thread, push)).toContain('no green review') // single use
-  // a thread restoring the consumed record (it may edit ~/.lean-agent) gains nothing: consumption lives in the mod's store
+  // a thread restoring the consumed record (it may edit ~/.lean-agent) gains nothing
   const rec = JSON.parse(String(h.files.get(`/h/.lean-agent/app/approvals/${SHA}.json`)))
   h.files.set(`/h/.lean-agent/app/approvals/${SHA}.json`, JSON.stringify({ ...rec, used: false }))
   expect(await run(h, thread, push)).toContain('no green review')
@@ -620,7 +620,7 @@ test('readers and the reviewer also run sed -n, stat, file, diff, jq, tree; ever
     'tree /etc', 'tree -o out', 'tree -l', 'tree --fromfile x', 'tree ../../..', 'tree > out',
     'ls src | tee out', 'cat src/a.ts | npm test', 'rg foo src | sed -n 1p > out', 'sed -n 1p src/a.ts | sh', 'npm test', 'cat src/a.ts && ls', 'ls || ls', 'ls ; ls', 'ls &', 'cat <<EOF', 'cat src/a.ts `id`', 'cat $(id)', 'ls $HOME']
   for (const t of ['lean-agent:auditor', 'lean-agent:auditor']) for (const c of bad) expect(await as(t)(c), `${t}: ${c}`).toContain('may run only')
-  // not for the explorer, the auditor, a bare or foreign type: those get no sed / stat / file / diff / jq / tree
+  // not for the explorer, the auditor, a bare or foreign type
   for (const t of ['reader-haiku', 'other:reader-haiku']) for (const c of ['sed -n 1p src/a.ts', 'stat src/a.ts', 'jq . src/a.json', 'diff a b', 'tree', 'file a']) expect(await as(t)(c), `${t}: ${c}`).toContain('may run only')
   expect(await as('lean-agent:worker-sonnet')('sed -n 1p src/a.ts')).toBeNull() // workers are not restricted by it
   // a path outside the roots: refused whatever the command
@@ -682,7 +682,7 @@ test('readers and the reviewer: globs inside the roots, 2>/dev/null, grep/rg wit
     'uniq a.md b.md', 'uniq /etc/passwd', 'uniq -c a.md out', 'cut -f1 /etc/passwd', 'tr', 'tr a b c', 'tr -d', 'tr a b /etc/passwd', 'tr a-z *', 'nl /etc/passwd', 'nl -h x --output=y a.md',
     'xargs ls', 'rg -l foo | xargs cat', 'cd src', 'cd /h && ls', 'awk 1 a.md', 'find . -name *.ts', 'sed -n 1p *.md', 'jq . *.json', 'stat *.md', 'diff *.md', 'git log *.ts', 'git -C /h/code/app diff -- *.ts', 'rg *.ts', 'rg foo -g *.ts src', 'grep -e *x src', 'rg -t * x']
   for (const t of ['lean-agent:auditor', 'lean-agent:auditor']) for (const c of bad) expect(await as(t)(c), `${t}: ${c}`).toContain('may run only')
-  // a relative glob whose match would read as a flag (-x.md) is refused; the same glob next to a plain name is fine, and so is a pattern that starts with a folder
+  // a relative glob whose match would read as a flag (-x.md) is refused
   expect(await as('lean-agent:auditor', `${wt}/dash`)('cat *.md')).toContain('may run only')
   expect(await as('lean-agent:auditor', `${wt}/dash`)('cat y*.md')).toBeNull()
   expect(await as('lean-agent:auditor')('cat dash/*.md')).toBeNull()
@@ -825,7 +825,7 @@ test('a worker runs any shell command except the never-list, and edits anywhere 
   for (const c of ['git push origin x', 'git tag v1.0.0', 'gh pr merge 3', 'gh release create v1', 'az repos pr create', 'claude plugin install x', 'echo {} > ~/.claude/settings.json', 'echo x > /h/.lean-agent/config.json', 'rm /h/.lean-agent/projects.json'])
     expect(await worker(c), c).not.toBeNull()
   expect(await worker('cat /h/.lean-agent/config.json')).toBeNull() // reading is fine
-  // a worker's own commit (brief line `commit: <message>`) is allowed; the git writes that lose or rewrite work are not
+  // a worker's own commit (brief line `commit: <message>`) is allowed
   for (const c of ['git -C /h/.lean-agent/worktrees/app/t1 add src/a.ts src/b.ts', 'git -C /h/.lean-agent/worktrees/app/t1 commit -m "rebase notes and reset --hard docs"', 'git status --short', 'git diff --shortstat', 'git checkout -- src/a.ts', 'git rev-parse --short HEAD', 'git log -1 --format=%h'])
     expect(await worker(c), c).toBeNull()
   for (const c of ['git reset --hard HEAD~1', 'git -C /r reset --hard', 'git rebase main', 'git commit --amend --no-edit', 'git checkout main', 'git switch other', 'git checkout -b x', 'git add -A && git rebase -i HEAD~2'])
@@ -949,7 +949,7 @@ test('a reader may redirect to a temp or scratch path with $VAR segments: only w
 })
 
 test('a reader: a > in a shell comment or a quoted heredoc body is text, not a redirect; the', async () => {
-  // field (1.0.32 export): "a reader writes no file (redirect to ON / 3.4.0 / no-token)" for comments and python heredoc text
+  // field (1.0.32 export): "a reader writes no file
   for (const c of ['rg x /r/app # result -> ON', 'rg x /r/app\n# the answer > no-token\nls /r', "python3 - <<'PY'\nif v > 3.4.0: pass\nPY", 'python3 - <<EOF\nprint(1 > 0)\nEOF', 'rg "a#b" /r/app', 'rg x /r/app > /tmp/o # copy > ON'])
     expect([c, redirectTargets(c).filter(w => !/^\/tmp\//.test(w))]).toEqual([c, []])
   expect(redirectTargets("cat > /r/out.md <<'EOF'\nhello\nEOF")).toEqual(['/r/out.md']) // the command line before the body is scanned
@@ -1011,7 +1011,7 @@ test('1.0.34: tag reads are allowed for a worker and the reviewer; creating or d
   }
 })
 
-// 1.0.51: a thread's role (worktree mode: the registry + thread.json `wt`) must not be changeable by the thread's own tools
+// 1.0.51: a thread's role
 test('a thread never writes its own thread.json (Edit, Write or a shell write); a worker neither', async () => {
   const h = setup()
   const own = '/h/.lean-agent/threads/t1/thread.json'

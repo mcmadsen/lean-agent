@@ -27,12 +27,12 @@ function world(on: any = null, agents: any[] = []) {
   resetLocks()
   resetViewCache()
   const h = (cur = fakeHost(on))
-  // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup (see setUp)
+  // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup
   templates(h, ROOT, '# {{id}}', true)
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? { exitCode: 0, stdout: JSON.stringify(agents) } : { exitCode: 0, stdout: '' })
   if (on) {
     on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
-    // the mod's own store beneath the pane: the review key is the one the spec signs with (see `review`), nothing else is kept
+    // the mod's own store beneath the pane: the review key is the one the spec signs with (see `review`)
     on('store.get', (_: any, e: any) => ({ value: e.key === 'review.key' ? KEY : undefined }))
     on('store.set', () => ({ value: undefined }))
     // the engine's answer to $.ui.open: placed; what a button opened is kept for the specs
@@ -46,7 +46,7 @@ function world(on: any = null, agents: any[] = []) {
 const opened: { id: string; title?: string }[] = []
 // the panes a button opened (the desk's own pane, opened at the session start, is not one of them)
 const byButton = () => opened.filter(o => o.id !== 'lean-agent')
-// (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would, from the world as it is when the desk has started)
+// (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would
 const inDesk = async ($: any) => {
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
   if (cur) await seedDoctor(cur, ROOT)
@@ -283,7 +283,7 @@ test('1.0.32 a thread card: two lines collapsed (id and the whole title, state c
   expect(cut.endsWith('…')).toBe(true)
   expect(cut.length).toBeLessThanOrEqual(80 - 8 - '[working]'.length - 1)
   expect(all).not.toContain(title)
-  // the two lines: a status chip, the usage as ONE figure (no "window ... tokens", no breakdown), the context bar (none recorded here), the age
+  // the two lines: a status chip, the usage as ONE figure (no "window ... tokens", no breakdown)
   for (const piece of ['[working]', '42k']) expect(all).toContain(piece)
   expect(all.some(t => /window|tokens|reviews|restarts/.test(t) && !/^lean-agent|Sessions|last 5h/.test(t))).toBe(false)
   expect(all.some(t => t.includes('$'))).toBe(false)
@@ -452,7 +452,7 @@ test('1.0.32 every section empty: an empty-state line for the list, Health quiet
 test('1.0.30: the rules cap and the old desk are ONE amber line each, never "error:"; a real', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on)
   await inDesk($)
-  // (the notices are written after the session start: the start clears the rules-cap and old-desk ones it finds nothing behind)
+  // (the notices are written after the session start
   h.files.set(`${L}/notices/rules-cap.txt`, 'rules synthetic: 1 over the size cap, still loaded; learn synthetic --trim or lean_rules check\n')
   h.files.set(`${L}/notices/old-desk.txt`, `lean-agent: the old desk session synthetic-desk is not archived: ${'archive it in the app, '.repeat(12)}\n`)
   h.files.set(`${L}/notices/other.txt`, 'something is really broken\n')

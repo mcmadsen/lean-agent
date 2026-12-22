@@ -47,7 +47,7 @@ test('thread: lean tools, git, task tools and its own folder files are allowed',
 
 test('thread: its own Edit / Write on project files, greps, searches and other commands are', () => {
   orchReset()
-  // lean-agent's own state is not a way round the model: worktrees (a worker's step), the settings, grants and review records
+  // lean-agent's own state is not a way round the model: worktrees (a worker's step), the settings
   for (const f of ['/h/.lean-agent/worktrees/app/src/a.ts', '/h/.lean-agent/config.json', '/h/.lean-agent/projects.json', '/h/.lean-agent/app/reviews/abc.json']) {
     expect([f, call(th, { tool: 'Write', file_path: f })]).toEqual([f, THREAD_STEP + tried(`Write ${f.includes('worktrees') ? 'worktree' : 'lean state'}`)])
     expect([f, call(th, { tool: 'Grep', path: f })]).toEqual([f, THREAD_STEP + tried(`Grep ${f.includes('worktrees') ? 'worktree' : 'lean state'}`)])

@@ -186,7 +186,7 @@ test('one thread per work item: new is refused with the owner and the way out; f
   expect((await call({ action: 'new', title: 'again', text: 'x', workitem: 4210 })).text).toContain('t1 already owns WI 4210')
   patch('t1', { finished: undefined, state: 'closed' })
   expect((await call({ action: 'new', title: 'again', text: 'x', workitem: 4210 })).text).toContain('t1 already owns WI 4210 (closed)')
-  // force without the user's words: refused; with them: allowed, and the reply says the work item has another thread
+  // force without the user's words: refused; with them: allowed
   const f1 = await call({ action: 'new', title: 'again', text: 'x', workitem: 4210, force: true })
   expect(f1.ok).toBe(false)
   expect(f1.text).toContain("force needs the user's own words")
@@ -225,7 +225,7 @@ test('send to a DONE thread restarts it by script with its handover and the text
   await call({ action: 'close', tN: 't2' })
   const p = await call({ action: 'send', tN: 't2', text: 'hello', internal: true } as any) // (the mod's own send: stays closed)
   expect(p.text).toContain('t2 is closed: message queued, no wake')
-  // 1.0.35 one continue path: the desk's send reopens a closed thread that has no work item or PR too (closed by mistake)
+  // 1.0.35 one continue path: the desk's send reopens a closed thread that has no work item or PR too
   const q = await call({ action: 'send', tN: 't2', text: 'hello again' })
   expect(q.text).toContain('t2 was closed: reopened as a new session')
   expect(row('t2').state).toBe('open')

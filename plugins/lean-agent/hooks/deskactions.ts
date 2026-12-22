@@ -9,6 +9,7 @@ import { sha256 } from './sha'
 import { azureToken, joinPages, oneLine } from './prhost'
 import { azSuffix } from './azlogin'
 import { typedApproval } from './writeinstr'
+import { recentPrompts } from './humanprompts'
 import { RULES_PR_REFUSE, rulesThread } from './rulesbranch'
 import { approvedSetup, setSetupDeps } from './wtsetupglue'
 import { setNotice } from './notices'
@@ -837,11 +838,15 @@ export async function sweepExpired(h: Host, tell?: Tell): Promise<string[]> {
   for (const r of done) await announceExit(h, r, tell)
   return done.map(r => exitLine(r, r.exit!))
 }
+export const STATUS_ASK = /^\s*(?:(?:show|what(?:'s| is)|status of|check)\s+)?(?:(?:the\s+)?jobs?(?:\s+j\d+)?|j\d+|(?:lean_)?doctor(?:\s+check)?|(?:lean_thread\s+)?pr-check(?:\s+t\d+)?|status|overview)(?:\s+(?:status|progress|now))?[\s?.!]*$/i
 // withdraw a request that is still waiting (the desk's withdraw-action, or the user's typed words): it leaves unsent, with the reason, and the thread is told
 export async function withdrawAction(h: Host, id: string, reason: string, tell?: Tell): Promise<{ ok: boolean; text: string }> {
   const why = reason.replace(/\s+/g, ' ').trim().slice(0, 200)
   if (!idOk(id)) return { ok: false, text: 'withdraw-action needs the request id (like a1700000000000-1, from lean_thread action-list)' }
   if (!why) return { ok: false, text: `withdraw-action needs a reason (the user's words, for example "you rejected it in chat"): request ${id} stays as it is` }
+  // 1.0.66 (field: "job j1 status" withdrew a waiting reply batch): a question about a job or the state rejects nothing
+  const last = (await recentPrompts(h)).slice(-1)[0]?.text ?? ''
+  if (STATUS_ASK.test(last) && !/\ba\d{1,16}-\d{1,9}\b/.test(why.split(id).join(''))) return { ok: false, text: `request ${id} stays pending: the user's last message ("${last.slice(0, 60)}") asks about a job or the state, it rejects no request` }
   const res = await exclusive(async () => {
     const r = (await rows(h)).find(x => x.id === id)
     if (!r) return { ok: false as const, text: `no request ${id} (never made, or already cleared): nothing to withdraw` }

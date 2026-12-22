@@ -79,7 +79,7 @@ test('the reviewers: the total, and who triggered them (the thread whose session
 test('the PR roll-up: five threads of one PR are one line, shown because their total passes a', async () => {
   const h = await warm(world())
   expect((await summaryText(h.host)).split('\n')).toContain('PR 4321: 5 threads over 3 days, 30k (3%): t20, t21, t22, t23, t24')
-  // not shown when it changes nothing: without t9 above them the five threads' total passes no thread that outranked them
+  // not shown when it changes nothing
   const flat = world()
   flat.files.set(`${L}/ledger.jsonl`, ledgerText().split('\n').filter(l => !l.includes('"t9"')).join('\n'))
   expect((await summaryText((await warm(flat)).host)).split('\n').some(l => l.startsWith('PR 4321'))).toBe(false)
@@ -267,7 +267,7 @@ test('the share warning marks a closed thread as seen for the day (it is not rea
   expect(m.ops.read).toBeLessThanOrEqual(25)
 })
 
-// a 2,000-thread ledger stays light: the desk reads the rollup and the thread.json of at most META_CAP threads, never a folder listing
+// a 2,000-thread ledger stays light
 test('2,000 threads in the ledger: the summary reads a bounded number of files, lists no thread', async () => {
   const h = fakeHost(null)
   h.clock.t = NOW

@@ -102,7 +102,7 @@ test('rotation: a file that starts with a 0.45 row moves to ledger-legacy.jsonl 
   expect(Math.round(ro.days[dayOf(NOON)]!.t[0] * 1e6) / 1e6).toBe(1 + 2 + 2)
   expect(ro.days['2026-11-10']!.t[0]).toBe(0.5)
   expect(Object.keys(ro.files).sort()).toEqual(['ledger-legacy.jsonl', 'ledger.jsonl'])
-  // the all-time usage counts the 1.0 rows that moved with the legacy file as thread usage, and the 0.45 rows (no role) not as any role's
+  // the all-time usage counts the 1.0 rows that moved with the legacy file as thread usage
   expect((await allTimeUsage(h.host)).byRole.thread!.tokens).toBe(2250 + 2250 + 1_000_000)
   // a second legacy file never overwrites the first
   h.files.set(`${L}/ledger.jsonl`, old('2026-10-01T00:00:00'))
@@ -169,7 +169,7 @@ test('a split keeps byte-identical rows (two equal turns in one second) in ledge
   expect(h.files.get(`${L}/ledger.jsonl`)).toBe(row(NOON).repeat(3))
   expect(h.files.get(`${L}/ledger-2026-09.jsonl`)).toBe(row(sep, { usd: 4 }).repeat(2))
   expect((await syncRollup(h.host)).rows).toBe(6) // none dropped
-  // a retry after a crash (the same rows are in the legacy file and already in both targets, one September row missing in its file)
+  // a retry after a crash
   h.files.set(`${L}/ledger-legacy.jsonl`, old('2026-09-01T08:00:00') + row(NOON).repeat(3) + row(sep, { usd: 4 }).repeat(2))
   h.files.set(`${L}/ledger-2026-09.jsonl`, row(sep, { usd: 4 }))
   await h.store.set('ledger-repair.v', undefined)
@@ -203,7 +203,7 @@ test('a rule-load log over 4 MiB is read from its tail, not reported as absent',
   const s = await rulesStats(h.host, 'p')
   expect(s.loaded['api.md']).toBe(1) // the newest rows come from the tail
   expect(s.verified).toBe(true)
-  // a rule with no recorded load is NOT "never loaded" for sure: the part of the log that was not read may hold its loads
+  // a rule with no recorded load is NOT "never loaded" for sure
   h.files.set(`${L}/p/rules/old.md`, '# old\n')
   const t = await rulesStats(h.host, 'p')
   expect(t.never).toContain('old.md')
@@ -374,7 +374,7 @@ test('the desk spend on another model counts only what was spent AFTER the pin: 
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'sonnet' } }))
   h.files.set(`${L}/desk/pinned.json`, JSON.stringify({ at: PIN, model: 'sonnet' }))
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
-  // $7.28 on opus at 08:00 and a worker's opus request after the pin (a worker's model is its own choice): nothing to fix
+  // $7.28 on opus at 08:00 and a worker's opus request after the pin (a worker's model is its own choice)
   h.files.set(`${L}/ledger.jsonl`, row(NOON - 4 * 3_600_000, { role: 'desk', model: 'claude-opus-5-5', usd: 7.28 }) + row(NOON, { role: 'desk', agent: 'lean-agent:worker-opus', model: 'claude-opus-5-5', usd: 3 }) + row(NOON, { role: 'desk', model: 'claude-sonnet-5-5', usd: 1 }))
   expect(await modelMismatches(h.host)).toEqual([])
   const r = await modelRows(h.host)

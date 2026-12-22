@@ -107,7 +107,7 @@ test('send to an idle thread resumes exactly once with the batch', async () => {
   await call({ action: 'send', tN: 't1', text: 'one' })
   const resumes = h.claudeCalls().filter(a => a.includes('--resume'))
   expect(resumes.length).toBe(1)
-  // the task first, then the queued message (a status check among them is a side effect, never the whole turn)
+  // the task first, then the queued message
   expect(resumes[0]).toEqual(['--bg', '--resume', SID, '--', 'Resume the work now (task: a). Answer status requests with a short lean_report as a side effect, never as the whole turn.\n\none\n\n<!-- lean:n=1 -->'])
 })
 

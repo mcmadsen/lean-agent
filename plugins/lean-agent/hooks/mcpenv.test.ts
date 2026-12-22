@@ -306,7 +306,7 @@ test('threadEnv: a file somebody else owns is ignored (no command runs); a group
   expect(a.env).toEqual({})
   expect(a.lines[0]).toContain('not your own file')
   expect(ran).toBe(0)
-  // the user's own file that others can WRITE is refused too (not tightened and believed): somebody may have planted a command
+  // the user's own file that others can WRITE is refused too (not tightened and believed)
   h.perms.set(MCPENV, { uid: 501, mode: 0o666 })
   const w = await threadEnv(h.host, H)
   expect(w.env).toEqual({})
@@ -366,7 +366,7 @@ test('writeThreadSettings: a failing chmod, a throwing run, or a mode that stays
   const b = { ...throwing.h.host, process: { run: async (argv: string[], init?: any) => { if (argv[0] === 'chmod') throw new Error('boom'); return throwing.h.host.process.run(argv, init) } } }
   expect(await writeThreadSettings(b as any, f, WITH, true, PLAIN)).toBe(false)
   expect(throwing.h.files.get(f)).toBe(PLAIN)
-  // an engine whose write replaces the file: the mode is lost after the content write, the second chmod restores it
+  // an engine whose write replaces the file: the mode is lost after the content write
   const replacing = home()
   const c = { ...replacing.h.host, fs: { ...replacing.h.host.fs, write: async (p: string, t: string) => { await replacing.h.host.fs.write(p, t); if (t !== '') replacing.h.perms.set(p, { uid: 501, mode: 0o644 }) } } }
   expect(await writeThreadSettings(c as any, f, WITH, true, PLAIN)).toBe(true)
