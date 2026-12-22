@@ -12,13 +12,15 @@ const pr = (i: number, out: number, cacheRead: number): Price => ({ in: i, out, 
 export const PRICES: Record<string, Price> = { haiku: pr(0.1, 0.5, 0.01), sonnet: pr(2, 10, 0.1), opus: pr(4, 20, 0.2), fable: pr(8, 40, 0.2) }
 // older ids with another price, matched first (`(?!-\d\b)`: not a later minor version; a date suffix still matches)
 const OLDER: [RegExp, Price][] = [
-  [/haiku-4/, pr(1, 5, 0.1)],
-  [/sonnet-4/, pr(3, 15, 0.3)],
+  [/haiku-[34]|3-(\d-)?haiku/, pr(1, 5, 0.1)], // Claude 3 ids (either order) are not on the price page: they keep the earlier estimate
+  [/sonnet-[34]|3-(\d-)?sonnet/, pr(3, 15, 0.3)],
+  [/opus-3|3-(\d-)?opus/, pr(5, 25, 0.5)],
   [/sonnet-5(?!-\d\b)/, pr(2, 10, 0.2)],
-  [/opus-4(-1\b|-\d{8}|(?![-\d]))/, pr(15, 75, 1.5)],
+  [/opus-4(-[01]\b|-\d{8}|(?![-\d]))/, pr(15, 75, 1.5)],
   [/opus-(4|5(?!-\d\b))/, pr(5, 25, 0.5)],
-  [/fable-5-1\b/, pr(10, 50, 0.25)],
-  [/fable-5(?!-\d\b)/, pr(10, 50, 1)],
+  [/mythos-5-2\b/, PRICES.fable as Price], // Mythos is listed at Fable's price, version for version
+  [/(fable|mythos)-5-1\b/, pr(10, 50, 0.25)],
+  [/(fable|mythos)-5(?!-\d\b)/, pr(10, 50, 1)],
 ]
 export function priceOf(model: string): Price {
   const m = String(model ?? '').toLowerCase()

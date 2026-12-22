@@ -22,6 +22,12 @@ test('older ids keep their own price', () => {
   expect(['fable-5', 'fable-5-1', 'fable-5-2'].map(of)).toEqual([73.5, 72.75, 58.2])
 })
 
+test('Claude 3 ids, opus-4-0 and mythos', () => {
+  const of = (m: string) => costUsd(`claude-${m}`, U)
+  expect(['3-haiku-20240307', '3-5-haiku-20241022', 'haiku-3-5', '3-7-sonnet-20250219', 'sonnet-3-5', '3-opus-20240229', 'opus-3'].map(of)).toEqual([7.35, 7.35, 7.35, 22.05, 22.05, 36.75, 36.75])
+  expect(['opus-4-0', 'mythos-5', 'mythos-5-1', 'mythos-5-2'].map(of)).toEqual([110.25, 73.5, 72.75, 58.2])
+})
+
 test('Haiku 5.5: a prompt (input + cache read + cache write) over 100K pays the higher tier', () => {
   const u = { input_tokens: 50_000, cache_read_input_tokens: 40_000, cache_creation_input_tokens: 10_000, output_tokens: 10_000 }
   expect(costUsd('haiku', u)).toBe(0.01165)

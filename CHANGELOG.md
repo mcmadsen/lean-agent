@@ -3,7 +3,7 @@
 ## 1.0.66
 
 ### Changed
-- The USD estimate (ledger, `stats.showUsd`) uses the current first-party list prices: Haiku 5.5 $0.10/$0.50 ($0.50/$2.50 for a request whose prompt is over 100K tokens), Sonnet 5.5/5.6 $2/$10, Opus 5.5/5.6 $4/$20, Fable 5.2 $8/$40 (was priced as Sonnet); cache reads and 5-minute cache writes per the price page. Older ids (Haiku 4.5, Sonnet 4.x and 5, Opus 4.x and 5, Fable 5 and 5.1) keep their own price; an unknown family is priced as Sonnet, as before. Rows already in the ledger keep their estimate. Token counts and budgets are unchanged.
+- The USD estimate (ledger, `stats.showUsd`) uses the current first-party list prices: Haiku 5.5 $0.10/$0.50 ($0.50/$2.50 for a request whose prompt is over 100K tokens), Sonnet 5.5/5.6 $2/$10, Opus 5.5/5.6 $4/$20, Fable 5.2 $8/$40 (was priced as Sonnet); cache reads and 5-minute cache writes per the price page. Older ids (Claude 3, Haiku 4.5, Sonnet 4.x and 5, Opus 4.x and 5, Fable 5 and 5.1) keep their own price, Mythos is priced like the same Fable version; an unknown family is priced as Sonnet, as before. Rows already in the ledger keep their estimate. Token counts and budgets are unchanged.
 
 ## 1.0.65
 
