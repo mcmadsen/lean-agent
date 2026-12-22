@@ -179,7 +179,7 @@ test('a later prepare of another head, level or area keeps this note: a call is 
   expect(await briefProof(h.host, 'app', 't1', H2)).toEqual({ reasons: [], degraded: [] })
 })
 
-// 1.0.60: cut by the thread cap (cap.ts)
+// 1.0.60: cut by the thread cap
 test('a brief over the cap is a file line, read to its end', async () => {
   const h = world()
   const big = diff.replace('+1,1', '+1,301') + Array.from({ length: 300 }, (_, i) => `+ "k${i}": {"p": "^a\\\\d+\\t\\"q\\""},`).join('\n') + '\n'

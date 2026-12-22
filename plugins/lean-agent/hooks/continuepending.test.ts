@@ -127,7 +127,7 @@ test('keep-going: every plain turn end is continued ("Continue with the next ste
   const h = setup({ thread: { keepGoing: true } })
   expect(await end(h, 'Finished the module.')).toBe('keep')
   expect(await end(h, 'Which branch do you want?')).toBe('none')
-  expect(await end(h, 'Finished the module.\nNext: tests')).toBe('next') // an announcement wins: its text is sent
+  expect(await end(h, 'Finished the module.\nNext: tests')).toBe('next') // an announcement wins
   expect(await end(h, 'Finished the module.')).toBe('keep')
   const sent: string[] = []
   h.clock.t = T0 + 25_000

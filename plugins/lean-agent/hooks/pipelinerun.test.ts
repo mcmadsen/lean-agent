@@ -78,7 +78,6 @@ const noToken = (s: S) => {
 }
 const RUN_PARAMS = { ...BASE, pipeline: 90, commit: SHA, templateParameters: { scope: 'smoke-suite', filter: 'Nightly summary' } }
 
-// ---- the plan: URL, body, preview
 test('ado-pipeline-run: a pinned run with template parameters is one POST to the runs endpoint', () => {
   const c = checkAction({ kind: 'ado-pipeline-run', params: RUN_PARAMS })
   expect(c.ok).toBe(true)
@@ -108,7 +107,7 @@ test('ado-pipeline-run: branch (short or refs/...), variables (each marked non-s
     const r = checkAction({ kind: 'ado-pipeline-run', params: { ...BASE, pipeline: 90, branch } })
     expect(r.ok && JSON.parse(r.plan.body).resources.repositories.self.refName).toBe(ref)
   }
-  // no ref and no parameters: an empty body
+  // no ref and no parameters
   const bare = checkAction({ kind: 'ado-pipeline-run', params: { ...BASE, pipeline: 90 } })
   expect(bare.ok && bare.plan.body).toBe('{}')
 })
@@ -176,7 +175,6 @@ test('no secrets through a run: a name like a secret or a value that looks like 
   for (const repo of ['acme/..', 'acme/.']) expect(checkAction({ kind: 'gh-workflow-run', params: { repo, workflow: 'ci.yml', ref: 'main' } }).ok, repo).toBe(false)
 })
 
-// ---- the name of a pipeline
 test('a pipeline name is resolved by one bounded read; the card shows the name AND the id; the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', { ...BASE, pipeline: 'Shop Suite', branch: 'main' })
@@ -223,7 +221,7 @@ test('an ambiguous name is refused with every candidate; an unknown one with the
   expect(far.text).toContain('no pipeline named "zzzz qqqq"')
   expect(far.text).not.toContain('closest')
   expect(s.posts()).toHaveLength(0)
-  expect(await listActions(s.host)).toHaveLength(0) // nothing was made, nothing waits for the user
+  expect(await listActions(s.host)).toHaveLength(0) // nothing was made
   expect(closest('shop nightl', PIPES).map(p => p.id).slice(0, 2)).toEqual([91, 92])
   // a project with 500 pipelines was read only in part
   const many = setup({ reads: url => (url.includes('/_apis/pipelines?') ? { exitCode: 0, stdout: JSON.stringify({ value: Array.from({ length: 500 }, (_v, i) => ({ id: 1000 + i, name: `Job ${i}`, folder: '\\' })) }) } : null) })
@@ -231,7 +229,6 @@ test('an ambiguous name is refused with every candidate; an unknown one with the
   expect(cut.text).toContain('only the first 500 were read: give the definition id')
 })
 
-// ---- approval, send, result
 test('ado-pipeline-run: nothing is sent before the user approves; then ONE POST with exactly the', { timeoutMs: 20_000 }, async () => {
   const s = setup()
   const v = await ask(s, 'ado-pipeline-run', RUN_PARAMS)
@@ -282,7 +279,6 @@ test('a run is never covered by a standing approval, a grant or the own-PR defau
   }
 })
 
-// ---- the re-run guard
 test('the same run again within five minutes is refused with the first run id; another run, or', { timeoutMs: 30_000 }, async () => {
   const s = setup()
   const first = await ask(s, 'ado-pipeline-run', RUN_PARAMS)
@@ -295,7 +291,7 @@ test('the same run again within five minutes is refused with the first run id; a
   expect(again.text).toContain('lean_run ci {host: "ado", org: "acme", project: "Shop App", id: 8123}')
   expect(again.text).toContain("say 'run it again' in the chat")
   expect(s.posts()).toHaveLength(1)
-  // the same by NAME (the id is what counts)
+  // the same by NAME
   expect((await make(s, 'ado-pipeline-run', { ...RUN_PARAMS, pipeline: 'Shop Suite' })).text).toContain('run 8123 already queued')
   // other parameters or another ref are another run
   expect((await make(s, 'ado-pipeline-run', { ...RUN_PARAMS, templateParameters: { scope: 'other', filter: 'Nightly summary' } })).ok).toBe(true)
@@ -320,7 +316,6 @@ test('the same run again within five minutes is refused with the first run id; a
   expect(next.request!.id).not.toBe(f2.id)
 })
 
-// ---- gh-workflow-run
 test('gh-workflow-run: one POST to the dispatches endpoint, rendered exactly; the file name or', () => {
   const c = checkAction({ kind: 'gh-workflow-run', params: { repo: 'acme/shop-api', workflow: 'ci.yml', ref: 'main', inputs: { scope: 'smoke', retries: '2' } } })
   expect(c.ok).toBe(true)
@@ -375,7 +370,6 @@ test('gh-workflow-run: sent only after Approve by `gh api` with the body on stdi
   expect(f.text).toContain('HTTP 422')
 })
 
-// ---- the lists
 test('both kinds are in the table, in the kinds list a refusal gives, and a command that does', () => {
   expect(Object.keys(ACTION_KINDS)).toContain('ado-pipeline-run')
   expect(Object.keys(ACTION_KINDS)).toContain('gh-workflow-run')

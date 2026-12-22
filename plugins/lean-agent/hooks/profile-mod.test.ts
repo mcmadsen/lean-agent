@@ -21,10 +21,10 @@ const describe = ($: any, tool: string) => $.tool.describe({ tool, description: 
 
 test('a thread defers the MCP servers outside its profile and leaves everything else alone', { timeoutMs: 20_000 }, async ($, on) => {
   await session($, on, () => on('tool.describe', (_: any, e: any) => ({ description: e.description })))
-  expect(((await describe($, 'mcp__sentry__issues')) as any).isDeferred).toBe(true) // outside: deferred, so ToolSearch still finds it
+  expect(((await describe($, 'mcp__sentry__issues')) as any).isDeferred).toBe(true) // outside: deferred
   expect(((await describe($, 'mcp__plugin_figma_figma__get')) as any).isDeferred).toBe(true)
   expect(((await describe($, 'mcp__sentry__issues')) as any).description).toBe('d') // the text is not touched
-  expect(((await describe($, 'mcp__db__query')) as any).isDeferred).toBeUndefined() // in the profile: the engine's own placement stands
+  expect(((await describe($, 'mcp__db__query')) as any).isDeferred).toBeUndefined() // in the profile
   expect(((await describe($, 'mcp__lean-agent__lean_report')) as any).isDeferred).toBeUndefined() // lean-agent's own tools never
   expect(((await describe($, 'Bash')) as any).isDeferred).toBeUndefined()
 })

@@ -91,12 +91,12 @@ test('retireCandidates: the four groups, one group per item (closed thread > exp
   setNow(h, '2026-12-10T12:00:00Z')
   const now = h.clock.t
   await add(h, 'always run the contract tests', { scope: 'thread:t1' }) // m1: closed thread
-  await add(h, 'always run the contract tests', { scope: 'thread:t2' }) // m2: open thread: stays
+  await add(h, 'always run the contract tests', { scope: 'thread:t2' }) // m2: open thread
   await add(h, 'use the staging mirror until 2026-11-01', { scope: 'project:acme' }) // m3: expired
   await add(h, 'prefer small commits for the form work', { scope: 'project:acme' }) // m4: the original
   await mutate(h.host, '/h', s => { s.items.push({ id: 'm5', scope: 'project:acme', kind: 'rule', text: 'prefer small commits for the form work please', created: now + 1000, source: 'desk', uses: 0, lastUsed: 0, status: 'active' }) }) // a near copy
   await mutate(h.host, '/h', s => { s.items.push({ id: 'm6', scope: 'global', kind: 'rule', text: 'maybe check the lockfile first', created: now - 20 * DAY, source: 'thread', uses: 0, lastUsed: 0, status: 'candidate' }) }) // unconfirmed 20 d
-  await mutate(h.host, '/h', s => { s.items.push({ id: 'm7', scope: 'global', kind: 'rule', text: 'maybe check the changelog too', created: now - 2 * DAY, source: 'thread', uses: 0, lastUsed: 0, status: 'candidate' }) }) // a young candidate: stays
+  await mutate(h.host, '/h', s => { s.items.push({ id: 'm7', scope: 'global', kind: 'rule', text: 'maybe check the changelog too', created: now - 2 * DAY, source: 'thread', uses: 0, lastUsed: 0, status: 'candidate' }) }) // a young candidate
   const c = await retireCandidates(h.host, '/h')
   const by = Object.fromEntries(c.map(x => [x.id, x.group]))
   expect(by).toEqual({ m1: 'closed', m3: 'expired', m5: 'duplicate', m6: 'unconfirmed' })
@@ -125,7 +125,7 @@ test('the scope-full refusal names the retire candidates of the four groups and 
   expect(r.ok).toBe(false)
   expect(r.text).toContain('holds 2 of 2')
   expect(r.text).toContain('m1')
-  expect(r.text).toContain('has passed') // the expired one, with its date
+  expect(r.text).toContain('has passed') // the expired one
   expect(r.text).toContain('AskUserQuestion') // and the same refusal carries the cleanup question for that scope
 })
 

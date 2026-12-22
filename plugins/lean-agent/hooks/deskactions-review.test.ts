@@ -62,7 +62,7 @@ const noToken = (s: S) => {
   for (const c of s.h.calls) expect(`${c.argv.join(' ')}`).not.toContain(TOKEN)
   expect([...s.h.files.values()].join('\n')).not.toContain(TOKEN)
 }
-// the own-PR default: the request is made
+// the own-PR default
 const own = async (s: S, kind: string, params: Record<string, unknown>) => {
   const made = await addActionRequest(s.host, 't5', { kind, params, why: 'the review round' })
   expect(made.ok, made.text).toBe(true)
@@ -71,7 +71,6 @@ const own = async (s: S, kind: string, params: Record<string, unknown>) => {
   return r
 }
 
-// ---- 1 ado-pr-vote
 test('ado-pr-vote: every vote is the REST value of az repos pr set-vote, rendered exactly, and', () => {
   const want: Record<string, number> = { approve: 10, 'approve-with-suggestions': 5, reject: -10, reset: 0, 'wait-for-author': -5 }
   for (const [vote, n] of Object.entries(want)) {
@@ -91,7 +90,7 @@ test('ado-pr-vote: every vote is the REST value of az repos pr set-vote, rendere
   expect(ACTION_KINDS['ado-pr-vote']).toContain('wait-for-author')
   const a = checkAction({ kind: 'ado-pr-vote', params: { ...BASE, vote: 'approve' } })
   const b = checkAction({ kind: 'ado-pr-vote', params: { ...BASE, vote: 'reject' } })
-  if (a.ok && b.ok) expect(renderingOf(a.plan)).not.toBe(renderingOf(b.plan)) // the hash differs: an approval never carries over to another vote
+  if (a.ok && b.ok) expect(renderingOf(a.plan)).not.toBe(renderingOf(b.plan)) // the hash differs
 })
 
 test('ado-pr-vote: only an approved request is sent; "me" is read by a GET of connectionData at', { timeoutMs: 20_000 }, async () => {
@@ -110,12 +109,12 @@ test('ado-pr-vote: only an approved request is sent; "me" is read by a GET of co
   expect(w!.stdin).toContain('data-binary = "{\\"vote\\":5}"')
   expect(w!.stdin).toContain(`Bearer ${TOKEN}`)
   const reads = s.h.calls.filter(c => c.argv[0] === 'curl' && c.argv[c.argv.indexOf('-X') + 1] === 'GET')
-  // at the request: who the login is
+  // at the request
   expect(reads.map(c => c.argv[c.argv.length - 1])).toEqual(['https://dev.azure.com/acme/_apis/connectionData?api-version=7.1-preview.1', 'https://dev.azure.com/acme/Shop%20App/_apis/git/repositories/shop-api/pullrequests/4321?api-version=7.1', 'https://dev.azure.com/acme/_apis/connectionData?api-version=7.1-preview.1'])
   noToken(s)
   expect(o.text).not.toContain(TOKEN)
   const again = await approveAction(s.host, v.id, s.tell)
-  expect(again.ok).toBe(false) // one approval, one vote
+  expect(again.ok).toBe(false) // one approval
   expect(s.sends()).toHaveLength(1)
 })
 
@@ -159,7 +158,6 @@ test('ado-pr-vote: the own-PR default covers ONLY a reset on the owned PR; appro
   }
 })
 
-// ---- 2 ado-pr-update
 test('ado-pr-update: title, description, draft and status active | abandoned are one PATCH', () => {
   const c = checkAction({ kind: 'ado-pr-update', params: { ...BASE, title: 'Digest: retry on 429', description: 'Line one.\nLine two with "quotes".', draft: true, status: 'abandoned' } })
   expect(c.ok).toBe(true)
@@ -221,7 +219,6 @@ test('ado-pr-update: sent only after the user\'s Approve, with the exact PATCH; 
   expect(t.sends()).toHaveLength(0)
 })
 
-// ---- 3 ado-pr-reviewer
 test('ado-pr-reviewer: add is a PUT of the reviewer (required or not), remove a DELETE; the', () => {
   const R = 'dev.reviewer@example.test'
   const add = checkAction({ kind: 'ado-pr-reviewer', params: { ...BASE, op: 'add', reviewer: R, required: true } })
@@ -358,7 +355,6 @@ test('ado-pr-workitem-unlink: the own-PR default covers it only for the owned PR
   expect(s.sends()).toHaveLength(1)
 })
 
-// ---- 6 ado-pr-label
 test('ado-pr-label: add is a POST of the name, remove a DELETE of that label', () => {
   const add = checkAction({ kind: 'ado-pr-label', params: { ...BASE, op: 'add', label: 'needs rebase' } })
   expect(add.ok).toBe(true)
@@ -403,7 +399,6 @@ test('ado-pr-label: the own-PR default covers a label on the owned PR, not on an
   expect(none.sends()).toHaveLength(0)
 })
 
-// ---- the table as a whole
 test('the six review writes: all asked (approval bound to the request id), batched like any', { timeoutMs: 20_000 }, async () => {
   for (const kind of ['ado-pr-vote', 'ado-pr-update', 'ado-pr-reviewer', 'ado-pr-policy-queue', 'ado-pr-workitem-unlink', 'ado-pr-label']) expect(Object.keys(ACTION_KINDS)).toContain(kind)
   const items = [

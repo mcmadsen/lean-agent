@@ -131,7 +131,7 @@ test('LOGIN: no login (or an "expired" answer) says claude auth login and that t
   const odd = world({ cmds: { 'claude auth status': { code: 2, stdout: '', stderr: 'boom' } } })
   expect(first(odd)).toMatch(/^NO-CAUSE-FOUND/)
   expect(diagnose(ctx(odd)).lines.join('\n')).toContain('login: unknown: claude auth status gave no answer I could read (exit 2: boom)')
-  // no claude on PATH at all: unknown too
+  // no claude on PATH at all
   const none = world({ cmds: { 'claude auth status': null as any, 'claude plugin list --json': null as any } })
   expect(diagnose(ctx(none)).lines.join('\n')).toContain('login: unknown: the claude command was not found on PATH')
 })
@@ -141,7 +141,7 @@ test('PLUGIN-DISABLED: switched off in the list, or by a project settings file',
   expect(first(off)).toMatch(/^PLUGIN-DISABLED: the lean-agent plugin is installed \(1\.0\.38\) but switched off\. Next: run `claude plugin enable lean-agent`/)
   const proj = world({ files: { [`${DESK}/.claude/settings.json`]: JSON.stringify({ enabledPlugins: { 'lean-agent@acme': false } }) } })
   expect(first(proj)).toContain('(desk project settings)')
-  // the files alone (no claude command)
+  // the files alone
   const files = world({
     cmds: { 'claude plugin list --json': null as any },
     files: { [`${HOME}/.claude/plugins/installed_plugins.json`]: JSON.stringify({ plugins: { 'lean-agent@acme': [{ version: '1.0.38' }] } }), [`${HOME}/.claude/settings.json`]: JSON.stringify({ enabledPlugins: { 'lean-agent@acme': false } }) },
@@ -156,7 +156,7 @@ test('PLUGIN-OLD: the installed plugin is newer than this session loaded, or old
   expect(a).not.toMatch(/new session/i)
   const older = world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.36', enabled: true }]), stderr: '' } } })
   expect(first(older)).toMatch(/^PLUGIN-OLD: lean-agent 1\.0\.36 is installed, older than this copy \(1\.0\.38\)\. Next: run `claude plugin update lean-agent`/)
-  expect(first(world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.9', enabled: true }]), stderr: '' } } }))).toMatch(/^PLUGIN-OLD/) // 1.0.9 < 1.0.38 by number, not text
+  expect(first(world({ cmds: { 'claude plugin list --json': { code: 0, stdout: JSON.stringify([{ id: 'lean-agent@acme', version: '1.0.9', enabled: true }]), stderr: '' } } }))).toMatch(/^PLUGIN-OLD/) // 1.0.9 < 1.0.38 by number
 })
 
 test('PLUGIN-OLD is not claimed for a dev copy: a check that does not live in the plugin cache', () => {
@@ -243,7 +243,7 @@ test('the report: one verdict line first, the facts after it, the hooks-module l
     expect(/new session/i.test(lines[0]!)).toBe(v === 'NOT-DESK-FOLDER' || v === 'MOD-UNLOADED' || v === 'MOD-NEVER-LOADED')
     if (v === 'MOD-UNLOADED' || v === 'MOD-NEVER-LOADED') expect(lines[0]!.indexOf('/reload-plugins --force')).toBeGreaterThan(0)
     if (v === 'MOD-UNLOADED' || v === 'MOD-NEVER-LOADED') expect(lines[0]!.indexOf('/reload-plugins --force')).toBeLessThan(lines[0]!.search(/new session/i))
-    expect(lines.join('\n')).not.toMatch(/sk-ant|@acme|\bemail\b/) // no credential, plugin marketplace or account text
+    expect(lines.join('\n')).not.toMatch(/sk-ant|@acme|\bemail\b/) // no credential
   }
   expect([...seen].sort()).toEqual([...VERDICTS].sort())
   expect(render(collect(ctx(world())), decide(collect(ctx(world()))))[0]).toMatch(/^NO-CAUSE-FOUND/)
@@ -265,7 +265,7 @@ test('MOD-UNLOADED: a heartbeat older than 3 minutes in a session that is in use
   const bare = world({ files: { [HB]: beatFile(stopped) } })
   delete bare.files[`${HOME}/.lean-agent/desk.json`]
   expect(first(bare, INSIDE)).toContain('no handover is waiting')
-  // a fresh heartbeat (under 3 minutes) is a healthy mod
+  // a fresh heartbeat
   expect(first(world({ files: { [HB]: beatFile(NOW - 2 * 60_000) } }), INSIDE)).toMatch(/^NO-CAUSE-FOUND/)
   // not in use
   expect(first(w)).toMatch(/^NO-CAUSE-FOUND/)
@@ -350,7 +350,7 @@ test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone gi
   // errors too: an old error is history
   expect(first(world({ files: { [LOGF]: errLine(SID, 'ui.render', 'boom', before) } }))).toMatch(/^NO-CAUSE-FOUND.*1 error before .*, last: ui\.render: not counted/)
   expect(first(world({ files: { [LOGF]: errLine(SID, 'ui.render', 'boom', before) + errLine(SID, 'turn.start', 'again', NOW - 60_000) } }))).toMatch(/^MOD-CRASHED: the mod threw 1 error in this session in the last 60 min/)
-  // the window edge: exactly 60 minutes old still counts
+  // the window edge
   expect(first(world({ files: { [LOGF]: OLD_TIMER(NOW - 60 * 60_000) } }))).toMatch(/^MOD-SLOW/)
 })
 
@@ -403,7 +403,6 @@ test('MOD-BUSY: a start phase or an event-loop gap over 5 s in THIS session says
   expect(diagnose(ctx(world())).lines.join('\n')).toContain('start: no record for this session in logs/startup.json')
 })
 
-// ---- the old desk through the hooks of a live session
 test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets carries the line', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()
@@ -426,7 +425,7 @@ test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets ca
   for (const text of ['hello', 'and again']) {
     await $.prompt.submit({ text, origin: { kind: 'composer' } } as any)
     const ctxLines: string[] = (seen.at(-1)?.context ?? []).filter((l: string) => /replaced by a newer one/.test(l))
-    expect(ctxLines.length).toBe(1) // one line per prompt, not several
+    expect(ctxLines.length).toBe(1) // one line per prompt
     expect(ctxLines[0]).toContain('replaced by a newer one at 09:41 UTC (the newest session in ~/lean-agent-desk): continue there. Anything you type here is not seen by the new desk')
   }
 })

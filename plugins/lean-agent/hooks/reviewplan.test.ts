@@ -20,7 +20,6 @@ const azReader = (n: number): Reader => ({
   },
 })
 
-// ---- the plan
 test('the stops of one big review (cost, wrong range) still exist as limits; the plan states', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'shop', pr: { host: 'azure', org: 'acme', project: 'Shop', repo: 'shop-api', id: 42 } }))
@@ -38,13 +37,13 @@ test('the stops of one big review (cost, wrong range) still exist as limits; the
   expect(text).toContain('covers the cost, the range check, the forge file count')
   expect(restartsFor(REVIEW_PER_SESSION)).toBe(0)
   expect(restartsFor(REVIEW_PER_SESSION + 1)).toBe(1)
-  // the user's yes (confirm) covers every limit of the same plan: no second question, no restart
+  // the user's yes
   expect(await planStop(h.host, 't1', plan, true)).toBeNull()
   // ... unless the plan itself changed
   const moved = (await planStop(h.host, 't1', { ...plan, mb: 'c'.repeat(40) }, true))!
   expect(moved).toContain('the plan changed')
   expect(await planStop(h.host, 't1', { ...plan, mb: 'c'.repeat(40) }, true)).toBeNull() // and that answer covers the new plan
-  // nothing to ask: no plan, no question
+  // nothing to ask: no plan
   expect(await planStop(h.host, 't1', { ...plan, limits: [] }, false)).toBeNull()
 })
 
@@ -100,18 +99,18 @@ test('planStop: a bare confirm with no stored plan does not lift the forge file-
   const plan = { project: 'shop', mb: 'a'.repeat(40), head: 'b'.repeat(40), files: 400, lines: 9000, areas: 1, passes: 2, tokens: 900_000, limits: [forgeLimit], forge: true }
   const first = (await planStop(h.host, 't1', plan, true))!
   expect(first).toContain('wrong range')
-  expect(first).not.toContain('the plan changed') // a first question, not a changed one
+  expect(first).not.toContain('the plan changed') // a first question
   expect(await planStop(h.host, 't1', plan, true)).toBeNull() // the plan was asked with the limit
-  expect((await planStop(h.host, 't1', { ...plan, head: 'c'.repeat(40) }, true))!).toContain('wrong range') // another head: asked again
+  expect((await planStop(h.host, 't1', { ...plan, head: 'c'.repeat(40) }, true))!).toContain('wrong range') // another head
   // a limit other than the forge count keeps the 1.0.49 meaning of a first confirm
   expect(await planStop(fakeHost(null).host, 't1', { ...plan, forge: false, limits: ['prepare: above review.askAboveTokens 2M'] }, true)).toBeNull()
   // a scoped pass is covered only by a confirmed plan of ITS range
   const s = fakeHost(null)
   const scoped = { ...plan, areas: 1, passes: 2, tokens: 100_000, scoped: true }
-  expect(await planStop(s.host, 't1', scoped, false)).toContain('wrong range') // never confirmed: asked
+  expect(await planStop(s.host, 't1', scoped, false)).toContain('wrong range') // never confirmed
   expect(await planStop(s.host, 't1', plan, true)).toBeNull() // the plan is confirmed
   expect(await planStop(s.host, 't1', scoped, false)).toBeNull() // its area pass is not asked again
-  expect((await planStop(s.host, 't1', { ...scoped, mb: 'd'.repeat(40) }, false))!).toContain('wrong range') // another range: not covered
+  expect((await planStop(s.host, 't1', { ...scoped, mb: 'd'.repeat(40) }, false))!).toContain('wrong range') // another range
 })
 
 test('prepare: a first confirm: true with a forge mismatch is refused; the asked plan then', { timeoutMs: 30_000 }, async () => {
@@ -134,7 +133,7 @@ test('prepare: a first confirm: true with a forge mismatch is refused; the asked
   const sc = await prep(mk(), { scope: 'area-1' })
   expect(sc.ok).toBe(false)
   expect(sc.text).toContain('wrong range')
-  // the plan was asked (by the refusal above)
+  // the plan was asked
   const yes = await prep(h, { confirm: true })
   expect(yes.ok, yes.text).toBe(true)
   expect(yes.text).toContain('LEAN-REVIEW-PREP')
@@ -166,11 +165,11 @@ test('chain: a whole-range green at A and a green delta A..B open the gate for B
   expect((r as { covers: string }).covers).toBe(`whole range ${MB!.slice(0, 8)}..${A!.slice(0, 8)}, delta ${A!.slice(0, 8)}..${B!.slice(0, 8)}`)
   const two = await gate([{ sha: A!, mb: MB }, { sha: B!, mb: MB, from: A }, { sha: C!, mb: MB, from: B }], {}, C)
   expect((two as { covers: string }).covers).toContain(`delta ${B!.slice(0, 8)}..${C!.slice(0, 8)}`)
-  expect(await gate([{ sha: A!, mb: MB }], {}, A)).toMatchObject({ ok: true }) // a plain whole-range record: as before
+  expect(await gate([{ sha: A!, mb: MB }], {}, A)).toMatchObject({ ok: true }) // a plain whole-range record
 })
 
 test('chain: a gap is refused (the delta starts at a sha with no green record), a delta alone is', async () => {
-  const gap = await gate([{ sha: A!, mb: MB }, { sha: C!, mb: MB, from: B }], {}, C) // B was never reviewed: A..B is a gap
+  const gap = await gate([{ sha: A!, mb: MB }, { sha: C!, mb: MB, from: B }], {}, C) // B was never reviewed
   expect(gap).toMatchObject({ ok: false })
   expect((gap as { text: string }).text).toContain('has no usable green review')
   const alone = await gate([{ sha: B!, mb: MB, from: A }])

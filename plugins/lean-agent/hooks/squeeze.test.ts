@@ -24,7 +24,7 @@ test('squeezeResult squeezes stdout of the Bash record, keeps its shape and ever
   const full = long(300)
   const rec = { stdout: full, stderr: '', interrupted: false, backgroundTaskId: undefined, rawOutputPath: '/x' }
   const r = await squeezeResult(h.host, { result: rec, context: ['c'] })
-  expect(typeof r.result).toBe('object') // never a string: that is what the engine refused
+  expect(typeof r.result).toBe('object') // never a string
   expect(r.result.interrupted).toBe(false)
   expect(r.result.rawOutputPath).toBe('/x')
   expect(r.result.stderr).toBe('')

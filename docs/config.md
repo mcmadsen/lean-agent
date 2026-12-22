@@ -22,7 +22,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `desk.model` | desk | haiku / sonnet / opus | sonnet | desk restart | Which model the desk session runs on. |
 | `desk.effort` | desk | low / medium / high | medium | desk restart | How much effort the desk session puts in (medium since 1.0.47; it was high). |
 | `desk.blockAppModel` | desk | boolean | false | now | Refuse the app switching the desk to another model (default: it asks you first). |
-| `desk.autoRelay` | desk | boolean | true | now | Hand a thread's report to the desk at once, without waiting for your next message. |
+| `desk.autoRelay` | desk | boolean | true | now | Hand a thread's report (and a pressed PR check's) to the desk at once, without waiting for your next message. |
 | `desk.autoResume` | desk | boolean | true | now | Resume a thread blocked by the usage limit two minutes after the limit resets. |
 | `desk.autoRestart` | desk | boolean | false | now | Opt in to the old automatic desk restart (past the limit, after an update). Off (default): nothing restarts the desk by itself, however far over its limit; press Restart desk. |
 | `desk.baselineAsk` | desk | boolean | true | now | The desk folder's settings ask before any shell command, even without the plugin. Off: only Edit / Write / NotebookEdit stay denied; an ask the baseline added is removed, yours stays. |

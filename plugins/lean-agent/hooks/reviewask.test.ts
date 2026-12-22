@@ -26,7 +26,7 @@ test('a bad key form or two different models is named, never guessed', () => {
   expect(parseReviewAsk('effort=turbo')).toEqual({ bad: 'effort "turbo" is not one of low, medium, high, xhigh, max' })
   expect(parseReviewAsk('on opus, no on fable')).toEqual({ bad: 'the request names two models (opus, fable): say one' })
   expect(parseReviewAsk('at high effort, at max effort')).toEqual({ bad: 'the request names two efforts (high, max): say one' })
-  expect(parseReviewAsk('model=opus on fable')).toEqual({ bad: 'the request names two models (opus, fable): say one' }) // a conflict is named, never dropped
+  expect(parseReviewAsk('model=opus on fable')).toEqual({ bad: 'the request names two models (opus, fable): say one' }) // a conflict is named
   expect(parseReviewAsk('model=opus on opus')).toEqual({ model: 'opus' })
   expect(parseReviewAsk('review.model=auto effort=auto')).toEqual({}) // auto = no ask
 })
@@ -61,7 +61,7 @@ test('the one-word forms: key for the model input, the words the reply says, and
 })
 
 test('the runner ceiling (readers.model / readers.effort) still applies: an ask above it is', () => {
-  expect(ceilingRefusal({}, { model: 'fable', effort: 'max' })).toBeNull() // no preference, no ceiling
+  expect(ceilingRefusal({}, { model: 'fable', effort: 'max' })).toBeNull() // no preference
   expect(ceilingRefusal({ model: 'sonnet', effort: 'high' }, { model: 'sonnet', effort: 'high' })).toBeNull() // at the ceiling is fine
   expect(ceilingRefusal({ model: 'sonnet' }, { effort: 'max' })).toBeNull()
   const m = ceilingRefusal({ model: 'sonnet' }, { model: 'opus' })!
@@ -75,7 +75,7 @@ test('the runner ceiling (readers.model / readers.effort) still applies: an ask 
   expect(ceilingRefusal({ model: 'sonnet', effort: 'high' }, { model: 'fable', effort: 'max' })).toMatch(/fable is above.*max is above/)
 })
 
-// ---- the push gate: fable is "sonnet or better"
+// ---- the push gate
 const SHA = 'abc1234def5678abc1234def5678abc1234def56'
 async function gate(model: string, effort: 'low' | 'medium' | 'high' | 'xhigh' | 'max') {
   const h = fakeHost(null)

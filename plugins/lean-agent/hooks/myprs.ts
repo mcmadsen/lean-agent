@@ -4,6 +4,7 @@
 // The row's Fix (pane.tsx) wakes the PR's thread or starts one on the PR's source branch with a brief made HERE by script; pushes and replies stay behind the desk's gates.
 import { atomicWrite, homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
+import { parseForgeUrl } from './deskwrites'
 import { azurePrUrl, forgeGetter, githubPrUrl, prUrlOf, readPr } from './prcheck'
 import type { Getter } from './prcheck'
 import { parseOrigin } from './prhost'
@@ -120,6 +121,18 @@ export async function refreshMyPrs(h: Host, d: Deps = {}): Promise<MyFile> {
   await atomicWrite(h, fileOf(home), JSON.stringify(file) + '\n')
   return file
 }
+// 1.0.67 (the desk's report): PRs of the list before that the new one lacks, at most 5 read: closed since, or not readable; one still open is only past the cap
+export async function leftMine(h: Host, before: MyPr[], have: string[], get?: Getter): Promise<{ p: MyPr; state?: string; why?: string }[]> {
+  const g = get ?? forgeGetter(h)
+  const out: { p: MyPr; state?: string; why?: string }[] = []
+  for (const p of before.filter(x => !have.includes(x.url.toLowerCase())).slice(0, 5)) {
+    const ref = parseForgeUrl(p.url)
+    const f = ref?.type === 'pr' ? await readPr(g, ref) : { why: 'its URL is not a PR' }
+    if ('why' in f) out.push({ p, why: f.why })
+    else if (f.state !== 'open') out.push({ p, state: f.state })
+  }
+  return out
+}
 // the PR URL -> the newest thread that owns it (a review thread never owns), an open one before a closed one
 async function threadsOwning(h: Host, home: string): Promise<Map<string, string>> {
   const m = new Map<string, string>()
@@ -211,6 +224,6 @@ export async function fixPr(h: Host, root: string, key: string, threadId: string
 // "Check PRs": ONE read-only job (at most one job at a time); the rows show its list when it is done
 // `threads`: the thread-owned PRs the forge list lacks (their own PR check, in the same job)
 export async function checkMine(h: Host, root: string, threads: string[] = []): Promise<{ ok: boolean; text: string }> {
-  const j = await askJob(h, { root, version: '', kind: 'prcheck', args: { mine: true, threads: threads.slice(0, 8) }, key: 'mine', reuse: false, eta: 'a minute' })
+  const j = await askJob(h, { root, version: '', kind: 'prcheck', args: { mine: true, threads: threads.slice(0, 8), report: 'Check PRs' }, key: 'mine', reuse: false, eta: 'a minute' })
   return { ok: !!j.started, text: j.started ? `started ${j.id}: reading your open PRs from the forge` : j.text.split('\n')[0]!.slice(0, 120) }
 }

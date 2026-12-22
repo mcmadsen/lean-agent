@@ -26,7 +26,7 @@ function callsFor(tool: string, brief: string, servers: string[]): Call[] {
   if (tool === 'lean_run') return commandsOf(brief).map(command => ({ tool: 'mcp__lean-agent__lean_run', command }))
   if (tool === 'Bash' && bashCommandsOf(brief).length) return bashCommandsOf(brief).map(command => ({ tool: 'Bash', command })) // a Bash step with its command is judged by the guard
   if (tool === 'lean_report') return [{ tool: 'mcp__lean-agent__lean_report', state: 'done', text: 'SELFTEST-PROBE {"env":"true","refused":"","servers":{}}' }]
-  return [{ tool }] // Bash, Agent ...: judged bare
+  return [{ tool }] // Bash, Agent ...
 }
 
 // what the guard refuses of a text that asks a thread for things: [] = nothing
@@ -73,7 +73,7 @@ test('1.0.42 / 1.0.43: every tool and command the probe brief names is allowed b
   expect(await refusalsOf(h, brief, servers)).toEqual([])
   // the tools the probe needs are on the lite thread's first request (ToolSearch is the engine's)
   for (const t of mentionedTools(brief).filter(t => t.startsWith('lean_'))) expect(LITE_DEFERRED_TOOLS).not.toContain(t)
-  // the 1.0.41 brief: the check finds the refused Bash step (the spec WOULD have failed)
+  // the 1.0.41 brief
   const legacy = ['Runtime selftest of lean-agent.', '1. For EACH of these server names run ToolSearch with the name as the query', '2. Run in Bash: echo $ENABLE_CLAUDEAI_MCP_SERVERS', '3. Call lean_report with state done'].join('\n')
   const bad = await refusalsOf(h, legacy, servers)
   expect(bad.some(l => l.startsWith('Bash: ') && l.includes('lean_run'))).toBe(true)

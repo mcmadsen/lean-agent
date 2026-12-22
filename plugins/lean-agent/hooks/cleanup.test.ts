@@ -12,7 +12,6 @@ const run = async (w: ReturnType<typeof world>, mode: 'auto' | 'now' = 'auto') =
   return { plan, res: await executePlan(w.h.host, plan, { mode }) }
 }
 
-// ---- the age rules
 test('work, bench, tools, maps, runs, output, backups: an entry older than its rule goes, a', async () => {
   const w = world()
   const { put, age } = w
@@ -70,7 +69,6 @@ test('protected, with the reason: a symbolic link, a folder an open thread names
   expect(prot(plan, 'work').sort()).toEqual(['work/busy: the cwd of a running session', 'work/lnk: a symbolic link', 'work/moved: it is on another device', 'work/named: an open or parked thread names it'])
 })
 
-// ---- logs
 test('logs: a file older than logDays goes, the audit trail cleanup.jsonl never goes by age, a', async () => {
   const w = world()
   const { put, h } = w
@@ -91,7 +89,7 @@ test('logs: a file older than logDays goes, the audit trail cleanup.jsonl never 
   expect(h.files.has(`${L}/logs/cleanup.jsonl`)).toBe(true)
   const cut = h.files.get(`${L}/logs/big.jsonl`)!
   expect(cut.length).toBeGreaterThan(13_000_000)
-  expect(cut.length).toBeLessThan(14_000_000) // the newest half, whole lines only
+  expect(cut.length).toBeLessThan(14_000_000) // the newest half
   expect(cut.split('\n').slice(0, -1).every(l => l === 'abcdefghi')).toBe(true)
   expect(h.files.get(`${L}/logs/hot.jsonl`)!.length).toBe(27_000_000)
 })
@@ -106,7 +104,6 @@ test('a log that is written while it is being cut is left as it is', async () =>
   expect(res.failed[0]!.why).toBe('it was written since the plan')
 })
 
-// ---- scratch and the temporary files of closed threads
 test('scratch: only of a CLOSED thread, 30+ days after it closed; open, parked, unreadable', async () => {
   const w = world({
     threads: {
@@ -152,7 +149,6 @@ test('temporary files of a thread closed 60+ days ago go; thread.json, the inbox
   expect([...h.files.keys()].filter(k => /t8\/(tmp|x\.lock)/.test(k)).length).toBe(2) // 40 days: not yet
 })
 
-// ---- the ledger
 test('ledger files are compressed, never deleted: only an old one that rollup.json has fully', async () => {
   const w = world()
   const { put, h } = w
@@ -182,7 +178,6 @@ test('ledger files are compressed, never deleted: only an old one that rollup.js
   expect(res.freedKb).toBe(0) // 400 bytes compress to 40
 })
 
-// ---- the limits of one pass
 test('one pass removes at most 20 other folders and 200 files, 10 worktrees; the rest is counted', async () => {
   const w = world({ wts: Array.from({ length: 12 }, (_, i) => ({ name: `w${i}`, thread: 't9' })), threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const { put, age, h } = w
@@ -214,7 +209,6 @@ test('time: no operation starts after the deadline; the one that started is fini
   expect(late.cut[0]).toContain('stopped planning before worktrees')
 })
 
-// ---- worktrees
 test('worktrees: only the SAFE ones go, by `git worktree remove` without --force; the branch, a', async () => {
   const w = world({
     wts: [
@@ -245,11 +239,11 @@ test('worktrees: only the SAFE ones go, by `git worktree remove` without --force
   expect(why).toContain('too recent: 2.0 d (rule: 7 d)')
   expect(why).toContain('cwd of a running session')
   expect(why).toContain('an open or parked thread names it')
-  expect(why).toContain('outside (outside)') // not under ~/.lean-agent: kept
+  expect(why).toContain('outside (outside)') // not under ~/.lean-agent
   expect(res.done.map(d => d.c.label)).toEqual(['~/.lean-agent/worktrees/acme/safe (safe)'])
   expect(res.failed.map(f => f.why)).toEqual([expect.stringContaining('git refused (error: contains modified or untracked files')])
   expect(w.removed).toEqual([['worktree', 'remove', `${L}/worktrees/acme/safe`], ['worktree', 'remove', `${L}/worktrees/acme/refused`]])
-  expect(w.gitCalls.flat().some(a => /^(--force|-f|-D|-d|branch)$/.test(a))).toBe(false) // never forced, no branch touched
+  expect(w.gitCalls.flat().some(a => /^(--force|-f|-D|-d|branch)$/.test(a))).toBe(false) // never forced
   expect(Object.keys(w.regNow())).not.toContain('acme/safe') // the registry entry went
   expect(Object.keys(w.regNow())).toContain('acme/dirty')
   expect(w.log().filter(r => r.kind === 'kept').map(r => r.what)).toEqual(['~/.lean-agent/worktrees/acme/refused (refused)'])
@@ -278,7 +272,6 @@ test('orphan folders: a SAFE-ORPHAN of the fix801 analysis goes, a recently touc
   expect(h.files.has(`${L}/worktrees/acme/fresh/a.txt`)).toBe(true)
 })
 
-// ---- every deletion is logged
 test('each removal is a row of logs/cleanup.jsonl with what, size, rule, undo and the time; a', async () => {
   const w = world({ wts: [{ name: 'a', thread: 't9' }], threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const { put, age, h } = w
@@ -304,7 +297,6 @@ test('each removal is a row of logs/cleanup.jsonl with what, size, rule, undo an
   expect(x.h.files.has(`${L}/work/r1/x`)).toBe(true)
 })
 
-// ---- the kill switch
 test('cleanup.auto false takes effect at the next check, also in the middle of a pass; the', async () => {
   const w = world({ wts: [{ name: 'a', thread: 't9' }, { name: 'b', thread: 't9' }], threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const plan = await buildPlan(w.h.host)
@@ -320,7 +312,6 @@ test('cleanup.auto false takes effect at the next check, also in the middle of a
   expect(manual.stopped).toBeUndefined()
 })
 
-// ---- never
 test('whatever is old, the current ledger, rollup, config, the registry, memory, desk, scripts', async () => {
   const w = world({ threads: { t7: { state: 'closed', closedAt: NOW - 300 * DAY } } })
   const { put, age, h } = w
@@ -334,7 +325,6 @@ test('whatever is old, the current ledger, rollup, config, the registry, memory,
   expect(rm.every(a => a.includes(`${L}/work/r1`) || a.includes('.tmp-'))).toBe(true)
 })
 
-// ---- the daily pass
 test('the FIRST pass only lists (one notice, nothing removed, no log); the next one a day later', async () => {
   const w = world({ wts: [{ name: 'a', thread: 't9' }], threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const { put, age, h } = w
@@ -408,7 +398,6 @@ test('when the running sessions are unknown nothing is removed and the pass is t
   expect((await executePlan(w.h.host, plan, { mode: 'now' })).done).toEqual([])
 })
 
-// ---- the dry run and the typed order
 test('lean_doctor cleanup is read-only: per category what would go (size, rule, undo) and what', async () => {
   const w = world({ wts: [{ name: 'a', thread: 't9' }, { name: 'd', thread: 't9', dirty: 1 }], threads: { t9: { state: 'closed', closedAt: NOW - 60 * DAY } } })
   const { put, age, h } = w
@@ -526,7 +515,6 @@ test('a big log is cut only when tail gives the whole newest half; cleanup.jsonl
   expect(w.h.files.get(`${L}/logs/big.jsonl`)!.length).toBe(27_000_000)
 })
 
-// ---- the words
 test('the notice names what was cleaned in the user\'s words', () => {
   const cfg = CLEAN_DEFAULTS
   expect(phrases({ worktrees: 9, orphans: 3, logs: 4, deps: 4 }, cfg).join(', ')).toBe('9 worktrees (safe to prune, 7+ days idle), 3 orphan folders, dependencies of 4 idle worktrees, logs older than 30 days')

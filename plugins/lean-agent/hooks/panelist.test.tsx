@@ -34,7 +34,7 @@ function world(on: any) {
 }
 const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
-// the rows of the list, top to bottom
+// the rows of the list
 const order = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Button' })).map((b: any) => String(b.key)).filter((k: string) => k.startsWith('card-')).map((k: string) => k.slice(5))
 // (1.0.35: the session cards are inside the Sessions card, folded on startup)
 const setUpFolded = async (ui: any) => {
@@ -320,7 +320,7 @@ test('Health groups: a finding that needs a fix, the standing approvals and info
   await inDesk($)
   const ui = await $.ui.mount(PANE as any)
   await setUp(ui)
-  // information only: Health is quiet
+  // information only
   expect((await ui.find({ type: 'Button', key: 'sec-health' }))?.text).toBe('▸ Health: all good')
   expect(await ui.find({ type: 'Text', text: '1 standing approval' })).toBeTruthy()
   expect(await ui.find({ type: 'Button', key: 'health-chip' })).toBeFalsy()
@@ -407,7 +407,7 @@ test('the Standing approvals group of the screenshot (30 own-PR / own-work-item 
   expect((await ui.find({ type: 'Button', key: 'standing-rows-more' }))?.text).toBe('show the first 8 only (fold)')
   await ui.press({ key: 'standing-rows-more' })
   expect(rowTexts(await texts(ui))).toHaveLength(8)
-  // the press: two steps (the first arms)
+  // the press: two steps
   await ui.press({ key: 'approvals-revoke-all' })
   expect((await ui.find({ type: 'Button', key: 'approvals-revoke-all' }))?.text).toBe('Confirm: revoke all approvals (30)')
   expect(h.files.has(`${L}/notices/${keys[0]}.txt`)).toBe(true)

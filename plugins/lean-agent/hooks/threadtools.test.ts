@@ -52,7 +52,7 @@ test('threads.tools: the list goes before the `--` and the prompt on a fresh sta
   const start = bg(h)[0]!
   const i = start.indexOf('--tools')
   expect(start[i + 1]).toBe('Agent,Bash,Read,Skill,SendMessage,TaskStop,Edit,Write,Grep,Glob')
-  expect(i).toBeLessThan(start.indexOf('--')) // before the prompt: the flag is variadic
+  expect(i).toBeLessThan(start.indexOf('--')) // before the prompt
   expect(start.slice(start.indexOf('--') + 1)).toHaveLength(1) // only the prompt follows
   const w = setup(cfg)
   const r = await leanThread(w.host, ROOT, { action: 'wake', tN: 't1' })
@@ -66,7 +66,7 @@ test('threads.tools: junk is dropped, an empty list is no flag, and lean.orchest
   expect(await threadToolsArgv(setup({ threads: { tools: ['Read', 'Read', 'Bash; rm', '', 5, 'Agent'] } }).host)).toEqual(['--tools', 'Read,Agent'])
   expect(await threadToolsArgv(setup({ threads: { tools: [] } }).host)).toEqual([])
   expect(await threadToolsArgv(setup({ threads: { tools: 'Read' } }).host)).toEqual([])
-  expect(await threadToolsArgv(setup({ threads: { tools: ['Read'] } }, false).host)).toEqual([]) // orchestrate off (the spec host default)
+  expect(await threadToolsArgv(setup({ threads: { tools: ['Read'] } }, false).host)).toEqual([]) // orchestrate off
   expect(await threadToolsArgv(setup({ lean: { orchestrate: false }, threads: { tools: ['Read'] } }).host)).toEqual([])
 })
 
@@ -76,7 +76,7 @@ test('the measured base: written once per session from the first request, shown 
   expect(await noteBase(h.host, 't1', SID, { input_tokens: 3, cache_read_input_tokens: 60_000 }, '')).toBe(false) // later requests do not change it
   const b = (await readBase(h.host))!
   expect(b).toMatchObject({ tokens: 47_133, thread: 't1' })
-  // no breakdown yet: the number is the first request
+  // no breakdown yet
   expect(baseLine(b)).toBe('first request 47.1k tokens (fixed parts + the first prompt; no breakdown recorded yet) (full built-in tool set; config threads.tools can cut it)')
   expect(await overheadReport(h.host, ROOT, { home: '/h', transcript: [] })).toContain('newest thread session measured by the mod: first request 47.1k tokens')
   const r = await leanThread(h.host, ROOT, { action: 'auto-restart', tN: 't1', reason: 'context' })

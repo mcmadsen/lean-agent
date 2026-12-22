@@ -29,7 +29,7 @@ test('the next session\'s start notice names the time and what to do, once; the 
   const h = fakeHost(null)
   at(h, '2026-11-18T13:32:05Z')
   await noteToolsLost(h.host, { text: SAYS, session: 's-A', how: 'PostToolUseFailure' })
-  expect(await toolsLostNotice(h.host, 's-A')).toBeNull() // the same session: it cannot read it anyway
+  expect(await toolsLostNotice(h.host, 's-A')).toBeNull() // the same session
   const t = await toolsLostNotice(h.host, 's-B')
   expect(t).toContain('the previous desk lost its lean-agent tools at 13:32')
   expect(t).toContain('type . to continue')
@@ -41,7 +41,7 @@ test('the next session\'s start notice names the time and what to do, once; the 
   checkpoint(h, 't5', Date.parse('2026-11-18T13:31:00Z'))
   expect(await toolsLostNotice(h.host, 's-C')).toBeNull()
   expect((await readToolsLost(h.host))?.said).toBe(true)
-  await noteToolsLost(h.host, { text: SAYS, session: 's-B', how: 'PostToolUseFailure' }) // a new loss in a new session: due again
+  await noteToolsLost(h.host, { text: SAYS, session: 's-B', how: 'PostToolUseFailure' }) // a new loss in a new session
   expect(await toolsLostNotice(h.host, 's-D')).toContain('lost its lean-agent tools')
 })
 
@@ -56,7 +56,7 @@ test('the notice also says what the lost desk left undone: a thread that checkpo
   thread(h, 't5')
   checkpoint(h, 't5', now - 10 * 60_000) // 13:22: the desk's timer was to restart it ten seconds later
   thread(h, 't6')
-  checkpoint(h, 't6', now - 60_000) // a minute ago: the timer may still do it
+  checkpoint(h, 't6', now - 60_000) // a minute ago
   thread(h, 't7', { state: 'closed' })
   checkpoint(h, 't7', now - 10 * 60_000) // closed: nothing waits
   thread(h, 't8')

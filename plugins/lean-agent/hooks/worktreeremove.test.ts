@@ -129,7 +129,7 @@ test('a removal that git refuses at the end is not ok, and verify says what is l
 test('resume touches only worktrees git lists whose name carries the marker; a lookalike folder', async () => {
   const keep = '/h/.lean-agent/worktrees/acme/real-work'
   const w = mk({ other: [keep] })
-  w.h.files.set(`/h/.lean-agent/worktrees/acme/${TRASH}ghost-1/.git`, 'x') // marker name, but git does not list it
+  w.h.files.set(`/h/.lean-agent/worktrees/acme/${TRASH}ghost-1/.git`, 'x') // marker name
   w.h.files.set(`/h/.lean-agent/worktrees/acme/${TRASH}ghost-1/src/a.ts`, 'x')
   const res = await resumeRemovals(w.h.host, REPO)
   expect(res).toEqual([])
@@ -140,7 +140,7 @@ test('resume touches only worktrees git lists whose name carries the marker; a l
 
 test('removeWorktrees: one worktree that fails does not stop the others; the answer counts each', async () => {
   const second = '/h/.lean-agent/worktrees/acme/feat-y'
-  const w = mk({ other: [second], dirty: ' M a\n' }) // WT and second: dirty applies to WT only
+  const w = mk({ other: [second], dirty: ' M a\n' }) // WT and second
   const r = await removeWorktrees(w.h.host, [{ repo: REPO, path: WT }, { repo: REPO, path: second }])
   expect(r.map(x => [x.path, x.state])).toEqual([[WT, 'kept'], [second, 'removed']])
   expect(w.listed.has(WT)).toBe(true)

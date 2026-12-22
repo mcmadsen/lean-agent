@@ -74,7 +74,7 @@ test('a rotation loses and doubles no usage tokens: the all-time total is the sa
   const all = await allTimeUsage(h.host)
   expect(all.total.tokens).toBe(1 + 5 * 1000 + 1_000_000)
   expect(all.byRole.desk!.tokens).toBe(5 * 1000 + 1_000_000)
-  expect((await windowUsage(h.host)).total.tokens).toBe(5 * 1000 + 1_000_000) // the current window: the rolling 5 h
+  expect((await windowUsage(h.host)).total.tokens).toBe(5 * 1000 + 1_000_000) // the current window
 })
 
 test('a role-less 1.0 row counts in the total and in no role and no thread', async () => {

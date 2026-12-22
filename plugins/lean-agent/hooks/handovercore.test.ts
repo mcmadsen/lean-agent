@@ -47,10 +47,10 @@ test('core prompt with 25 reports and a big snapshot: <= 1500 tokens, every beha
   expect(p.startsWith('Resume the work now (task: fix the login bug)')).toBe(true) // (1) the task-first line
   expect(p).toContain('BRIEFLINE')
   expect(p).not.toContain('TAIL-OF-THE-BRIEF') // (2) only the first 600 characters
-  expect(p).toContain('## Corrections since the brief') // (3) newest last, at most 5
+  expect(p).toContain('## Corrections since the brief') // (3) newest last
   expect(p.match(/CORRECTION-\d/g)).toEqual(['CORRECTION-3', 'CORRECTION-4', 'CORRECTION-5', 'CORRECTION-6', 'CORRECTION-7'])
   expect(p).toContain('3 older messages omitted')
-  expect(p).toContain('200-t1-ask') // (4) the open question, with its id
+  expect(p).toContain('200-t1-ask') // (4) the open question
   expect(p).toContain('which database should the login use? (OPEN-QUESTION)')
   expect(p).toContain('branch fix-x · HEAD abc1234567 · dirty: yes (40 paths) · 40 files changed, 40 insertions(+), 40 deletions(-)') // (5)
   expect(p).toContain('[in_progress] write the login spec') // (6) the next step
@@ -92,7 +92,7 @@ test('pull reports / notes / snapshot / preflight / brief return sections, never
   expect(list).toContain('26 reports of t1')
   expect(list).not.toContain('last 30 listed') // 26 fit in the list
   expect(list.split('\n').length).toBe(27)
-  expect(list.length).toBeLessThan(26 * 130) // one line each, not the texts
+  expect(list.length).toBeLessThan(26 * 130) // one line each
   const one = await pullText(h.host, '/h', 't1', 'reports', '3')
   expect(one).toContain('REPORT-2: ')
   expect(one).not.toContain('REPORT-3: ')

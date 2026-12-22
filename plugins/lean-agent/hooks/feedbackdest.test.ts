@@ -166,7 +166,7 @@ test('github: the export ends with ONE desk request holding the exact title and 
   expect(q.question).toContain('the desk wants to post a public issue on mcmadsen/lean-agent')
   expect(q.question).toContain(local.trim().slice(0, 60))
   expect(q.options.map(o => o.label)).toEqual(['Approve', 'Deny', 'Edit first'])
-  expect(seen.length).toBe(0) // gh auth status ran, `gh issue create` did not
+  expect(seen.length).toBe(0) // gh auth status ran
   expect(created(h).length).toBe(0)
   expect(cps(h).length).toBe(0) // destination github alone does not copy to a folder
   expect((await listActions(h.host)).length).toBe(1)
@@ -178,7 +178,7 @@ test('github: Approve (the pane press) runs gh issue create by argv with the fix
   await run(h)
   const [v] = await listActions(h.host)
   const local = h.files.get(`${EXP}/2026-11-18-1407.md`)!
-  expect((await approveAction(h.host, v!.id)).ok).toBe(false) // no Approve on record: refused
+  expect((await approveAction(h.host, v!.id)).ok).toBe(false) // no Approve on record
   expect(created(h).length).toBe(0)
   expect((await answerAction(h.host, v!.id, 'approve', 'pane')).ok).toBe(true)
   const out = await approveAction(h.host, v!.id)

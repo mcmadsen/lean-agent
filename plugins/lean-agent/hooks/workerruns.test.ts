@@ -9,7 +9,7 @@ import { decide } from './guard'
 
 const L = '/h/.lean-agent'
 type R = Norm & { agentId?: string }
-// a request row: tokens in / out / cache read / cache write
+// a request row
 const req = (agent: string, agentId: string | undefined, usd: number, o: Partial<R> = {}): R => ({ ts: 1, role: 'thread', tN: 't1', agent, model: agent.endsWith('haiku') ? 'haiku' : 'sonnet', in: 1000, out: 600, cr: 24_000, cw: 0, usd, legacy: false, ...(agentId ? { agentId } : {}), ...o })
 const run = (agent: string, job: string, agentId: string | undefined, o: Partial<Run> = {}): Run => ({ ts: 1, tN: 't1', project: 'app', agent, job, ...(agentId ? { agentId } : {}), retry: false, budget: false, ok: true, ...o })
 
@@ -27,7 +27,7 @@ test('by worker tier and job: runs, requests, usage tokens, tokens per run, seco
   expect(out).toContain('  worker-haiku · edit: 1 run · 1 req · 6.4k tokens · 6.4k tokens/run · second try 0% · step budget hit 0%')
   expect(out).toContain('  worker-haiku · lookup: 2 runs · 1 req · 6.4k tokens · 6.4k tokens/run · second try 0% · step budget hit 0% (usage known for 1 of 2)')
   expect(out).toContain('  reviewer · check: 2 runs · 3 req · 19k tokens · 9.6k tokens/run')
-  // the thread's own session: requests
+  // the thread's own session
   expect(out).toContain('thread main session (requests · avg context · usage tokens):')
   expect(out).toContain('  t2: 1 requests · avg context 2k · 4.1k tokens')
   expect(out).toContain('  t1: 2 requests · avg context 81k · 28k tokens') // the biggest first
@@ -35,7 +35,7 @@ test('by worker tier and job: runs, requests, usage tokens, tokens per run, seco
   expect(out.join('\n')).not.toContain('$')
   // usage tokens weigh the same on every model
   const est = out.find(l => l.includes('edit runs on sonnet used'))!
-  expect(est).toBe('4 edit runs on sonnet used 32k usage tokens (haiku share of successful edit runs: 25%)') // 1 of the 4 successful (a3 hit its budget)
+  expect(est).toBe('4 edit runs on sonnet used 32k usage tokens (haiku share of successful edit runs: 25%)') // 1 of the 4 successful
 })
 
 test('no run recorded yet: the section says so and still lists the thread sessions', () => {
@@ -80,7 +80,7 @@ test('the why-sonnet refusal names the haiku record of the project for that job 
   expect(refused).toContain('haiku succeeded 6 of 7 times on edit here: try haiku with a narrower brief first')
   expect(await call('worker-sonnet', 'job: run\nrun the tests')).not.toContain('haiku succeeded') // 2 successes only
   expect(await call('worker-sonnet', 'job: lookup\nfind foo')).not.toContain('haiku succeeded') // no record of that job
-  expect(await call('worker-sonnet', 'job: edit\nwhy-sonnet: needs reasoning about the lock order\nrename foo')).toBeNull() // the old rule: a reason lets it through
+  expect(await call('worker-sonnet', 'job: edit\nwhy-sonnet: needs reasoning about the lock order\nrename foo')).toBeNull() // the old rule
   expect(await call('worker-haiku', 'job: edit\nrename foo to bar in b.ts')).toBeNull()
 })
 

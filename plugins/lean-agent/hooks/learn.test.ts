@@ -39,10 +39,10 @@ test('sync copies a rule over the char cap or with a wide line anyway (grandfath
   const huge = rule(Array.from({ length: 80 }, () => '- ' + 'y'.repeat(100)).join('\n')) // 80 lines, 8000+ characters
   h.files.set(`${SRC}/rules/huge.md`, huge)
   h.files.set('/repo/.claude/rules/lean-agent/huge.md', 'the last good copy') // synced by an older version
-  h.files.set('/repo/.claude/rules/lean-agent/gone.md', 'its store file is gone') // no longer in the store: removed
+  h.files.set('/repo/.claude/rules/lean-agent/gone.md', 'its store file is gone') // no longer in the store
   const r = await syncAll(h.host, 'proj', '/repo', false)
   expect(h.files.has('/repo/.claude/rules/lean-agent/ok.md')).toBe(true)
-  expect(h.files.has('/repo/.claude/rules/lean-agent/fat.md')).toBe(true) // over the cap: copied anyway, warned
+  expect(h.files.has('/repo/.claude/rules/lean-agent/fat.md')).toBe(true) // over the cap
   expect(h.files.has('/repo/.claude/rules/lean-agent/wide.md')).toBe(true)
   expect(h.files.get('/repo/.claude/rules/lean-agent/huge.md')).toBe('the last good copy') // skipped, never deleted by a cap
   expect(h.files.has('/repo/.claude/rules/lean-agent/gone.md')).toBe(false)
@@ -100,7 +100,7 @@ test('record counts lines from the file, reports a differing caller value, write
   // a second record replaces the list
   await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 'x', relies: ['Other'] })
   expect(parseRelies(h.files.get(`${SRC}/rules/billing.md`)!)).toEqual(['Other'])
-  // no relies given: the footer's list is read back
+  // no relies given
   await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 'y' })
   expect(JSON.parse(h.files.get(`${SRC}/learn.json`)!).areas.billing.relies).toEqual(['Other'])
 })
@@ -152,7 +152,7 @@ const ST = (names: Record<string, string>) => ({ exitCode: 0, stdout: Object.ent
 
 test('stale: a relied-on file that changed or vanished marks the area, a relied-on symbol does', async () => {
   const h = setup()
-  await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 'abc', relies: ['services/billing/db.ts', 'LedgerRow'] }) // no rule file: recorded with a warning
+  await recordRule(h.host, 'proj', 'billing', { globs: ['services/billing/**'], sha: 'abc', relies: ['services/billing/db.ts', 'LedgerRow'] }) // no rule file
   await recordRule(h.host, 'proj', 'api', { globs: ['services/api/**'], sha: 'abc', relies: ['services/api/gone.ts'] })
   await recordRule(h.host, 'proj', 'web', { globs: ['apps/web/**'], sha: 'abc', relies: ['apps/web/x.ts', 'Thing'] })
   h.git.handler = a => (a[0] === 'diff' ? ST({ 'services/billing/db.ts': 'M', 'services/api/gone.ts': 'D', 'apps/web/other.ts': 'M' }) : { exitCode: 1, stdout: '' })
@@ -188,7 +188,6 @@ test('areas covered by repo docs are never stale, not even by gaps', async () =>
   expect(JSON.parse(h.files.get(`${SRC}/learn.json`)!).areas.api.stale).toBeUndefined()
 })
 
-// ---- verify
 test('tokensOf: backticked paths, numbers and symbols; commands only by their path words; flags', () => {
   const body = ['- Test: `pnpm --filter billing test -- <file>`, run `scripts/run.sh --fast` from `services/billing/`',
     '- Retries: `30000` ms in `RETRY_MS`, class `LedgerRow`, call `Ledger.load()` and `package.json`; ignore `-x`, `$HOME`, `https://a.b/c`, `7`, `git`',
@@ -221,7 +220,7 @@ test('verify reports names that no longer exist, per rule; relies-on counts; rea
   expect(t).toContain('billing.md: 6 checked, missing: `RelyGone`, `GoneThing`, `services/billing/old/`; relied-on file gone: services/billing/db.ts')
   expect(t).toContain('api.md: 1 checked, all found')
   expect(h.calls.filter(c => c.argv[0] === 'git').every(c => ['grep', 'ls-files', 'diff'].includes(c.argv[1]!))).toBe(true)
-  expect(h.calls.some(c => c.argv[0] === 'git' && c.argv[1] === 'grep' && c.argv.includes('-F') && c.argv.includes('-w') && c.argv.includes('-q') && c.argv.includes(':(exclude).claude/rules/lean-agent'))).toBe(true) // whole words, never the synced copies
+  expect(h.calls.some(c => c.argv[0] === 'git' && c.argv[1] === 'grep' && c.argv.includes('-F') && c.argv.includes('-w') && c.argv.includes('-q') && c.argv.includes(':(exclude).claude/rules/lean-agent'))).toBe(true) // whole words
   // only one rule
   expect((await verifyRules(h.host, 'proj', '/repo', 'api')).lines.join('\n')).not.toContain('billing.md')
 })
@@ -235,7 +234,6 @@ test('verify is bounded: names past the per-rule limit are reported as not check
   expect(h.calls.filter(c => c.argv[1] === 'grep').length).toBe(40)
 })
 
-// ---- sync all
 test('sync all: every worktree (git worktree list + worktrees.json) gets one summary line', async () => {
   const h = setup()
   h.files.set(`${SRC}/rules/billing.md`, rule('- a'))
@@ -260,7 +258,7 @@ test('sync all: every worktree (git worktree list + worktrees.json) gets one sum
   expect(r.detail.find(d => d.path === '/wt2')!.out!.copied).toEqual(['/wt2/.claude/rules/lean-agent/billing.md'])
   // without all: just the repo
   expect((await syncAll(h.host, 'proj', '/repo', false)).lines[0]).toBe('/repo: copied 0, removed 0, skipped 1, exclude ok')
-  // through the tool: verbose = JSON
+  // through the tool
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', project: 'proj' }))
   const v = await threadTool(h.host, 't1', 'lean_rules', { action: 'sync', repo: '/repo', all: true, verbose: true })
   expect(JSON.parse(v.text).map((d: any) => d.path)).toContain('/wt2')

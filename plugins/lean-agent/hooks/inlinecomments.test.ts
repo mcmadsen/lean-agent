@@ -83,7 +83,6 @@ const approve = async (s: S, action: Record<string, unknown>) => {
 }
 const argvText = (s: S) => JSON.stringify(s.h.calls.map(c => c.argv))
 
-// ---- renderings
 test('ado-pr-comment with file + line: a NEW thread with threadContext on the right side; left', () => {
   const c = checkAction(ado())
   expect(c.ok).toBe(true)
@@ -138,7 +137,6 @@ test('the text lint: a pure disclaimer or LGTM is refused with the reason in eve
   expect(checkAction(ado({ body: 'Off-by-one: the loop skips the last item. Partial coverage otherwise.' })).ok).toBe(true)
 })
 
-// ---- Azure DevOps: the check
 test('ado inline: a line the PR changes is shown with "anchors checked"; the exact refusal, a', async () => {
   const s = setup()
   const ok = await ask(s, ado())
@@ -167,7 +165,7 @@ test('ado inline: approve sends ONE new thread with the threadContext, returns i
   expect(s.w.posts).toHaveLength(1)
   expect(s.w.posts[0]!.body.threadContext).toEqual({ filePath: '/src/a.ts', rightFileStart: { line: 45, offset: 1 }, rightFileEnd: { line: 48, offset: 1 } })
   expect(s.w.posts[0]!.body.comments[0].content).toBe('The value is not escaped before it is rendered.')
-  expect(s.w.posts[0]!.body.pullRequestThreadContext).toEqual({ iterationContext: { firstComparingIteration: 3, secondComparingIteration: 3 }, changeTrackingId: 33 }) // the latest iteration, read at send time
+  expect(s.w.posts[0]!.body.pullRequestThreadContext).toEqual({ iterationContext: { firstComparingIteration: 3, secondComparingIteration: 3 }, changeTrackingId: 33 }) // the latest iteration
   expect(s.w.posts[0]!.stdin).toContain(TOKEN) // the config on stdin carries it
   expect(argvText(s)).not.toContain(TOKEN)
   expect(out.text + JSON.stringify([...s.h.files.values()]) + JSON.stringify(s.told)).not.toContain(TOKEN)
@@ -197,7 +195,6 @@ test('ado inline: the diff read again at send time; a push that moved the lines 
   expect(s2.w.posts).toHaveLength(1)
 })
 
-// ---- GitHub
 test('gh inline: checked against pulls/<n>/files, sent through gh api with the head commit read', async () => {
   const s = setup()
   expect((await ask(s, gh({ line: 120 }))).text).toBe('t5 asked for src/a.ts:120: the PR does not change that line (changed ranges: 41-52)')
@@ -353,7 +350,6 @@ test('the question of a batch the user answered with another text than the canon
   expect((await answerAction(s.h.host, r.request!.id, 'deny', 'pane', s.tell)).ok).toBe(true)
 })
 
-// ---- addendum: the thread's own fields
 test('ado-pr-comment thread fields: status at creation (1..6), commentType, parentCommentId', () => {
   const body = (extra: Record<string, unknown>) => {
     const c = checkAction(ado(extra))
@@ -429,7 +425,7 @@ test('lean_run pr-changes: a compact table of changed files with added / removed
   expect(big.length).toBeLessThanOrEqual(PR_CHANGES_MAX + 200)
   expect(big).toContain('cut at 6000 characters: the whole table is in')
   expect(s.h.files.get(`${L}/threads/t5/scratch/pr-changes-7.txt`)).toContain('src/module-199/handler.ts')
-  // refusals: unknown field, bad forge
+  // refusals: unknown field
   for (const bad of [{ forge: 'gitlab', pr: 1 }, { forge: 'ado', org: 'acme', pr: 1 }, { forge: 'github', repo: 'nope', pr: 1 }, { forge: 'github', repo: 'acme/shop', pr: 0 }, { forge: 'github', repo: 'acme/shop', pr: 7, iteration: 2 }, { forge: 'github', repo: 'acme/shop', pr: 7, ref: 'x' }, null])
     expect([bad, typeof (await fails(runPrChanges(s.h.host, 't5', bad)))]).toEqual([bad, 'string'])
   s.w.ghFiles = null

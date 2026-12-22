@@ -40,7 +40,7 @@ test('the ctx line shows the fixed part: "ctx 96k/120k (fixed 28k)"', () => {
   const l = { limit: 120_000, warn: 100_000 }
   expect(ctxText(96_000, l, null, 28_200)).toBe('ctx 96k/120k (fixed 28k)')
   expect(ctxText(96_000, l, 3_000, 28_200)).toBe('ctx 96k/120k (fixed 28k), +3k/turn')
-  expect(ctxText(96_000, l)).toBe('ctx 96k/120k') // no breakdown recorded: as before
+  expect(ctxText(96_000, l)).toBe('ctx 96k/120k') // no breakdown recorded
   expect(ctxView({ tokens: 96_000, at: 1, sid: 's' }, l, 28_200)).toMatchObject({ text: 'ctx 96k/120k (fixed 28k)', fixed: 28_200 })
 })
 
@@ -49,7 +49,7 @@ test('the table of lean_doctor overhead tN: largest first, each with the line th
   const p = partsOf(BREAKDOWN, true)!
   expect(await recordParts(h.host, 't1', 'sess-1', { request: 53_000 })).toBe(true)
   expect(await recordParts(h.host, 't1', 'sess-1', { parts: p })).toBe(true)
-  expect(await recordParts(h.host, 't1', 'sess-1', { parts: { ...p, messages: 70_000, full: false } })).toBe(true) // a later turn end: the counted first one stays the fixed base
+  expect(await recordParts(h.host, 't1', 'sess-1', { parts: { ...p, messages: 70_000, full: false } })).toBe(true) // a later turn end
   const rec = (await readParts(h.host, '/h', 't1'))!
   expect(rec.first?.messages).toBe(66_500)
   expect(rec.last?.messages).toBe(70_000)
@@ -70,7 +70,6 @@ test('noteBase keeps the first request in the thread\'s record; the newest readi
   expect(baseLine((await readBase(h.host))!)).toContain('first request 53k tokens')
 })
 
-// ---- through the engine
 test('the thread\'s own mod records the breakdown at its first turn end (full) and at the next', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   const asked: string[] = []

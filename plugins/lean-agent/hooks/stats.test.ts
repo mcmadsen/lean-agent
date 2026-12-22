@@ -49,7 +49,7 @@ test('the rollup reads only new bytes, never twice, and survives a torn last lin
   expect(tails.length).toBe(1)
   h.files.set(`${L}/ledger.jsonl`, h.files.get(`${L}/ledger.jsonl`)!.replace(/\{"ts":$/, '') + row(NOON, { usd: 8 }))
   expect((await syncRollup(h.host)).days[dayOf(NOON)]!.t[0]).toBe(15)
-  expect((await syncRollup(h.host)).rows).toBe(4) // nothing new: nothing folded
+  expect((await syncRollup(h.host)).rows).toBe(4) // nothing new
 })
 
 test('a day change starts a new day; the all-time usage tokens come from the rollup, not by', async () => {
@@ -74,7 +74,7 @@ test('a shrunk ledger or a damaged rollup is rebuilt from the files', async () =
   const h = setup()
   h.files.set(`${L}/ledger.jsonl`, row(NOON) + row(NOON) + row(NOON))
   expect((await syncRollup(h.host)).rows).toBe(3)
-  h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 10 })) // truncated by hand, shorter
+  h.files.set(`${L}/ledger.jsonl`, row(NOON, { usd: 10 })) // truncated by hand
   const r = await syncRollup(h.host)
   expect(r.rows).toBe(1)
   expect(r.days[dayOf(NOON)]!.t[0]).toBe(10)
@@ -189,7 +189,7 @@ test('a split into an existing past-month file that ends in a torn line does not
   expect(h.files.has(`${L}/ledger.jsonl`)).toBe(false) // nothing of this month
   expect(h.files.has(`${L}/ledger-legacy.jsonl.rot`)).toBe(false) // no staging file is left behind
   expect(h.files.get(`${L}/ledger-legacy.jsonl`)).toBe(old('2026-09-01T08:00:00') + row(1e16, { usd: 9 })) // the damaged row stays with the old ones
-  expect((await syncRollup(h.host)).bad).toBeGreaterThan(0) // counted as bad, no exception
+  expect((await syncRollup(h.host)).bad).toBeGreaterThan(0) // counted as bad
 })
 
 test('a rule-load log over 4 MiB is read from its tail, not reported as absent', async () => {
@@ -259,10 +259,10 @@ test('stats text: usage tokens today and 7 days, caps, tables by model / role x 
   ledger += old('2026-11-16T09:00:00') + '{damaged\n'
   h.files.set(`${L}/ledger.jsonl`, ledger)
   const t = await statsText(h.host)
-  expect(t.split('\n')[0]).toMatch(/^plan window: /) // the plan window leads (windows.ts)
+  expect(t.split('\n')[0]).toMatch(/^plan window: /) // the plan window leads
   expect(t.split('\n')[1]).toBe('lean-agent stats: last 7 day(s) to 2026-11-18')
   expect(t).toContain('usage (weighted tokens): today 98k (13 req) · 7d 98k (15 req) · raw 7d in 98.3k out 40 cache r 30 w 20')
-  expect(t).toContain(`window: 98k tokens, 13 req, since ${localHm(NOON - 5 * 3_600_000)} (rolling 5 h: the engine reports no current window; times in ${zoneName(NOON)})`) // no snapshot: the rolling 5 h (1.0.44)
+  expect(t).toContain(`window: 98k tokens, 13 req, since ${localHm(NOON - 5 * 3_600_000)} (rolling 5 h: the engine reports no current window; times in ${zoneName(NOON)})`) // no snapshot
   expect(t).toContain('all time since 2026-10-19 (the first usage; lean_config set budget.since today starts again): 1.1M tokens, 16 req')
   expect(t).toContain('token caps (optional; the window percentages are the main control): window 98k of none · all time 1.1M of none · per thread soft none, hard none')
   expect(t).toContain('daily: 11-12 0 · 11-13 0 · 11-14 0 · 11-15 250 · 11-16 238 · 11-17 0 · 11-18 98k')
@@ -270,10 +270,10 @@ test('stats text: usage tokens today and 7 days, caps, tables by model / role x 
   expect(t).toContain('  thread / claude-sonnet-5-5  78k tokens')
   expect(t).toContain('  desk / claude-opus-5-5  20k tokens')
   expect(t).toContain('by role (7d):')
-  expect(t).toMatch(/  unknown {2}238 tokens/) // the 0.45 row: role unknown
+  expect(t).toMatch(/  unknown {2}238 tokens/) // the 0.45 row
   expect(t).toContain('  worker-haiku  250 tokens')
   expect(t).toContain('  t11  12k tokens') // the biggest thread first
-  expect(t).toContain('(+3 more)') // 13 thread keys (12 + "-" + t9 of the old row = 14 keys, 10 shown)
+  expect(t).toContain('(+3 more)') // 13 thread keys
   expect(t).toContain('ledger: 16 row(s) in 1 file(s), 1 pre-1.0 (0.45: cost_usd, no role), 1 unparsable line(s) skipped')
   expect(t).toContain('worker feedback (feedback.jsonl): 0 row(s)')
   expect(t).not.toContain('$') // no dollar figure unless config stats.showUsd
@@ -281,7 +281,7 @@ test('stats text: usage tokens today and 7 days, caps, tables by model / role x 
   // a one-day window and a bad value
   expect((await statsText(h.host, { days: 1 })).split('\n')[1]).toBe('lean-agent stats: last 1 day(s) to 2026-11-18')
   expect((await statsText(h.host, { days: -3 })).split('\n')[1]).toContain('last 7 day(s)')
-  // the optional dollar line, off by default
+  // the optional dollar line
   h.files.set(`${L}/config.json`, JSON.stringify({ stats: { showUsd: true } }))
   expect((await statsText(h.host)).split('\n').filter(l => l.includes('$'))).toEqual(['estimated cost (API list prices, not what a plan charges): today $13.00 · 7d $14.50'])
 })
@@ -311,9 +311,9 @@ test('rule loads: the shell hook and the mod handler log the same event once; bo
   h.files.set(`${L}/proj/rules/billing.md`, '# b\n')
   h.files.set(`${L}/proj/rules/_project.md`, '# p\n')
   const ev = { file_path: '/r/.claude/rules/lean-agent/billing.md', load_reason: 'path_glob_match', trigger_file_path: '/r/a.ts' }
-  expect(await logRuleLoad(h.host, ev)).toBe(true) // ts = seconds, as the shell hook writes it
+  expect(await logRuleLoad(h.host, ev)).toBe(true) // ts = seconds
   const sec = Math.floor(NOON / 1000)
-  h.files.set(`${L}/logs/rules-loaded.jsonl`, h.files.get(`${L}/logs/rules-loaded.jsonl`)! + JSON.stringify({ ts: sec, e: ev }) + '\n') // the shell hook, same second
+  h.files.set(`${L}/logs/rules-loaded.jsonl`, h.files.get(`${L}/logs/rules-loaded.jsonl`)! + JSON.stringify({ ts: sec, e: ev }) + '\n') // the shell hook
   expect(await logRuleLoad(h.host, { file_path: '/r/.claude/rules/mine.md' })).toBe(false)
   expect(await rulesStats(h.host, 'proj')).toMatchObject({ loaded: { 'billing.md': 1 }, never: ['_project.md'], events: 1, verified: true, scriptCandidates: [] })
 })
@@ -352,7 +352,7 @@ test('lean_doctor stats answers from the desk, in one call, without a model read
 
 test('an expensive session on a model lean-agent did not configure is named (ledger and live', async () => {
   const h = setup()
-  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'sonnet' } })) // a sonnet desk pin (the default is opus)
+  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'sonnet' } })) // a sonnet desk pin
   h.files.set(`${L}/ledger.jsonl`, row(NOON, { role: 'desk', model: 'claude-opus-5-5', usd: 7 }) + row(NOON, { role: 'desk', model: 'claude-sonnet-5-5', usd: 1 }) + row(NOON, { role: 'thread', model: 'claude-opus-5-5', usd: 4 }))
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', model: 'sonnet', sid: 'S1' }))
   h.claude.handler = (a: string[]) => (a[0] === 'agents' ? { exitCode: 0, stdout: JSON.stringify([{ sessionId: 'S1', status: 'busy', model: 'claude-opus-5-5', cwd: '/x' }, { sessionId: 'D', status: 'busy', model: 'claude-opus-5-5', cwd: '/h/lean-agent-desk' }]) } : { exitCode: 0, stdout: '' })
@@ -387,7 +387,7 @@ test('the desk spend on another model counts only what was spent AFTER the pin: 
   expect(after.fix[0]).toContain('the desk used 150 tokens on claude-opus-5-5 since lean-agent pinned sonnet at 10:00 UTC (2.3k before that is history), lean-agent pins sonnet')
   expect(after.fix[0]).not.toContain('2.4k')
   expect(after.info).toEqual([])
-  // a pin from another day, or none recorded
+  // a pin from another day
   h.files.set(`${L}/desk/pinned.json`, JSON.stringify({ at: PIN - 2 * 86_400_000, model: 'sonnet' }))
   expect((await modelRows(h.host)).fix[0]).toContain('the desk used 2.4k tokens today on claude-opus-5-5, lean-agent pins sonnet')
   h.files.delete(`${L}/desk/pinned.json`)
@@ -439,8 +439,8 @@ test('a thread\'s window usage line: reviewer passes and the first request of ea
   expect(c.tokens).toBe(12_900)
   expect(c.reviews).toBe(5100)
   expect(c.restarts).toBe(900)
-  expect(costLine(c)).toBe('window 13k tokens (reviews 5.1k, restarts 900)') // the card and the list: the short form
-  expect(costLine(c, true)).toBe('window 13k tokens (main 7.3k · workers 500 · reviews 5.1k, restarts 900)') // the thread pane: where the window's usage went
+  expect(costLine(c)).toBe('window 13k tokens (reviews 5.1k, restarts 900)') // the card and the list
+  expect(costLine(c, true)).toBe('window 13k tokens (main 7.3k · workers 500 · reviews 5.1k, restarts 900)') // the thread pane
   expect(await threadSpendLine(h.host, 't1')).toBe('window 13k tokens (reviews 5.1k, restarts 900)')
   expect(await threadSpendLine(h.host, 't7')).toBeNull()
   expect(costLine({ tokens: 3000, over: false })).toBe('window 3k tokens') // no split: nothing in brackets

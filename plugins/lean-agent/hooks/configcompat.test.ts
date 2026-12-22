@@ -38,7 +38,7 @@ test('a 1.0.30-era config has no invalid setting except its USD budgets, which a
   expect(r.keys.sort()).toEqual(['budget.daily', 'budget.threadDaily', 'dailyCapUsd.desk', 'dailyCapUsd.thread', 'workerCapUsd', 'workerCaps'])
   for (const p of r.problems) {
     expect(p).toContain('is no longer used: replaced by budget.windowTokens')
-    expect(p).not.toContain('unknown setting') // known and deprecated, not "unknown"
+    expect(p).not.toContain('unknown setting') // known and deprecated
     expect(p).toContain('enforces nothing')
   }
   const rest: Record<string, unknown> = { ...V30 }

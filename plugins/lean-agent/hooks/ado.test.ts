@@ -19,11 +19,11 @@ const THREADS = { value: [
 const B = (id, status, result = '', o = {}) => ({ id, status, result, buildNumber: `2026.${id}`, definition: { id: o.def ?? id, name: o.name ?? `ci-${id}` }, sourceVersion: o.sha, _links: { web: { href: `https://x/b${id}` } } })
 const PR = o => ({ status: 'active', mergeStatus: 'succeeded', targetRefName: 'refs/heads/main', ...o })
 const at = (now, t, a, b = 'inProgress') => (now >= t ? a : b)
-// build 1 ends at 30 s, 2 has failed
+// build 1 ends at 30 s
 const BUILDS = (u, now) => (u.includes('/builds/1?') ? B(1, at(now, 3e4, 'completed'), at(now, 3e4, 'succeeded', '')) : u.includes('/builds/2?') ? B(2, 'completed', 'failed') : B(3, 'inProgress'))
 // PR 7 merges at 20 s as abcdef1234
 const MERGE = (u, now) => (u.includes('/pullRequests/7?') ? PR({ autoCompleteSetBy: {}, ...(now >= 2e4 ? { status: 'completed', lastMergeCommit: { commitId: 'abcdef1234' } } : {}) }) : u.includes('pull%2F7') ? { value: [B(8, 'completed', 'succeeded')] } : { value: [B(9, at(now, 6e4, 'completed'), at(now, 6e4, 'succeeded', ''), { sha: 'abcdef1234' }), B(10, 'completed', 'failed', { sha: 'x' })] })
-// answer(url, now): az's JSON or an Error
+// answer(url, now)
 function fake(answer) {
   const clock = { t: 0, urls: [] }
   const io = { now: () => clock.t, sleep: async ms => { clock.t += ms }, get: async u => { clock.urls.push(u); const a = answer(u, clock.t); if (a instanceof Error) throw a; return a } }
@@ -62,7 +62,7 @@ test('wait for builds: done, failed, still pending at the bound', async () => {
   const r = await f.go(['builds', '--ids', '1,2'])
   expect(r.code).toBe(1)
   expect(r.text).toBe('all 2 finished: 1 succeeded, 1 failed or could not be read\n  1 · ci-1 #2026.1 · completed / succeeded · https://x/b1\n  2 · ci-2 #2026.2 · completed / failed · https://x/b2')
-  expect(f.clock.t).toBe(37_500) // 15 s, then 22.5 s: backing off
+  expect(f.clock.t).toBe(37_500) // 15 s, then 22.5 s
   f.clock.t = 0
   const p = await f.go(['builds', '--ids', '1,3', '--minutes', '2'])
   expect(p.code).toBe(3)
@@ -80,7 +80,7 @@ test('wait for a PR: abandoned, conflict, validation failed, merged + builds, pe
   const p = await one(PR({}), { value: [B(6, 'inProgress', '', { name: 'pr-check' })] })
   expect(p.code).toBe(3)
   expect(p.text).toMatch(/PR 7 is active, merge succeeded, auto-complete off; call again.*\nbuilds pending:\n  6 · pr-check #2026.6 · inProgress/)
-  const f = fake(MERGE) // merged at 20 s, its build ends at 60 s
+  const f = fake(MERGE) // merged at 20 s
   const m = await f.go(['pr', '--pr', '7'])
   expect(m.code).toBe(0)
   expect(m.text).toMatch(/^PR 7 completed \(merged into main as abcdef12\); 1 build of the merge commit succeeded\nbuilds:\n  9 · ci-9 #2026.9 · completed \/ succeeded/)

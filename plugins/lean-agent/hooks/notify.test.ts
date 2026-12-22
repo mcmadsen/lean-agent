@@ -65,7 +65,7 @@ test('a question, an approval and a blocked thread each toast once; a new blocke
   expect(await w.tick()).toEqual(['blocked: t2 is blocked: waiting on a credential'])
   expect(await w.tick()).toEqual([]) // nothing changed
   inbox(w.h, { ts: 600, from: 't2', kind: 'report', text: 'working again', state: 'working' }, { ts: 700, from: 't2', kind: 'report', text: 'blocked on something else', state: 'blocked' })
-  expect(await w.tick()).toEqual(['blocked: t2 is blocked: blocked on something else']) // a later blocked report: its own event
+  expect(await w.tick()).toEqual(['blocked: t2 is blocked: blocked on something else']) // a later blocked report
   expect(w.toasts).toHaveLength(4)
 })
 
@@ -102,7 +102,7 @@ test('config notify.toast false: no toast, and what happened meanwhile is not an
   inbox(w.h, { ts: 200, from: 't2', kind: 'report', text: 'done while on', state: 'done' })
   expect(await w.tick()).toEqual(['t2 done: synthetic t2'])
   w.h.files.delete(`${L}/config.json`)
-  expect(await notifyConfig(w.h.host)).toEqual({ toast: true, sound: false }) // the default: toasts on, no sound
+  expect(await notifyConfig(w.h.host)).toEqual({ toast: true, sound: false }) // the default
 })
 
 test(`more than ${PER_TICK} events in one pass: ${PER_TICK} toasts and one summary line`, async () => {

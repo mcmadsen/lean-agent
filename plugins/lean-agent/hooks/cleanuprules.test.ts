@@ -3,7 +3,6 @@ import { CLEAN_DEFAULTS, CLEAN_KEYS, asksCleanup, cleanupConfig, guard, liveCorp
 import { REGISTRY } from './configkeys'
 import { DAY, L, NOW, world } from './cleanworld'
 
-// ---- config
 test('the defaults: automatic, worktrees 7 days, dependencies 14, logs 30 (cap 20 MB), scratch', async () => {
   const w = world()
   const c = await cleanupConfig(w.h.host, '/h')
@@ -29,7 +28,6 @@ test('every cleanup key is registered with the default the code uses (and cleanu
   expect(reg.get('cleanup.auto')).toMatchObject({ default: 'true', values: ['true', 'ask', 'false'] })
 })
 
-// ---- the path guard
 test('guard: a plain path inside a folder the cleanup may touch is accepted; everything else is', async () => {
   const w = world()
   const { h, put } = w
@@ -72,7 +70,6 @@ test('guard: a symbolic link, a link inside the path, another device and an unkn
   expect(((await guard(y.h.host, '/h', `${L}/work/r3`)) as any).why).toBe('its device is unknown')
 })
 
-// ---- nothing modified lately
 test('touched: a file by its mtime, a folder by its own mtime and by what is inside; an unknown', async () => {
   const w = world()
   const { h, put, age } = w
@@ -90,13 +87,12 @@ test('touched: a file by its mtime, a folder by its own mtime and by what is ins
   expect(await touched(h.host, `${L}/work/fresh.txt`, false, 0)).toBe(true) // days 0 still means 24 hours
   expect(await touched(h.host, `${L}/work/nomtime.txt`, false, 30)).toBe(true)
   expect(await touched(h.host, `${L}/work/missing`, true, 30)).toBe(true)
-  // a `find` that does not answer: touched
+  // a `find` that does not answer
   const real = h.host.process.run
   h.host.process.run = async (argv: string[], init?: any) => (argv[0] === 'find' ? { exitCode: 1, stdout: '', stderr: 'timeout' } : real(argv, init))
   expect(await touched(h.host, `${L}/work/old`, true, 30)).toBe(true)
 })
 
-// ---- what an open thread names
 test('an open, parked, closing or unreadable thread protects the paths its files name; a closed', async () => {
   const w = world({ threads: { t1: { state: 'open', text: `see ${L}/work/r1 and the ~/.lean-agent/bench/b2 folder` }, t2: { state: 'closed', closedAt: NOW - 90 * DAY, text: `${L}/work/r9` }, t3: 'parked', t4: 'closing' } })
   w.h.files.set(`${L}/threads/t5/thread.json`, '{ not json')
@@ -111,7 +107,6 @@ test('an open, parked, closing or unreadable thread protects the paths its files
   expect(refers(c, '/h', `${L}/work/r2`)).toBe(false)
 })
 
-// ---- the typed order
 test('asksCleanup: an order is "cleanup now" and its plain variants; a question, a negation, a', () => {
   for (const t of ['cleanup now', 'Cleanup now.', "'cleanup now'", 'please clean up now', 'run the cleanup', 'Run the cleanup now', 'do the lean-agent cleanup', 'ok, go ahead and cleanup now', 'can you run the cleanup?', 'lean_doctor cleanup-run', 'please run lean_doctor cleanup-run']) expect([t, asksCleanup(t)]).toEqual([t, true])
   for (const t of ['what would the cleanup now free?', "don't cleanup now", 'do not run the cleanup', 'cleanup later', 'not now, cleanup', 'show me what the cleanup would remove', 'is the cleanup now running?', 'the cleanup now is on', 'prune the worktrees', 'never lean_doctor cleanup-run', 'cleanup', 'what does lean_doctor cleanup-run do?', 'first show what lean_doctor cleanup-run would remove', 'is lean_doctor cleanup-run safe?', 'how does lean_doctor cleanup-run decide']) expect([t, asksCleanup(t)]).toEqual([t, false])

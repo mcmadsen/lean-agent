@@ -29,7 +29,7 @@ test('a set-up home with a doctor finding shows "Doctor: 1 finding (1 fix, 0 inf
   expect(await ui.find({ type: 'Text', text: /lean-agent is not set up/ })).toBeTruthy() // fresh home: really missing
   await ui.press({ key: 'setup' })
   await ui.unmount()
-  // the setup is done; a thread's report could not be written: a finding, not a missing setup
+  // the setup is done
   h.files.set('/h/.lean-agent/report-failure.json', JSON.stringify({ t9: { ts: 1_000_000, thread: 't9', error: 'ENOENT synthetic', text: 'synthetic text' } }))
   h.clock.t += 31_000 // the pane looks at the job's rows every 5 s
   await seedDoctor(h, ROOT) // (the next check job's rows)

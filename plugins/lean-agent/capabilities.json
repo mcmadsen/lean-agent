@@ -943,6 +943,21 @@
       ]
     },
     {
+      "id": "pr-check-desk-report",
+      "title": "A pressed Check PR / Check / Check PRs sends ONE report to the desk, queued while the desk is busy; other checks send none and the report never counts as the user's words",
+      "area": "pr",
+      "why": "The findings of a button's check showed only in the pane: the desk could not decide what to do with the PRs. The report holds text from the forge, so it must stay quoted data and permit nothing.",
+      "owner": ["hooks/prreport.ts", "hooks/jobwork.ts", "hooks/bgjob.ts", "hooks/register.tsx", "hooks/harnesstext.ts", "hooks/humanprompts.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "prreport.test.ts", "name": "one press, one report" },
+        { "kind": "spec", "file": "prreport.test.ts", "name": "Check PRs: ONE report" },
+        { "kind": "spec", "file": "prreport.test.ts", "name": "a busy desk: queued" },
+        { "kind": "spec", "file": "prreport.test.ts", "name": "a check no button started sends nothing" },
+        { "kind": "spec", "file": "prreport.test.ts", "name": "the report is never the user's words" }
+      ]
+    },
+    {
       "id": "pr-check-from-overview",
       "title": "A thread card shows its PR as a link and a Check PR button: a read-only check (comments, pipeline failures, conflicts, state) that runs as a job and never on the render path or a timer",
       "area": "pane",

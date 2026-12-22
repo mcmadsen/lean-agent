@@ -20,7 +20,7 @@ const inDesk = ($: any) => $.session.start({ cwd: '/h/lean-agent-desk', surface:
 const ok = (stdout = '') => ({ exitCode: 0, stdout })
 const no = { exitCode: 1, stdout: '' }
 
-// A world: t1 with everything (brief)
+// A world: t1 with everything
 function world(on: any = null, o: { full?: boolean; rows?: any[] } = {}) {
   resetLocks()
   resetViewCache()

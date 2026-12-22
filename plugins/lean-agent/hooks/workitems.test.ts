@@ -45,7 +45,7 @@ test('extraction: the unambiguous forms are taken, a bare #123 and ambiguous tex
   expect(extractRefs('https://github.com/acme/widgets/pull/321').pr).toEqual({ number: 321, host: 'github', repo: 'acme/widgets' })
   // rejected: a bare number
   for (const bad of ['fix #123 soon', 'issue #4210', 'wifi 4210', 'version 4210', 'the 5687th try', 'AB#4210 only']) expect([bad, extractRefs(bad).workItem, extractRefs(bad).pr]).toEqual([bad, undefined, undefined])
-  // two different work items: none is taken
+  // two different work items
   const two = extractRefs('WI 1111 and WI 2222')
   expect(two.workItem).toBeUndefined()
   expect(two.notes[0]).toContain('several work items')
@@ -185,7 +185,7 @@ test('one thread per work item: new is refused with the owner and the way out; f
   expect((await call({ action: 'new', title: 'again', text: 'x', workitem: 4210 })).text).toContain('t1 already owns WI 4210')
   patch('t1', { finished: undefined, state: 'closed' })
   expect((await call({ action: 'new', title: 'again', text: 'x', workitem: 4210 })).text).toContain('t1 already owns WI 4210 (closed)')
-  // force without the user's words: refused
+  // force without the user's words
   const f1 = await call({ action: 'new', title: 'again', text: 'x', workitem: 4210, force: true })
   expect(f1.ok).toBe(false)
   expect(f1.text).toContain("force needs the user's own words")

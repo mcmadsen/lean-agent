@@ -59,7 +59,6 @@ function world(o: { rows?: Row[]; thread?: Row; inbox?: string; config?: unknown
   return { h, st, calls, starts, resumes, thread, run: (i: any) => leanThread(h.host, ROOT, i.action === 'list' ? { verbose: true, ...i } : i) } // (the long list form)
 }
 
-// ---- 1. the truth about "running"
 test('liveOf: state working, blocked or idle decides (a status that still says busy does not', () => {
   expect(liveOf(agent({ state: 'idle', status: 'busy', pid: 42 }))).toBe('idle')
   expect(liveOf(agent({ state: 'working', status: 'idle' }))).toBe('working')
@@ -79,7 +78,7 @@ test('truthOf: running | idle (N unread) | stuck (unread for stuckMinutes) | don
   const working = agent({ state: 'working', status: 'busy', pid: 42 })
   const idle = agent({ state: 'idle', status: 'busy', pid: 42 })
   expect(t({ row: working }).word).toBe('running')
-  expect(t({ row: working, queued: q(3) }).word).toBe('running') // a fresh message: it reads it at its next tool call
+  expect(t({ row: working, queued: q(3) }).word).toBe('running') // a fresh message
   expect(t({ row: working, queued: q(12) })).toMatchObject({ word: 'stuck', unread: 1, text: 'stuck: 1 unread queued for 12 min, no tool call or inbox read' })
   expect(t({ row: idle })).toMatchObject({ word: 'idle', unread: 0, text: 'idle' })
   expect(t({ row: idle, queued: q(1, 2) })).toMatchObject({ word: 'idle', unread: 2, text: 'idle, 2 unread queued' })
@@ -99,12 +98,12 @@ test('a [working] report is stale unless the session is running; a start that ma
   expect(staleWorking('working', 'running')).toBe(false)
   expect(staleWorking('done', 'idle')).toBe(false)
   expect(staleWorking('blocked', 'idle')).toBe(false)
-  expect(endedAtOnce({ word: 'idle', req0: 5, req: 6, reportsSince: 0 })).toBe(true) // one request: no tool call
+  expect(endedAtOnce({ word: 'idle', req0: 5, req: 6, reportsSince: 0 })).toBe(true) // one request
   expect(endedAtOnce({ word: 'idle', req0: 5, req: 7, reportsSince: 1 })).toBe(false) // a status ping answered
-  expect(endedAtOnce({ word: 'idle', req0: 5, req: 6, reportsSince: 1 })).toBe(false) // it reported: not "no tool call"
+  expect(endedAtOnce({ word: 'idle', req0: 5, req: 6, reportsSince: 1 })).toBe(false) // it reported
   expect(endedAtOnce({ word: 'idle', req0: 5, req: 12, reportsSince: 3 })).toBe(false) // it worked
   expect(endedAtOnce({ word: 'running', req0: 5, req: 5, reportsSince: 0 })).toBe(false)
-  expect(endedAtOnce({ word: 'idle', req0: undefined, req: 5, reportsSince: 0 })).toBe(false) // no start count: no claim
+  expect(endedAtOnce({ word: 'idle', req0: undefined, req: 5, reportsSince: 0 })).toBe(false) // no start count
   expect(endedAtOnce({ word: 'idle', req0: 5, req: null, reportsSince: 0 })).toBe(false) // no ledger: no claim
 })
 
@@ -124,7 +123,7 @@ test('send to an idle session whose listed status still says busy wakes it (stop
   expect(r.text).not.toContain('is running')
   expect(w.calls('stop')).toEqual([['stop', OLD.slice(0, 8)]])
   expect(w.resumes()).toHaveLength(1)
-  // the next send, moments later, queues
+  // the next send, moments later
   w.st.rows = [row({ status: 'busy', state: 'idle', pid: 42 })]
   w.h.clock.t += 10_000
   const again = await w.run({ action: 'send', tN: 't1', text: 'two' })
@@ -145,7 +144,7 @@ test('a stuck session that still WORKS is never stopped by send, wake or resume 
   expect(w.calls('stop')).toHaveLength(0)
   expect(w.starts()).toHaveLength(0)
   expect(w.resumes()).toHaveLength(0)
-  const r = await w.run({ action: 'restart', tN: 't1' }) // the explicit restart: stopped
+  const r = await w.run({ action: 'restart', tN: 't1' }) // the explicit restart
   expect(r.ok).toBe(true)
   expect(w.calls('stop')).toEqual([['stop', OLD.slice(0, 8)]])
   expect(w.starts()).toHaveLength(1)
@@ -210,7 +209,6 @@ test('a wake of a parked or finished-without-listing thread stays what it was: q
   expect((await none.run({ action: 'wake', tN: 't1' })).text).toContain('no session yet')
 })
 
-// ---- list: idle with unread, stuck
 test('list says running | idle with the unread count | stuck | done, and marks a [working]', async () => {
   const report = JSON.stringify({ ts: NOW - 5 * MIN, from: 't1', kind: 'report', state: 'working', text: 'milestone 1 under way' }) + '\n'
   const idle = world({ rows: [row()], inbox: msg(1) + msg(2) })
@@ -236,7 +234,7 @@ test('list says running | idle with the unread count | stuck | done, and marks a
 test('list reports a session that ended its turn at once (the ledger shows no work since its', async () => {
   const ledger = (n: number) => Array.from({ length: n }, (_, i) => JSON.stringify({ ts: NOW - 1000 * (i + 1), role: 'thread', tN: 't1', model: 'sonnet', usd: 0.01 })).join('\n') + '\n'
   const quiet = world({ rows: [row()], thread: { req0: 5, lastWake: NOW - 30_000 } })
-  quiet.h.files.set(`${L}/ledger.jsonl`, ledger(6)) // one request since the start: no tool call
+  quiet.h.files.set(`${L}/ledger.jsonl`, ledger(6)) // one request since the start
   expect((await quiet.run({ action: 'list' })).text).toContain(`[open, idle] · sonnet/high · ${ENDED_AT_ONCE}`)
   const busy = world({ rows: [row()], thread: { req0: 5, lastWake: NOW - 30_000 } })
   busy.h.files.set(`${L}/ledger.jsonl`, ledger(20)) // it worked, then ended its turn
@@ -250,7 +248,7 @@ test('a status ping answered with one report, then idle, is not "ended at once";
   w.h.files.set(`${L}/desk/inbox.jsonl`, JSON.stringify({ ts: NOW - 20_000, from: 't1', kind: 'report', state: 'working', text: 'status: milestone 1 under way' }) + '\n')
   const t = (await w.run({ action: 'list' })).text
   expect(t).not.toContain('ended its turn at once')
-  // a wake keeps req0 (only a start writes it)
+  // a wake keeps req0
   const idle = world({ rows: [row()], thread: { req0: 5 } })
   await idle.run({ action: 'wake', tN: 't1' })
   expect(idle.thread().req0).toBe(5)
@@ -312,7 +310,6 @@ test('a start or restart whose session is idle at once says so loudly in the rep
   expect(r2.text).not.toContain('ended its turn at once')
 })
 
-// ---- 2. the prompt: the task first
 test('restart, wake and the handover start with the task, and say a status request is answered', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], inbox: msg(1, 'continue from milestone 1 and tell me the status') })
   w.h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'ship the login fix', ts: 1 } }))
@@ -327,10 +324,9 @@ test('restart, wake and the handover start with the task, and say a status reque
   expect(b.starts()[0]!.pop()!.startsWith('Resume the work now (task: fix the login bug).')).toBe(true)
 })
 
-// ---- 3. names
 test('every fresh start and restart passes -n with the generation: "tN · title", "(2)", "(3)"', async () => {
   const w = world({ rows: [] })
-  for (const k of [...w.h.files.keys()]) if (k.startsWith(`${T1}/`)) w.h.files.delete(k) // no thread yet: `new` makes t1
+  for (const k of [...w.h.files.keys()]) if (k.startsWith(`${T1}/`)) w.h.files.delete(k) // no thread yet
   w.st.next = S1
   expect((await w.run({ action: 'new', title: 'fix login', text: 'fix the login bug' })).ok).toBe(true)
   w.st.next = S2
@@ -354,7 +350,7 @@ test('the name is read back from the agents listing; a mismatch is said and left
   const r = await w.run({ action: 'restart', tN: 't1' })
   expect(r.text).toContain('the app lists it as "demo app revisit", not "t1(2) · fix login"')
   expect(r.text).toContain('Claude Code cannot rename a background session')
-  expect(new Set(w.h.claudeCalls().map(a => a[0]))).toEqual(new Set(['agents', 'stop', '--bg', 'rm'])) // no rename command exists, none is tried
+  expect(new Set(w.h.claudeCalls().map(a => a[0]))).toEqual(new Set(['agents', 'stop', '--bg', 'rm'])) // no rename command exists
   // a matching name says nothing
   const ok = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })] })
   expect((await ok.run({ action: 'restart', tN: 't1' })).text).not.toContain('the app lists it as')
@@ -370,7 +366,6 @@ test('the name is read back from the agents listing; a mismatch is said and left
   expect(nameProblem(agent({ name: 'y' }), 'x')).toBe('y')
 })
 
-// ---- 4. close superseded sessions
 test('after a fresh session replaces an old one, the old one is removed with a flag-less claude', async () => {
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })] })
   const r = await w.run({ action: 'restart', tN: 't1' })
@@ -473,7 +468,7 @@ test('doctor fix: a refusal is left (never forced); a session with a live proces
   w.st.rm = { exitCode: 1, stdout: '', stderr: 'not safe: unpushed work' }
   const lines = await removeStaleSessions(w.h.host)
   expect(lines).toEqual(["t1: old session t1 · fix login stays in the app's list: claude rm refused: not safe: unpushed work"])
-  expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]]) // one try, no flag, no second try
+  expect(w.calls('rm')).toEqual([['rm', OLD.slice(0, 8)]]) // one try, no flag
   expect((await threadSessionRows(w.h.host))[0]).toContain("t1: t1 · fix login stays in the app's list: claude rm refused")
   const live = world({ rows: [row({ sessionId: OLD, state: 'working', status: 'busy', pid: 5 }), worker(NEW)], thread: { sid: NEW, sids: [OLD, NEW] } })
   expect(await removeStaleSessions(live.h.host)).toEqual([])
@@ -510,7 +505,6 @@ test('doctor: a session the app lists under another name than the thread\'s is a
   expect(RENAME_NOTE).toContain('no command to rename a background session')
 })
 
-// ---- 5. the thread's CLAUDE.md
 test('a fresh start regenerates the guide from thread.json: no stale model line after a model', async () => {
   // the guide says opus
   const w = world({ rows: [row({ status: 'busy', state: 'working', pid: 42 })], thread: { model: 'opus', effort: 'high' } })
@@ -530,7 +524,6 @@ test('a fresh start regenerates the guide from thread.json: no stale model line 
   expect(own.h.files.get(`${T1}/CLAUDE.md`)).toBe('my own notes\nmodel: opus')
 })
 
-// ---- 6. restart cost
 test('the reply of a restart or fresh start says what the handover uses, as an estimate, and', async () => {
   expect(restartCost('x'.repeat(40_000), 'sonnet')).toBe("new session: handover about 10.0k usage tokens (first turn, estimate); the old session's conversation is not resumed")
   expect(restartCost('x'.repeat(40_000), 'claude-haiku-5-5')).toContain('handover about 10.0k usage tokens (first turn') // the same on every model

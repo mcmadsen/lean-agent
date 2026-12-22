@@ -50,7 +50,7 @@ test('(a) the same file at the target: "already delivered, identical", no questi
   expect(cps(s)).toEqual([])
   // no recorded words at all
   const t = setup()
-  t.h.files.set('/h/Downloads/deck.pptx', 'deck v1') // put there by someone, same bytes
+  t.h.files.set('/h/Downloads/deck.pptx', 'deck v1') // put there by someone
   const r = await deliver(t.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(r.ok).toBe(true)
   expect(r.text).toContain('identical')
@@ -117,7 +117,7 @@ test('(b) the label Overwrite and a typed answer to the question both allow ONE 
   expect(r.ok, r.text).toBe(true)
   expect(r.text).toContain('overwrote')
   expect(s.h.files.get('/h/Downloads/deck.pptx')).toBe('deck v2')
-  // one overwrite only: another change asks again
+  // one overwrite only
   s.h.files.set(FILE, 'deck v3')
   const b: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(b.ok).toBe(false)

@@ -41,7 +41,7 @@ test('a pasted Azure DevOps PR URL with GUIDs (the number at its end is the targ
   await s.say(`please lets get this done ${GUID_URL}`)
   const o = await allowWrites(s.host, 't5', { pr: GUID_URL })
   expect(o.ok, o.text).toBe(true)
-  expect(await scopes(s)).toEqual(['Azure DevOps PR acme/Shop App/shop-api#4321']) // names, not GUIDs: what the requests carry
+  expect(await scopes(s)).toEqual(['Azure DevOps PR acme/Shop App/shop-api#4321']) // names, not GUIDs
   for (const c of s.h.calls.filter(c => c.argv[0] === 'curl')) expect(c.argv.join(' ')).not.toContain(TOKEN) // the reads send the token on stdin
 })
 
@@ -115,7 +115,7 @@ test('a refusal lists the forms that count and quotes the near miss: the last me
   expect(a.text).toContain('in the CHAT box (never in a shell box')
   expect(a.text).toContain('/lean-agent:allow t5 <PR number or URL>')
   expect(a.text).toContain("fix the comments on PR <n>")
-  expect(a.text).not.toContain('your last message') // nothing was typed: no near miss
+  expect(a.text).not.toContain('your last message') // nothing was typed
   const vague = setup()
   await vague.say('please lets get this done')
   const b = await allowWrites(vague.host, 't5', { pr: 4321 })

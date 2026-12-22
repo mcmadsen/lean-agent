@@ -50,13 +50,12 @@ function setup(o: Opts = {}) {
   return { h, st, run: (i: any) => leanThread(h.host, ROOT, i.action === 'list' ? { verbose: true, ...i } : i) /* the long list form: the default is one short line */, thread, starts, resumes }
 }
 
-// ---- config ----
 test('config (1.0.35): threadTokens defaults to 200000; the soft checkpoint is 80% of the', () => {
   expect(DEFAULT_LIMIT).toBe(200_000)
   expect(limitsOf({})).toEqual({ limit: 200_000, warn: 160_000 })
   expect(limitsOf(null)).toEqual({ limit: 200_000, warn: 160_000 })
   expect(softOf(200_000)).toBe(160_000)
-  expect(limitsOf({ threadTokens: 120_000 })).toEqual({ limit: 120_000, warn: 96_000 }) // the old default, lowered again by the user
+  expect(limitsOf({ threadTokens: 120_000 })).toEqual({ limit: 120_000, warn: 96_000 }) // the old default
   expect(limitsOf({ threadTokens: 60_000 })).toEqual({ limit: 60_000, warn: 48_000 })
   expect(limitsOf({ threads: { softCheckpointTokens: 70_000 } })).toEqual({ limit: 200_000, warn: 70_000 }) // an explicit soft size wins
   expect(limitsOf({ 'threads.softCheckpointTokens': 90_000 })).toEqual({ limit: 200_000, warn: 90_000 })
@@ -72,7 +71,7 @@ test('config (1.0.35): the effective limit is never more than 90% of the real wi
   expect(limitsOf({}, null, 0)).toEqual({ limit: 200_000, warn: 160_000 }) // unknown: nothing is capped on a guess
   expect(limitsOf({}, null, undefined)).toEqual({ limit: 200_000, warn: 160_000 })
   expect(limitsOf({ threadTokens: 150_000 }, null, 200_000)).toEqual({ limit: 150_000, warn: 120_000 }) // a lower setting stays
-  expect(limitsOf({}, 100_000)).toEqual({ limit: 100_000, warn: 80_000 }) // a thread's own limit (lean_thread limit)
+  expect(limitsOf({}, 100_000)).toEqual({ limit: 100_000, warn: 80_000 }) // a thread's own limit
   expect(limitsOf({}, 200_000, 200_000)).toEqual({ limit: 180_000, warn: 144_000 })
   expect(limitsOf({ threads: { softCheckpointTokens: 100_000 } }, 100_000)).toEqual({ limit: 100_000, warn: 50_000 }) // an explicit soft size is scaled by the own limit's share of the shared one
   expect(limitsOf({ threadTokens: 100_000 }, null, 200_000)).toEqual({ limit: 100_000, warn: 80_000 })
@@ -106,7 +105,7 @@ test('config (1.0.35): the window a session reported (context.json) caps its thr
   expect(await recordContext(h.host, 't1', SID, 60_000, { sample: true })).toBe(true) // (the turn end writes no window)
   expect(JSON.parse(h.files.get(CTX)!).window).toBe(200_000)
   expect(await threadLimitsFor(h.host, 't1')).toEqual({ limit: 180_000, warn: 144_000 })
-  expect(await recordContext(h.host, 't1', NEW, 10_000)).toBe(true) // another session: its own record
+  expect(await recordContext(h.host, 't1', NEW, 10_000)).toBe(true) // another session
   expect(JSON.parse(h.files.get(CTX)!).window).toBeUndefined()
   expect(await threadLimitsFor(h.host, 't1')).toEqual({ limit: 200_000, warn: 160_000 })
   await recordContext(h.host, 't1', NEW, 10_000, { window: 'big' })
@@ -116,13 +115,12 @@ test('config (1.0.35): the window a session reported (context.json) caps its thr
   expect(await threadLimitsFor(h.host, 't1')).toEqual({ limit: 100_000, warn: 80_000 }) // the thread's own limit stays possible
 })
 
-// ---- level and text ----
 test('level: under the warn level, above it, at the limit (still fine), over it, unknown', () => {
   const l = { limit: 120_000, warn: 100_000 }
   expect(levelOf(50_000, l)).toBe('ok')
-  expect(levelOf(100_000, l)).toBe('ok') // at the warn level: not yet above
+  expect(levelOf(100_000, l)).toBe('ok') // at the warn level
   expect(levelOf(100_001, l)).toBe('warn')
-  expect(levelOf(120_000, l)).toBe('warn') // at the limit: not over
+  expect(levelOf(120_000, l)).toBe('warn') // at the limit
   expect(levelOf(120_001, l)).toBe('over')
   expect(levelOf(null, l)).toBe('unknown')
   expect(levelOf(undefined, l)).toBe('unknown')
@@ -132,9 +130,9 @@ test('text: "ctx 108k/120k" (the card and the list), "ctx unknown" without a siz
   const l = { limit: 120_000, warn: 100_000 }
   expect(ctxText(108_000, l)).toBe('ctx 108k/120k')
   expect(ctxText(null, l)).toBe('ctx unknown')
-  expect(ctxText(51_000, limitsOf({}))).toBe('ctx 51k/200k') // the default limit (1.0.35)
+  expect(ctxText(51_000, limitsOf({}))).toBe('ctx 51k/200k') // the default limit
   expect(ctxText(51_000, limitsOf({}, null, 200_000))).toBe('ctx 51k/180k') // capped by a 200k window
-  expect(ctxView({ tokens: 150_000, at: 1, sid: SID }, limitsOf({})).level).toBe('ok') // under the warn level (160k)
+  expect(ctxView({ tokens: 150_000, at: 1, sid: SID }, limitsOf({})).level).toBe('ok') // under the warn level
   expect(ctxView({ tokens: 170_000, at: 1, sid: SID }, limitsOf({})).level).toBe('warn')
   expect(ctxView({ tokens: 200_001, at: 1, sid: SID }, limitsOf({})).level).toBe('over')
   expect(ctxView({ tokens: 108_000, at: 1, sid: SID }, l)).toEqual({ text: 'ctx 108k/120k', level: 'warn', tokens: 108_000 })
@@ -150,13 +148,12 @@ test('usage wording: the resume phrase says which rule applied and counts the ca
   expect(resumedText('keep', null, 'opus')).toBe('resumed (keep mode): context size unknown')
 })
 
-// ---- the decision ----
 test('decide: over / at / under the limit, done, keep and an unknown size', () => {
   const d = (done: boolean, keep: boolean, tokens: number | null) => decide({ done, keep, tokens, limit: 120_000 })
   expect(d(false, false, 130_000)).toEqual({ act: 'fresh', cause: 'context' })
   expect(d(false, false, 120_000)).toEqual({ act: 'resume', why: '' }) // at the limit
   expect(d(false, false, 119_000)).toEqual({ act: 'resume', why: '' })
-  expect(d(true, false, 50_000)).toEqual({ act: 'fresh', cause: 'done' }) // done, no keep: a new session
+  expect(d(true, false, 50_000)).toEqual({ act: 'fresh', cause: 'done' }) // done, no keep
   expect(d(true, true, 50_000)).toEqual({ act: 'resume', why: 'keep' }) // done + keep: resumed
   expect(d(true, true, 120_000)).toEqual({ act: 'resume', why: 'keep' })
   expect(d(true, true, 120_001)).toEqual({ act: 'fresh', cause: 'context' }) // over the limit beats keep
@@ -167,7 +164,6 @@ test('decide: over / at / under the limit, done, keep and an unknown size', () =
   expect(d(true, false, null)).toEqual({ act: 'fresh', cause: 'done' })
 })
 
-// ---- the record ----
 test('record: written atomically (a temp file and a move), read back; bad sizes and ids write', async () => {
   const h = fakeHost(null)
   h.clock.t = 7_000_000
@@ -206,7 +202,6 @@ test('record: a size from an old session id, a damaged file and a missing file a
   expect(await readContext(h.host, '/h', { id: 't1', sid: SID })).toBeNull()
 })
 
-// ---- wake: resume or fresh ----
 test('idle session under the limit: a send resumes it and says what the cached re-read costs', async () => {
   const s = setup({ ctx: 85_000 })
   const r = await s.run({ action: 'send', tN: 't1', text: 'next' })
@@ -371,7 +366,6 @@ test('keep on a parked thread is stored; a closed thread refuses the new session
   expect(c.thread().state).toBe('closed')
 })
 
-// ---- keep mode: storing
 test('keep tN on|off is stored in thread.json; without on/off it says what is set', async () => {
   const s = setup({ queued: false })
   expect((await s.run({ action: 'keep', tN: 't1' })).text).toContain('keep mode off')
@@ -429,7 +423,6 @@ test('a keep thread that reported done is not finished (its session is kept); wi
   expect((await plain.run({ action: 'finish', tN: 't1' })).data).toEqual({ finished: true })
 })
 
-// ---- list and pane data ----
 test('list: "ctx 108k/120k", "ctx unknown", the over-limit note and the keep marker', async () => {
   const s = setup({ ctx: 108_000, thread: { keep: true } })
   const mk = (id: string, t: Record<string, unknown>) => s.h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: id, project: '', state: 'open', sid: `${id}-sid`, created: 1, lastWake: 0, delivered: 0, ...t }))
@@ -438,7 +431,7 @@ test('list: "ctx 108k/120k", "ctx unknown", the over-limit note and the keep mar
   s.h.files.set(`${L}/threads/t3/context.json`, JSON.stringify({ tokens: 900_000, at: 1, sid: 'someone-else' }))
   mk('t4', {})
   s.h.files.set(`${L}/threads/t4/context.json`, JSON.stringify({ tokens: 130_000, at: 1, sid: 't4-sid' }))
-  mk('t5', { sid: '' }) // never started: nothing to say
+  mk('t5', { sid: '' }) // never started
   mk('t6', { state: 'closed' }) // closed: nothing to say
   const r = await s.run({ action: 'list' })
   const lines = r.text.split('\n')
@@ -469,7 +462,6 @@ test('thread pane data: the context text and level, the keep flag; unknown says 
   expect(u?.ctx).toEqual({ text: 'ctx unknown', level: 'unknown' })
 })
 
-// ---- the thread's own mod records the size at the end of a turn ----
 test('session.measure in a thread session writes context.json for its session id', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   on('clock.after', () => new Promise(() => {}))

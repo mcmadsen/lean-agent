@@ -31,7 +31,7 @@ test('GitHub: the thread own PR lists 12 files, 380 were prepared: stopped; 30 p
   thread(h, { host: 'github', org: 'acme', project: '', repo: 'shop', id: 7 })
   expect(await forgeCountStop(h.host, 'shop', 't1', '', 380, ghReader(12))).toContain('prepared 380 files, the forge lists 12: wrong range; not starting reviewers')
   expect(await forgeCountStop(h.host, 'shop', 't1', '', 30, ghReader(12))).toBeNull()
-  expect(await forgeCountStop(h.host, 'shop', 't1', '', 15, ghReader(1))).toBeNull() // under 20 files: the forge is not
+  expect(await forgeCountStop(h.host, 'shop', 't1', '', 15, ghReader(1))).toBeNull() // under 20 files
 })
 
 test('Azure DevOps: the iteration changes reader counts the files', async () => {
@@ -43,7 +43,7 @@ test('Azure DevOps: the iteration changes reader counts the files', async () => 
 
 test('no PR, an unreadable forge and the off switch never stop a review; config keys move the', async () => {
   const h = fakeHost(null)
-  expect(await forgeCountStop(h.host, 'shop', 't1', '', 500, ghReader(1))).toBeNull() // no PR known (a plain branch)
+  expect(await forgeCountStop(h.host, 'shop', 't1', '', 500, ghReader(1))).toBeNull() // no PR known
   thread(h, { host: 'github', org: 'acme', project: '', repo: 'shop', id: 7 })
   expect(await forgeCountStop(h.host, 'shop', 't1', '', 500, { gh: async () => null, az: async () => null })).toBeNull()
   expect(await forgeCountStop(h.host, 'shop', 't1', 'feature-x', 500, ghReader(1))).toBeNull() // a branch ref names no PR

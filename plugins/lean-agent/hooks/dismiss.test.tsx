@@ -80,7 +80,7 @@ test('the tool: dismiss tN hides its current item, tN kind: that one, notice hid
   expect(v.dismissed.map(n => n.thread)).toEqual(['t3'])
   expect(h.files.get(`${L}/desk/inbox.jsonl`)).toContain('waiting for a credential') // the report stays
   expect((await dismissAction(h.host, { tN: 't3' })).text).toContain('already dismissed') // twice is harmless
-  // a question: hidden, NOT answered
+  // a question: hidden
   const q = await dismissAction(h.host, { tN: 't7', kind: 'kind:question' })
   expect(q.text).toContain('hid the question')
   expect(h.files.get(`${L}/answers.jsonl`)).toBeUndefined()

@@ -93,15 +93,15 @@ test('the cap per hour / day stops a crash loop; the off switch stops all', asyn
   x.s.rows = [{ ...ROW }]
   x.h.clock.t += 61 * 60_000
   x.file('activity.json', { at: NOW, kind: 'tool' })
-  await x.tick(5 * 60_000) // a second restart, 5 min ago
+  await x.tick(5 * 60_000) // a second restart
   expect(resumes(x)).toHaveLength(2)
   x.s.rows = [{ ...ROW }]
   x.h.clock.t += 61 * 60_000
-  await x.tick(5 * 60_000) // a second restart, 5 min ago
+  await x.tick(5 * 60_000) // a second restart
   expect(resumes(x)).toHaveLength(3)
   x.s.rows = [{ ...ROW }]
   x.h.clock.t += 61 * 60_000
-  await x.tick(5 * 60_000) // a second restart, 5 min ago
+  await x.tick(5 * 60_000) // a second restart
   expect(resumes(x)).toHaveLength(3) // 3 per day reached
   const y = setup()
   await failed(y)

@@ -115,7 +115,7 @@ test('the kick shares the nudge cap of 1.0.33: at 2 nudges since the last tool c
   const w = world({ config: { threads: { firstTurnSeconds: 30 } }, files: { [`${T1}/continue-state.json`]: JSON.stringify({ nudgeRun: 2, nudgeSid: S1 }) } })
   await noteFirstTurn(w.h.host, 't1', { sid: S1, text: TEXT, why: 'checkpoint' })
   after(w.h, 31)
-  expect(await firstTurnTick(w.h.host, w.deps())).toEqual([]) // the cap is used: no kick
+  expect(await firstTurnTick(w.h.host, w.deps())).toEqual([]) // the cap is used
   expect(w.sent).toEqual([])
   after(w.h, 31)
   const alert = await firstTurnTick(w.h.host, w.deps())
@@ -217,7 +217,7 @@ test('3 queued messages + a restart: all three are consumed after the first mode
   expect(prompt).toContain(TEXT)
   expect(wakeUpTo(prompt)).toBe(4) // three queued + the continue text
   const states = async () => (await messageRecs(h.host, '/h', 't1')).map(m => m.state)
-  expect(await states()).toEqual(['delivered', 'delivered', 'delivered', 'delivered']) // handed over, not read back yet
+  expect(await states()).toEqual(['delivered', 'delivered', 'delivered', 'delivered']) // handed over
   // what the new session's mod does
   await markConsumed(h.host, '/h', 't1', wakeUpTo(prompt)!)
   expect(await states()).toEqual(['consumed', 'consumed', 'consumed', 'consumed'])

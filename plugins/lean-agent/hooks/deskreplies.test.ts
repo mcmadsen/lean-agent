@@ -9,7 +9,7 @@ test('listLine: id, state word, ctx, window usage, the first 80 characters of th
   expect(l.startsWith('t3 running · ctx 108k/120k · window 42k tokens · "word word')).toBe(true)
   expect(l).not.toContain('reviews')
   expect(l.length).toBeLessThanOrEqual(LIST_LINE_MAX)
-  expect(listLine({ id: 't4', title: 'x'.repeat(100), state: 'closed' }).length).toBeLessThanOrEqual(LIST_LINE_MAX) // no report: the title, cut
+  expect(listLine({ id: 't4', title: 'x'.repeat(100), state: 'closed' }).length).toBeLessThanOrEqual(LIST_LINE_MAX) // no report: the title
   expect(listLine({ id: 't5', state: 'open', live: 'idle', stale: true, lastText: 'a' })).toContain('t5 idle (report stale)')
 })
 
@@ -25,7 +25,7 @@ test('lean_thread list: one line per thread by default, the long form with verbo
   expect(rows[1]).toContain('"merged the change. details')
   expect(short.text).not.toContain('sonnet/high')
   expect(long.text).toContain('sonnet/high')
-  expect(short.text.length).toBeLessThan(3 * LIST_LINE_MAX + 100) // pinned: three threads, three short lines
+  expect(short.text.length).toBeLessThan(3 * LIST_LINE_MAX + 100) // pinned: three threads
 })
 
 test('start / restart / send replies: at most 3 lines (the rest joins the third, cut); a long', () => {

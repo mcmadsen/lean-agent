@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'
 
-export const BUDGET = { thread: 4500, desk: 6000 } // tokens, chars / 4 (including the name)
+export const BUDGET = { thread: 4500, desk: 6000 } // tokens, chars / 4
 // what 1.0.25 registered for a thread by the same count
 export const WAS_THREAD = 5200
 
@@ -37,8 +37,8 @@ test('a thread session registers at most 4.5k tokens of lean-agent tool schemas'
   const names = specs.map(s => s.name)
   for (const n of ['lean_report', 'lean_ask', 'lean_review', 'lean_run', 'lean_script']) expect(names).toContain(n)
   for (const n of ['lean_thread', 'lean_doctor']) expect(names).not.toContain(n) // the desk's
-  for (const n of ['lean_rules', 'lean_compare', 'lean_worktree', 'lean_profile']) expect([n, specs.find(s => s.name === n)?.isDeferred]).toEqual([n, true]) // one kind of run each: behind ToolSearch
-  // 1.0.31 memory: the thread's lean_remember carries scope / kind / trigger / output
+  for (const n of ['lean_rules', 'lean_compare', 'lean_worktree', 'lean_profile']) expect([n, specs.find(s => s.name === n)?.isDeferred]).toEqual([n, true]) // one kind of run each
+  // 1.0.31 memory
   const rem: any = specs.find(s => s.name === 'lean_remember')
   for (const p of ['text', 'scope', 'kind', 'trigger', 'output']) expect(Object.keys(rem.inputSchema.properties)).toContain(p)
   expect(names).not.toContain('lean_memory')

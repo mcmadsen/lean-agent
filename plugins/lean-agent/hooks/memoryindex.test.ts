@@ -49,7 +49,7 @@ test('the index ranks thread > task > project > global, lists rules only, and ne
   expect(d.text).toContain('answer in short sentences')
   expect(d.text).toContain('use the staging branch')
   expect(d.text).not.toContain('keep the plan doc current')
-  expect(d.text).not.toContain('lean_memory find') // nothing cut, no facts of its own
+  expect(d.text).not.toContain('lean_memory find') // nothing cut
 })
 
 test('the token budget cuts the lowest-ranked lines and the last line says "+N more: lean_memory', async () => {
@@ -58,7 +58,7 @@ test('the token budget cuts the lowest-ranked lines and the last line says "+N m
   const full = await memoryIndex(h.host, '/h', DESK, { budget: 10_000 })
   expect(full.more).toBe(0)
   expect(full.shown).toHaveLength(24)
-  const cut = await memoryIndex(h.host, '/h', DESK) // the default INDEX_TOKENS (800)
+  const cut = await memoryIndex(h.host, '/h', DESK) // the default INDEX_TOKENS
   expect(cut.tokens).toBeLessThanOrEqual(INDEX_TOKENS)
   expect(cut.shown.length).toBeLessThan(24)
   expect(cut.shown.length).toBeGreaterThan(3)
@@ -99,7 +99,7 @@ test('relevant reminders: a match not in the index, at most 3, once per session,
   expect(line.startsWith('memory: ')).toBe(true)
   expect(line.split(' | ')).toHaveLength(2) // the database and the VPN items
   expect(line).toContain('resets every night')
-  expect(line).not.toContain('linter') // already in the index: not repeated
+  expect(line).not.toContain('linter') // already in the index
   expect(line).not.toContain('cents') // another project's
   expect(tok(line)).toBeLessThanOrEqual(300)
   expect(await relevantLine(h.host, '/h', T1, 'is the staging database reset tonight?')).toBeNull() // reminded once in this session

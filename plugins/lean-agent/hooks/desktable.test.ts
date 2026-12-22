@@ -59,11 +59,11 @@ test('(ii) the show-rule: news = a block, no news = no block, the list asked = a
   const first = await tableBlock(h.host)
   expect(first).toContain('[lean-agent] table:')
   expect(first).toContain('~/Downloads/dash.json')
-  expect(await tableBlock(h.host)).toBeNull() // nothing changed: no table
+  expect(await tableBlock(h.host)).toBeNull() // nothing changed
   h.clock.t = T + 5 * MIN // time passes (t7's "closed 20m ago" becomes 25m)
   expect(await tableBlock(h.host)).toBeNull()
   expect(await tableBlock(h.host, { asked: true })).toContain('| t5 job t5 |') // the user asked
-  // a thread finishes and delivers: news
+  // a thread finishes and delivers
   h.files.set(`${L}/threads/t5/deliveries.json`, ledger([{ path: '/h/Downloads/t5.csv', at: T + 6 * MIN }]))
   h.files.set('/h/Downloads/t5.csv', 'a,b')
   h.clock.t = T + 7 * MIN
@@ -76,11 +76,11 @@ test('(ii) the show-rule: news = a block, no news = no block, the list asked = a
   h.clock.t = T + 9 * MIN
   expect(await tableBlock(h.host)).toContain('closed 1m ago')
   expect(await tableBlock(h.host)).toBeNull()
-  // a delivered file disappears: shown once
+  // a delivered file disappears
   h.files.delete('/h/Downloads/t5.csv')
   expect(await tableBlock(h.host)).toContain('~/Downloads/t5.csv NOT found')
   expect(await tableBlock(h.host)).toBeNull()
-  // a thread waits for the user: shown once
+  // a thread waits for the user
   h.files.set(`${L}/desk/inbox.jsonl`, `${JSON.stringify({ ts: T + 10 * MIN, from: 't6', kind: 'ask', text: 'which folder?' })}\n`)
   h.clock.t = T + 11 * MIN
   expect(await tableBlock(h.host)).toContain('asking')
@@ -103,7 +103,7 @@ test('a new desk session or a compaction forgets the table it was handed: the ne
   const h = await canned()
   expect(await tableBlock(h.host, { sid: 'S1' })).toContain('[lean-agent] table:')
   expect(await tableBlock(h.host, { sid: 'S1' })).toBeNull()
-  expect(await tableBlock(h.host, { sid: 'S2' })).toContain('~/Downloads/dash.json') // a new desk session: its context never saw the table
+  expect(await tableBlock(h.host, { sid: 'S2' })).toContain('~/Downloads/dash.json') // a new desk session
   expect(await tableBlock(h.host, { sid: 'S2' })).toBeNull()
   await forgetSeen(h.host) // a compaction
   expect(await tableBlock(h.host, { sid: 'S2' })).toContain('~/Downloads/dash.json')
@@ -192,7 +192,6 @@ test('the rows and minutes are settings: threads.recentTable and threads.recentT
   expect((await buildTable(h.host)).text).toContain('t8')
 })
 
-// ---- through the hooks of a live desk
 test('through the hooks: the desk\'s prompt carries the table when there is news, not again, and', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await canned(on)
   const seen: any[] = []

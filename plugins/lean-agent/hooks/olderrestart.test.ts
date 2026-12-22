@@ -139,7 +139,7 @@ test('auto vs ask vs off: the timer restarts only in auto; a failed restart is n
   const deps: RestartDeps = { ...w.deps, restart: async () => (n++, { ok: false, text: 'no' }) }
   await olderTick(w.h.host, '/plug', deps)
   w.h.clock.t += AFTER_UPDATE_MS + 1000
-  expect(await olderTick(w.h.host, '/plug', deps)).toEqual([]) // nothing restarted: no notice
+  expect(await olderTick(w.h.host, '/plug', deps)).toEqual([]) // nothing restarted
   await olderTick(w.h.host, '/plug', deps)
   expect(n).toBe(1)
 })
@@ -171,7 +171,7 @@ test('the doctor row carries the step of the mode; the pane counts its threads',
   expect(ask).toContain('2 threads run an older plugin than the installed 1.0.35: t1 (1.0.34), t3 (1.0.34)')
   expect(ask).toContain('Restart 2 older threads: one press in the Health card, or lean_doctor restart-older')
   expect(skewRow(older, modeAdvice('auto', 2))).toContain('restarts them by itself when they are idle (threads.restartOlder auto)')
-  expect(skewRow(older, modeAdvice('off', 2))).toBe(skewRow(older)) // off: only the row, as before
+  expect(skewRow(older, modeAdvice('off', 2))).toBe(skewRow(older)) // off: only the row
   expect(olderRowCount(ask)).toBe(2)
   expect(olderRowCount(skewRow([older[0]!], modeAdvice('ask', 1)))).toBe(1)
   expect(olderRowCount('2 other things')).toBe(0)

@@ -88,7 +88,7 @@ test('the bare spelling (worker-sonnet, reader-sonnet) is the same type: the mod
   expect(w).toContain('effort medium is above your preference low')
   expect((await run(call({ subagent_type: 'reader-sonnet', prompt: 'job: lookup\nx' })))!).toContain('above your preference haiku')
   expect((await run(call({ subagent_type: 'worker-haiku', model: 'sonnet', prompt: 'job: edit\nx' })))!).toContain('model sonnet is above')
-  expect(await run(call({ subagent_type: 'worker-haiku', prompt: 'job: edit\nx' }))).toBeNull() // still allowed: haiku at low
+  expect(await run(call({ subagent_type: 'worker-haiku', prompt: 'job: edit\nx' }))).toBeNull() // still allowed
   expect(await run(call({ subagent_type: 'worker-sonnet', prompt: 'job: edit\nwhy-sonnet: x\nwhy-effort: y' }))).toBeNull() // the recorded escalations work for the bare spelling too
   expect(h.files.get(`${L}/runner-escalations.jsonl`)).toContain('"type":"worker-sonnet"')
   // a user's own agent of another name is theirs

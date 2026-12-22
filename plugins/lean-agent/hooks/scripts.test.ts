@@ -48,7 +48,7 @@ test('propose copies the script into the candidate store and never executes it',
   expect(m.sha256).toMatch(/^[0-9a-f]{64}$/)
   expect(m.created).toBe(h.clock.t)
   expect(r.text).toContain('audit count-lines')
-  expect(h.calls.map(c => c.argv[0]).filter(c => c !== 'mkdir' && c !== 'mv' && c !== 'rm')).toEqual([]) // no interpreter, nothing run
+  expect(h.calls.map(c => c.argv[0]).filter(c => c !== 'mkdir' && c !== 'mv' && c !== 'rm')).toEqual([]) // no interpreter
   expect(h.files.get(SRC)).toContain('argv') // the original stays
 })
 
@@ -232,7 +232,7 @@ test('a home path or email in the stored text blocks adopt even when the auditor
 test('there is no way to hand the mod a verdict: no report parameter, and a reply only counts', async () => {
   const h = setup()
   await propose(h)
-  const r = await scriptTool(h.host, T, { action: 'audit', name: 'count-lines', report: line() }) // an old parameter: it only returns the brief
+  const r = await scriptTool(h.host, T, { action: 'audit', name: 'count-lines', report: line() }) // an old parameter
   expect(r.text).toContain('lean-agent:auditor')
   expect(meta(h).audit).toBeUndefined()
   expect(await auditFromReply(h.host, 't1', line(), 'audit something else')).toContain('exactly the brief')
@@ -362,7 +362,7 @@ test('a fresh lock is waited for with sleeps; a lock that stays busy fails the a
   let m = 0
   const orig2 = h2.host.process.run
   h2.host.process.run = async (argv: string[], init?: any) => (argv[0] === 'mkdir' && argv[1] === LOCK && m++ < 3 ? { exitCode: 1, stdout: '', stderr: 'exists' } : orig2(argv, init))
-  h2.files.set(`${LOCK}/at`, `${h2.clock.t}:other`) // fresh: wait (sleep), then go
+  h2.files.set(`${LOCK}/at`, `${h2.clock.t}:other`) // fresh: wait (sleep)
   expect((await propose(h2)).ok).toBe(true)
   expect(h2.calls.filter(c => c.argv[0] === 'sleep').length).toBe(3)
   const h4 = setup()
@@ -549,7 +549,6 @@ test('the run line: interpreter first, {script}, plain words, <placeholders>', (
   expect(runProblem('')).not.toBeNull()
 })
 
-// ---- the nudge
 test('nudge: a scratch script this session wrote and ran, never proposed, is named once at the', async () => {
   const h = setup()
   h.files.set('/tmp/w/tot.py', 'print(1)\n')
@@ -572,7 +571,7 @@ test('nudge: not for a proposed script, an inline command, a file not written th
   noteBash('python3 -c "print(1)"', '/h/.lean-agent', 't1')
   h.files.set('/h/.lean-agent/worktrees/proj/tools/gen.py', 'x')
   noteWrite('/h/.lean-agent/worktrees/proj/tools/gen.py')
-  noteBash('python3 /h/.lean-agent/worktrees/proj/tools/gen.py', '/h/.lean-agent', 't1') // a repo file, not scratch
+  noteBash('python3 /h/.lean-agent/worktrees/proj/tools/gen.py', '/h/.lean-agent', 't1') // a repo file
   expect(await takeNudges(h.host)).toBeNull()
 })
 

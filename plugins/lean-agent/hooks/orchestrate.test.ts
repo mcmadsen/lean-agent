@@ -96,7 +96,7 @@ test('thread: wider direct commands: read-only forge queries and piped filters, 
   // script listing, never a run
   for (const c of ['npm run', 'pnpm run --list', 'yarn run', 'bun run', 'npm pkg get scripts']) expect([c, ok(c)]).toEqual([c, true])
   for (const c of ['npm run build', 'npm test', 'pnpm install', 'yarn build', 'bun test', 'npm pkg set x=1']) expect([c, ok(c)]).toEqual([c, false])
-  // git in its own worktree: branch work
+  // git in its own worktree
   const wt = '/h/.lean-agent/worktrees/app'
   for (const c of [`git -C ${wt} checkout -b fix/x`, `git -C ${wt} checkout -b fix/x origin/main`, `git -C ${wt} switch main`, `git -C ${wt} stash`, `git -C ${wt} stash pop`, `git -C ${wt} stash push -u`, `git -C ${wt} fetch origin`, `git -C ${wt} pull --ff-only`, `git -C ${wt} pull --ff-only origin main`, `git -C ${wt} merge --ff-only origin/main`, `git -C ${wt} rebase origin/main`, `git -C ${wt} rebase --continue`, `git -C ${wt} cherry-pick abc123`, `git -C ${wt} cherry-pick -x abc123 def456`, `git -C ${wt} branch -m new`])
     expect([c, ok(c)]).toEqual([c, true])
@@ -139,7 +139,7 @@ test('Agent: sonnet needs why-sonnet, opus is left to the approval, briefs are c
   orchEnd(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-sonnet' })
   expect(ag('lean-agent:worker-opus')).toBeNull() // the 1.0.12 approval judges it
   orchEnd(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-opus' })
-  expect(ag('lean-agent:reviewer', 'x'.repeat(5000))).toBeNull() // not a small worker: no brief cap here
+  expect(ag('lean-agent:reviewer', 'x'.repeat(5000))).toBeNull() // not a small worker
   expect(ag('lean-agent:worker-haiku', 'x'.repeat(3001))).toContain('3000')
   expect(ag('lean-agent:worker-haiku', 'x'.repeat(3001))).toContain('one step per job: the brief is 3001 chars, at most 3000 (workers.briefChars)')
   expect(ag('lean-agent:worker-haiku', 'x'.repeat(2674))).toBeNull() // the longest brief of the field data
@@ -160,7 +160,7 @@ test('Agent: at most threads.workers at once; a finished worker frees its slot; 
   expect(ag()).toBeNull()
   for (let i = 0; i < 10; i++) orchEnd(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku' }) // never below 0
   expect(ag()).toBeNull()
-  orchEnd(th, { tool: 'Read' }) // not an Agent call: ignored
+  orchEnd(th, { tool: 'Read' }) // not an Agent call
   expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku', prompt: 'y1' }, orchConfig({ threads: { workers: 1 } }))).toContain('at most 1')
 })
 
@@ -262,7 +262,7 @@ test('the reviewer has its own budget (REVIEWER_STEPS = 16 tool calls, the numbe
   expect(call({ ...rv, agentId: 'rv2' }, bash, orchConfig({ workers: { stepsByJob: { check: 3 } } }))).toBeNull() // (the check job's own number does not apply to it)
   const small = orchConfig({ workers: { steps: 2 } })
   expect([call({ ...rv, agentId: 'rv3' }, bash, small), call({ ...rv, agentId: 'rv3' }, bash, small), call({ ...rv, agentId: 'rv3' }, bash, small)].map(x => x === null)).toEqual([true, true, false])
-  // another subagent type (explorer)
+  // another subagent type
   const ex = { ...worker, agentType: 'lean-agent:explorer', agentId: 'ex1' }
   for (let n = 1; n <= 30; n++) expect(call(ex, bash)).toBeNull()
 })
@@ -344,11 +344,10 @@ test('contextstat: tokens by tool and size bucket, top results, delegated agains
   expect(contextText(s)).toContain('haiku share of model tokens: 43%')
 })
 
-// ---- wiring of the other 1.0.15 changes under the orchestrate rules
 test('a thread (a review thread too) keeps what the store-as-memory, review and MCP changes need', () => {
   orchReset()
   for (const tool of ['lean_thread', 'lean_run', 'lean_review', 'lean_report', 'lean_ask', 'lean_doctor']) expect(call(th, { tool: `mcp__lean-agent__${tool}` })).toBeNull()
-  // the review skill: git rev-parse / branch / diff --stat
+  // the review skill
   for (const command of ['git rev-parse HEAD', 'git branch --show-current', 'git -C /r/app diff main...HEAD --stat', 'git -C /r/app log --oneline -3']) expect(call(th, { tool: 'Bash', command })).toBeNull()
   const longPrompt = 'review this diff\nallow-cmd: git -C /r/app diff main...HEAD\n' + 'x'.repeat(4000)
   expect(call(th, { tool: 'Agent', subagent_type: 'lean-agent:reviewer', prompt: longPrompt, model: 'sonnet' })).toBeNull()
@@ -382,7 +381,7 @@ test('a worker trail: its newest Bash command and edited folder are kept, a call
   const w = { ...worker, agentId: 'wt1', job: 'run' }
   call(w, { tool: 'Bash', command: '  npm   test ', cwd: '/r/app/pkg' })
   call(w, { tool: 'Edit', file_path: '/r/app/src/a.ts' })
-  for (let i = 0; i < 6; i++) call(w, { tool: 'Bash', command: 'ls ' + i, cwd: '/r/app' }) // run budget 6: the calls past it never ran
+  for (let i = 0; i < 6; i++) call(w, { tool: 'Bash', command: 'ls ' + i, cwd: '/r/app' }) // run budget 6
   call(w, { tool: 'Bash', command: 'rm -rf never-ran', cwd: '/tmp/elsewhere' })
   expect(takeTrail('wt1')).toEqual({ cmd: 'ls 3', dir: '/r/app' })
   expect(takeTrail('wt1')).toEqual({})

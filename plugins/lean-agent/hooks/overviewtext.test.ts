@@ -38,7 +38,7 @@ test('a canned view (3 live threads, one needing the user, 2 approvals, one clos
   expect(heads).toEqual(['### Usage', '### Health', '### Standing approvals (2 active)', '### Sessions (3 · 2 need you · 3 unread)', '### Closed (1)', '### Recent threads and deliveries'])
   expect(text.split('\n')[0]).toBe('lean-agent overview 1.0.48 · the pane as tables')
   expect(text).not.toContain('nothing')
-  // the sessions table: id, title, state
+  // the sessions table: id, title
   expect(text).toContain('| id | title | state | running | queued | waiting | branch / review | usage | PR | last |')
   expect(text).toContain('| t8 | job t8 | asking | running | 2 | question | - | - | - | report of t8 |')
   expect(text).toContain('| t7 | job t7 | working | running | 1 | - | fix-a | 48k | - | report of t7 |')

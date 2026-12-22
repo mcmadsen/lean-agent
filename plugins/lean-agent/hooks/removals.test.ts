@@ -72,7 +72,7 @@ test('removals: a desk-only removal never reaches a thread: what a thread start 
       if (computed === 'overridden') expect([k, spawnEnv[k]]).toEqual([k, THREAD_ENV[k]]) // the thread's value is on its start
     }
   }
-  // connectors in particular (1.0.43)
+  // connectors in particular
   expect(DESK_ENV[CONNECTORS_ENV]).toBe('false')
   expect(THREAD_ENV[CONNECTORS_ENV]).toBe('false')
   expect(spawnEnv[CONNECTORS_ENV]).toBe('false')

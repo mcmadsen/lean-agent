@@ -45,13 +45,13 @@ test('allow-self-edit: refused without a recorded human prompt that names the th
   expect(none.text).toContain('no message typed by you in the last 24 h names t9. Give the command as PLAIN TEXT, never in a code block with a Run button')
   expect(none.text).toContain("ask with AskUserQuestion: 'Let t9 edit its worktree itself?'")
   await s.say('how is t9 going?') // names it, no instruction
-  await s.say('yes, let it edit the code') // an instruction, names nobody
+  await s.say('yes, let it edit the code') // an instruction
   await s.say('let t90 edit its worktree itself') // names another thread
   expect((await allowSelfEdit(s.host, 't9')).ok).toBe(false)
   await s.say("don't let t9 edit the code itself") // negated
   expect((await allowSelfEdit(s.host, 't9')).ok).toBe(false)
   await s.say('let t9 edit its worktree itself', { kind: 'plugin' }) // a relayed text is not the user's
-  await s.say('let t9 edit its worktree itself', null) // no origin at all: never recorded
+  await s.say('let t9 edit its worktree itself', null) // no origin at all
   expect((await allowSelfEdit(s.host, 't9')).ok).toBe(false)
   expect(grantsRaw(s)).toEqual([])
   expect(await selfEditRoots(s.host, 't9')).toEqual([])
@@ -104,7 +104,7 @@ test('the grant needs a thread with registered worktrees, an open thread; a forg
   await allowSelfEdit(s.host, 't9')
   const rows = grantsRaw(s)
   s.h.store.set('selfedit.grants', rows.map(r => ({ ...r, roots: ['/h', WT] })))
-  expect(await selfEditRoots(s.host, 't9')).toEqual([]) // roots changed: the signature fails
+  expect(await selfEditRoots(s.host, 't9')).toEqual([]) // roots changed
   s.h.store.set('selfedit.grants', [{ ...rows[0], sig: 'ab'.repeat(32) }])
   expect(await selfEditRoots(s.host, 't9')).toEqual([])
   s.h.store.set('selfedit.grants', rows)
@@ -125,7 +125,7 @@ test('a human click (the pane) or the human answer to the desk\'s canonical ques
   const q = selfEditQuestion('t9')
   const asked = [{ question: q.question, options: q.options }]
   expect(q.options.map(o => o.label)).toEqual(['Let t9 edit its worktree itself', 'Retry the worker with a narrower brief', 'Dismiss'])
-  // another label, free text, no answers
+  // another label, free text
   await bindSelfEditAnswers(s.host, asked, { [q.question]: 'Dismiss' })
   const sentTo: string[] = []
   const typed = await bindSelfEditAnswers(s.host, asked, { [q.question]: 'yes please, but only the README' }, async (t, text) => { sentTo.push(`${t}: ${text}`) })
@@ -139,7 +139,7 @@ test('a human click (the pane) or the human answer to the desk\'s canonical ques
   const lost = await bindSelfEditAnswers(s.host, asked, undefined)
   expect(lost.join()).toContain('could not be read')
   expect(await selfEditRoots(s.host, 't9')).toEqual([])
-  // the desk reframed the options: not used
+  // the desk reframed the options
   const bent = await bindSelfEditAnswers(s.host, [{ question: q.question, options: [{ label: q.options[0]!.label, description: 'edits everything, forever' }, ...q.options.slice(1)] }], { [q.question]: q.options[0]!.label })
   expect(bent.join()).toContain('NOT used')
   expect(await selfEditRoots(s.host, 't9')).toEqual([])
@@ -206,7 +206,7 @@ test('the user\'s recorded words that name a thread are offered to it through th
   expect(inbox).toContain('remove the legacy flag from the settings module, I own that decision')
 })
 
-// ---- the guard: the thread's own work inside the granted worktree only
+// ---- the guard
 const ctx = (selfEdit?: string[]) => ({ kind: 'thread' as const, home: '/h', threadDir: `${L}/threads/t9`, cwd: `${L}/threads/t9`, selfEdit })
 test('with the grant the thread\'s own Edit / Write / NotebookEdit / Read / Grep / Glob work', () => {
   const calls = [{ tool: 'Edit', file_path: `${WT}/a.ts` }, { tool: 'Write', file_path: `${WT}/sub/b.ts` }, { tool: 'NotebookEdit', notebook_path: `${WT}/n.ipynb` }, { tool: 'Read', file_path: `${WT}/a.ts` }, { tool: 'Grep', path: WT }, { tool: 'Glob', path: `${WT}/src` }]
@@ -245,5 +245,5 @@ test('the pane never shows an Open button without a prompt behind it: a denial c
   expect(await denialCard(h.host, 't9', { blocked: true, approval: 'git push', noPrompt: false, reportTs: 1_000_000, working: false, text: 'x' })).toBeNull()
   h.store.set('denial.rec.t9', { ts: 999_000, category: 'Destructive or Unwanted Actions', kind: 'worker', agent: 'x', roots: [] })
   expect(await denialCard(h.host, 't9', { blocked: true, approval: '', noPrompt: false, reportTs: 1_000_000, working: false, text: 'the worker was denied' })).toEqual({ category: 'Destructive or Unwanted Actions' })
-  expect(await denialCard(h.host, 't9', { blocked: true, approval: '', noPrompt: true, reportTs: 1_000_000, working: true, text: 'the worker was denied' })).toBeNull() // it is working: nothing
+  expect(await denialCard(h.host, 't9', { blocked: true, approval: '', noPrompt: true, reportTs: 1_000_000, working: true, text: 'the worker was denied' })).toBeNull() // it is working
 })

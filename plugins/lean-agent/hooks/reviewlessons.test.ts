@@ -71,7 +71,7 @@ test('selection: a small budget caps the block, a topic never takes more than it
   expect(g.picked.length).toBeGreaterThan(0)
   expect(g.text).toContain('### security')
   expect(g.picked.every(p => p.why.length > 0)).toBe(true)
-  // nothing relevant: only the general rule
+  // nothing relevant
   const none = await reviewLessons(h.host, 'proj', ['zzz/unrelated.bin'], 'binary', { log: false })
   expect(none.picked.filter(p => !p.general)).toEqual([]) // (the general slice is the next spec)
   expect(none.text).toContain(REUSE_RULE)
@@ -111,19 +111,19 @@ test('selection: a path hit and a keyword hit lead; lines with neither join as a
   expect(lead).toEqual(expect.arrayContaining([1, 2])) // path hit (#1) and strong keyword hit (#2)
   const gen = r.picked.filter(p => p.general)
   expect(gen.length).toBeGreaterThan(0)
-  expect(gen.length).toBeLessThanOrEqual(4) // 2 per topic, two topics hold the filler
+  expect(gen.length).toBeLessThanOrEqual(4) // 2 per topic
   for (const t of ['security', 'tests']) expect(gen.filter(p => p.topic === t).length).toBeLessThanOrEqual(2)
   expect(gen.map(p => p.id)).toContain(17) // the newest of its topic
   expect(gen.map(p => p.id)).not.toContain(11) // the older lines of a topic beyond the 2 stay out
   expect(r.text).toContain('(general)')
   expect(r.text).not.toMatch(/bump the schema version.*\(general\)/)
   expect(r.tokens).toBeLessThanOrEqual(DEFAULT_TOKENS)
-  // config review.lessonsFallback: 0 = off
+  // config review.lessonsFallback
   expect((await reviewLessons(h.host, 'proj', ['src/exporter/csv.ts'], diff, { log: false, fallback: 0 })).picked.some(p => p.general)).toBe(false)
   expect((await reviewLessons(h.host, 'proj', ['src/exporter/csv.ts'], diff, { log: false, fallback: 1 })).picked.filter(p => p.general).length).toBeLessThanOrEqual(2)
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { lessonsFallback: 99 } }))
   expect((await reviewLessons(h.host, 'proj', ['src/exporter/csv.ts'], diff, { log: false })).picked.filter(p => p.general).length).toBeLessThanOrEqual(6)
-  // a tiny budget: the general slice goes first
+  // a tiny budget
   const tiny = await reviewLessons(h.host, 'proj', ['src/exporter/csv.ts'], diff, { log: false, budget: 150 })
   expect(tiny.tokens).toBeLessThanOrEqual(150)
 })
@@ -145,7 +145,7 @@ test('learn: near-duplicates are skipped, a helper of a known name updates its l
   expect((await listLessons(h.host, 'proj'))).not.toContain('parseDate in src/lib')
   expect((await undoLessons(h.host, 'proj')).ok).toBe(true) // the helper update
   expect((await readLessons(h.host, 'proj')).find(l => l.family === 'shared-helpers')!.text).not.toContain('RFC')
-  expect((await undoLessons(h.host, 'proj')).ok).toBe(true) // the first batch: both lines gone
+  expect((await undoLessons(h.host, 'proj')).ok).toBe(true) // the first batch
   expect(await readLessons(h.host, 'proj')).toEqual([])
   expect((await undoLessons(h.host, 'proj')).ok).toBe(false)
   // the store has its own cap
@@ -259,7 +259,7 @@ test('import: the 0.45 layouts are copied to legacy-0.45 (originals stay), live 
   const before = snap()
   const again = await importLegacyLessons(h.host)
   expect(again.lines).toEqual([])
-  expect(snap()).toBe(before) // not one file changed (store, meta)
+  expect(snap()).toBe(before) // not one file changed
   // a line the user removed is not brought back by a later import
   await removeLesson(h.host, 'proj', 'constant time')
   await importLegacyLessons(h.host)
@@ -281,7 +281,7 @@ test('an install already migrated (marker present) gets the import through the v
   expect(h.files.get(`${L}/legacy-0.45/index.md`)).toContain('db-notes | Database notes')
   expect(h.files.get(`${L}/legacy-0.45/index.md`)).not.toContain('review-checklist-security |') // the review cards are lessons
   expect(await tidyLegacy(h.host)).toEqual([]) // done for this version
-  // forced re-run (migrate on a migrated install)
+  // forced re-run
   expect((await tidyLegacy(h.host, true)).join('\n')).not.toContain('imported')
   // a 0.45 process added one more line to the original file
   const reg = JSON.parse(h.files.get(`${L}/proj/review-learned.json`)!)
@@ -303,7 +303,6 @@ test('migrate on a fresh 0.45 home imports the lessons too; check warns while le
   expect((await check(h.host, '/plug')).join('\n')).toContain('proj: review lessons: 5 live')
 })
 
-// ---- the tool: lean_review lessons / learn / list / rm / undo / verify
 test('lean_review actions: lessons selects by base/head or paths through git, learn adds', async () => {
   const h = bigStore()
   h.files.set(`${L}/projects.json`, JSON.stringify({ proj: { path: '/repo' } }))
@@ -328,7 +327,7 @@ test('lean_review actions: lessons selects by base/head or paths through git, le
   expect(p.ok).toBe(true)
   // refs are plain refs
   expect((await threadTool(h.host, 't1', 'lean_review', { action: 'lessons', project: 'proj', base: '--output=/x', head: 'HEAD' })).ok).toBe(false)
-  expect((await lessonsFor(h.host, { project: 'nope' })).ok).toBe(false) // not registered, no repo
+  expect((await lessonsFor(h.host, { project: 'nope' })).ok).toBe(false) // not registered
   // learn / list / rm / undo
   const l = await threadTool(h.host, 't1', 'lean_review', { action: 'learn', project: 'proj', checklist: ['Brand new unique zebra lesson about giraffes'] })
   expect(l.ok).toBe(true)

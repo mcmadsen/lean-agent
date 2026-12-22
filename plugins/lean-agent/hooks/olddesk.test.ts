@@ -61,7 +61,7 @@ test('Restart desk: an unknown session id records nothing (no reminder follows);
   const b = world([row()])
   const f = await b.restart(OLD, async () => ({ ok: false, text: 'The Claude app is not running' }))
   expect(f.ok).toBe(false)
-  expect(await oldDeskStep(b.h.host, NEW, 'start')).toBeNull() // nothing took over: nothing to archive
+  expect(await oldDeskStep(b.h.host, NEW, 'start')).toBeNull() // nothing took over
   expect(b.h.files.has(NOTICE)).toBe(false)
 })
 
@@ -85,7 +85,7 @@ test('the reminder comes once per new desk turn (not again for the first turn af
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toContain('still open in the Claude app')
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toContain('still open in the Claude app')
   expect((await readOldDesk(w.h.host))?.said).toBe(3)
-  // the row is archived (listed as archived)
+  // the row is archived
   w.state.rows = [row({ archived: true })]
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull()
   expect(w.h.files.has(NOTICE)).toBe(false)
@@ -113,7 +113,7 @@ test('a desk session the listing never shows: said plainly, once per turn, and i
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull() // (the turn after the start)
   expect(await oldDeskStep(w.h.host, NEW, 'turn')).toContain('not in `claude agents`')
   w.h.clock.t += UNLISTED_MS + 1
-  expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull() // the window is over: it cannot repeat forever
+  expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull() // the window is over
   expect(w.h.files.has(NOTICE)).toBe(false)
   expect((await readOldDesk(w.h.host))?.done?.why).toContain('24 h')
   // a dismiss ends it earlier
@@ -167,14 +167,14 @@ test('a failing listing concludes nothing, and a never-seen old desk still ends 
   expect((await readOldDesk(w.h.host))?.done).toBeTruthy()
 })
 
-// ---- desk.closeOld: claude stop / claude rm
+// ---- desk.closeOld
 const QUIET = 'stopped; archive it in the app when you like'
 
 test('desk.closeOld stop (the default): a background old desk is stopped by id at the new', { timeoutMs: 20_000 }, async () => {
   const w = world([bg()])
   await w.restart()
   const said = await oldDeskStep(w.h.host, NEW, 'start')
-  expect(w.stops()).toEqual([['stop', OLD]]) // exactly `claude stop <id>`: no flag
+  expect(w.stops()).toEqual([['stop', OLD]]) // exactly `claude stop <id>`
   expect(w.rms()).toEqual([]) // stop keeps the app's row
   expect(said).toContain(QUIET)
   expect(said).not.toContain('right-click')
@@ -216,7 +216,7 @@ test('desk.closeOld remove: stop first, then claude rm by id once the row shows 
     const w = world([bg({ kind })], 0, 'remove')
     await w.restart()
     const said = await oldDeskStep(w.h.host, NEW, 'start')
-    expect(w.h.claudeCalls().filter(a => a[0] !== 'agents')).toEqual([['stop', OLD], ['rm', OLD]]) // in that order, no --discard-unpushed
+    expect(w.h.claudeCalls().filter(a => a[0] !== 'agents')).toEqual([['stop', OLD], ['rm', OLD]]) // in that order
     expect(said).toBeNull()
     expect(w.h.files.has(NOTICE)).toBe(false)
     const rec = await readOldDesk(w.h.host)
@@ -273,7 +273,7 @@ test('a working old desk is never stopped: it is tried again on the next desk tu
   const w = world([bg({ state: 'working', status: 'busy' })])
   await w.restart()
   expect(await oldDeskStep(w.h.host, NEW, 'start')).toContain('still open in the Claude app') // try 1: working
-  expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull() // the first turn: no repeated reminder
+  expect(await oldDeskStep(w.h.host, NEW, 'turn')).toBeNull() // the first turn
   expect((await readOldDesk(w.h.host))?.tries).toBe(2)
   expect(w.stops()).toEqual([])
   w.state.rows = [bg({ state: 'working', status: 'busy' })]
@@ -308,7 +308,7 @@ test('the listing is read again right before the stop: a desk that went busy in 
   const inner = w.h.claude.handler as (a: string[]) => any
   let lists = 0
   w.h.claude.handler = (a: string[]) => {
-    if (a[0] === 'agents' && ++lists === 2) w.state.rows = [bg({ state: 'working', status: 'busy' })] // the 2nd listing (the one before the stop)
+    if (a[0] === 'agents' && ++lists === 2) w.state.rows = [bg({ state: 'working', status: 'busy' })] // the 2nd listing
     return inner(a)
   }
   const said = await oldDeskStep(w.h.host, NEW, 'start')

@@ -204,7 +204,7 @@ test('ONE approval for a batch across work items: items apply in order, a later 
   expect(q).toContain('3. update: area Shop App\\Web, iteration Shop App\\Sprint 3')
   expect(q).toContain('4. comment: "Done in WI 4210."')
   expect(q).toContain('5. create: "New child" -> iteration Shop App\\Sprint 3, parent work item 4200')
-  expect(await listActions(w.h.host)).toHaveLength(1) // ONE request, ONE question
+  expect(await listActions(w.h.host)).toHaveLength(1) // ONE request
   const done = await go(w, r.id)
   expect(done.ok, done.text).toBe(true)
   expect(w.hits.map(x => `${x.method} ${x.url.split('/_apis/')[1]!.split('?')[0]}`)).toEqual(['PATCH wit/workitems/4210', 'PATCH wit/workitems/4210', 'PATCH wit/workitems/4211', 'POST wit/workItems/4212/comments', 'POST wit/workitems/$Task'])
@@ -252,7 +252,7 @@ test('at most actions.maxPending requests wait (default 10); the refusal says ho
   expect((await two.ask(cmt(1))).ok).toBe(true)
   expect((await two.ask(cmt(2))).ok).toBe(true)
   expect((await two.ask(cmt(3))).text).toContain('already has 2 of 2 requests waiting')
-  const out = world({ actions: { maxPending: 99 } }) // out of range: the default
+  const out = world({ actions: { maxPending: 99 } }) // out of range
   for (let i = 1; i <= 10; i++) await out.ask(cmt(i))
   expect((await out.ask(cmt(11))).ok).toBe(false)
 })
@@ -280,7 +280,7 @@ test('assign to me: "me" and "@me" are the signed-in Azure DevOps identity (read
   // inside a batch, and in a create
   expect((await w2.ask({ kind: 'batch', items: [cmt(1), upd(4210, { assignedTo: 'nobody@elsewhere.test' })] })).ok).toBe(false)
   expect((await w2.ask(task('T', { assignedTo: 'nobody@elsewhere.test' }))).text).toContain('no Azure DevOps identity matches')
-  // the lookup cannot be done: said so
+  // the lookup cannot be done
   const w3 = world(undefined, { identityFails: true })
   const down = await w3.ask(upd(4210, { assignedTo: 'ann@example.test' }))
   expect(down.ok).toBe(false)

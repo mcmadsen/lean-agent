@@ -148,7 +148,7 @@ test('a hash git cannot resolve stays text with a one-line warning; the others a
 
 test('a backticked hash, a hash in a URL, in a code block and in an existing link are untouched; converting twice changes nothing', async () => {
   const keep = ['`a1b2c3d4e5` and', '```', '9f8e7d6c5b', '```', `https://dev.azure.com/acme/Shop%20App/_git/shop-api/commit/${full('a1b2c3d4e5')}`, 'and [0c1d2e3f4a](https://example.test/x)'].join('\n')
-  expect(await ctxFor('https://dev.azure.com/acme/Shop%20App/_git/shop-api', keep)).toBe(null) // no bare hash: git is not even asked
+  expect(await ctxFor('https://dev.azure.com/acme/Shop%20App/_git/shop-api', keep)).toBe(null) // no bare hash
   const text = `${keep}\n${EVIDENCE}`
   const commits = await ctxFor('https://dev.azure.com/acme/Shop%20App/_git/shop-api', text)
   const once = checkAdoText(text, { kind: 'pr-comment', commits })

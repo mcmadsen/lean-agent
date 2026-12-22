@@ -16,7 +16,7 @@ const PANE = {
 
 // the plugin's own folder
 
-// a fresh home: no desk folder, no opener
+// a fresh home: no desk folder
 function fresh(on: any, cwd: string) {
   resetLocks()
   resetViewCache()
@@ -114,7 +114,7 @@ test('the desk pane shows the Setup / repair button and the fix lines after pres
   await start($)
   const ui = await $.ui.mount(PANE as any)
   expect(await ui.find({ type: 'Button', text: /Setup \/ repair/ })).toBeFalsy() // 1.0.35: the action row is in the unfolded header card
-  expect(await toolbarTitle(ui)).toContain('Sessions (0)') // the list of sessions (1.0.32)
+  expect(await toolbarTitle(ui)).toContain('Sessions (0)') // the list of sessions
   await openHeader(ui)
   expect(await ui.find({ type: 'Button', text: /Setup \/ repair/ })).toBeTruthy()
   await ui.press({ key: 'repair' })
@@ -156,7 +156,7 @@ test('an opener that fails says what to do instead (its first line, then the by-
   expect(await ui.find({ type: 'Text', text: /Could not open the Claude app: The application cannot be opened; start a new session in ~\/lean-agent-desk by hand$/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /second line/ })).toBeFalsy()
   expect(desktopCalls(h)).toHaveLength(0)
-  // no output at all: the exit code says it
+  // no output at all
   h.opener.handler = () => ({ exitCode: 2, stdout: '' })
   await ui.press({ key: 'open-desk' })
   expect(await ui.find({ type: 'Text', text: /Could not open the Claude app: open exited 2; start a new session/ })).toBeTruthy()

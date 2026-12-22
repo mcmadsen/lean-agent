@@ -48,7 +48,7 @@ test('default: at 1x, 2x and 5x the limit nothing restarts, compacts or stops th
   expect(w.seen.notes).toBe(0)
   expect(w.h.files.get(handoverFile('/h'))).toContain('# Desk handover') // (script only: the click is instant)
   expect([...w.h.files.keys()].some(k => /auto-restarts|auto-started|desk-autorestart/.test(k))).toBe(false) // no record of an automatic restart
-  // the other reasons are off too: an update
+  // the other reasons are off too
   expect(await autoRestartDesk(w.h.host, { tokens: 1000, sid: 'desk-sess-1', inApp: true, skew: 'code 1.0.1 is running but 1.0.2 is installed', toolsLost: 'no SendMessage tool', restart: async () => ({ ok: (w.seen.restarts++, true), text: 'opened' }) })).toBe('off')
   expect(w.seen.restarts).toBe(0)
 })
@@ -61,10 +61,10 @@ test('default: ONE toast when the context first crosses the limit, not at every 
   w.h.files.delete(handoverFile('/h'))
   await deskTick(w.h.host, w.deps(104_000))
   expect(w.seen.toasts).toEqual(['desk 104k of 100k: above its limit, press Restart desk when it suits you'])
-  expect(w.h.files.has(handoverFile('/h'))).toBe(true) // written again at the limit (once)
+  expect(w.h.files.has(handoverFile('/h'))).toBe(true) // written again at the limit
   for (const t of [110_000, 150_000, 500_000]) await deskTick(w.h.host, w.deps(t))
   expect(w.seen.toasts).toHaveLength(1)
-  await deskTick(w.h.host, w.deps(20_000)) // a restart (or a compaction): below again
+  await deskTick(w.h.host, w.deps(20_000)) // a restart (or a compaction)
   await deskTick(w.h.host, w.deps(101_000))
   expect(w.seen.toasts).toHaveLength(2)
 })

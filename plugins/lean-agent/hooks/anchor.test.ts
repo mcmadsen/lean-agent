@@ -54,7 +54,7 @@ test('checkAnchor: a deleted file allows only side left; a binary file and an un
   expect(checkAnchor('t5', f, { file: 'src/gone.ts', line: 2, side: 'right' })).toContain('the PR deletes that file')
   expect(checkAnchor('t5', f, { file: 'logo.png', line: 1, side: 'right' })).toContain('no text lines')
   expect(checkAnchor('t5', f, { file: 'big.sql', line: 1, side: 'right' })).toBe(CANNOT_VERIFY)
-  expect(checkAnchor('t5', f, { file: 'src/n.ts', line: 2, side: 'right' })).toBeNull() // an added file: every line is new
+  expect(checkAnchor('t5', f, { file: 'src/n.ts', line: 2, side: 'right' })).toBeNull() // an added file
   expect(checkAnchor('t5', f, { file: 'src/n.ts', line: 1, side: 'left' })).toContain('removed ranges: none')
   expect(CANNOT_VERIFY).toBe('could not verify the anchor: not sent')
 })
@@ -115,7 +115,7 @@ test('verifyAnchors (Azure DevOps): the last iteration, its changes and the file
   expect(calls[0]!.url).toBe(`${AZ}/pullRequests/42/iterations?api-version=7.1`)
   expect(calls[1]!.url).toBe(`${AZ}/pullRequests/42/iterations/2/changes?$top=2000&api-version=7.1`)
   const d = calls.filter(c => c.method === 'POST')
-  expect(d).toHaveLength(1) // one diff per file, read once
+  expect(d).toHaveLength(1) // one diff per file
   expect(d[0]!.body).toEqual({ fileDiffParams: [{ path: '/src/a.ts', originalPath: '/src/a.ts' }], baseVersionCommit: 'cCommit', targetVersionCommit: 'sCommit' })
 })
 

@@ -19,7 +19,8 @@ const STARTS = /^\s*it was typed into the terminal\b/i
 // 1.0.64: text lean-agent writes into a prompt is never the user's words. A MARK (a wake, a desk message) makes the whole prompt the mod's, a
 // SENTENCE only itself (a thread drops the whole prompt: memorycapture.ts). Literal copies, no cycle: memorycapture.test.ts checks each builder
 const SENTENCE_END = /(?<=[.!?])\s+/
-const MOD_MARKS = ['[lean-agent] message from the desk', '<!-- lean:n=']
+export const PR_REPORT = '[lean-agent] PR check report' // 1.0.67: the first words of prreport.ts's report
+const MOD_MARKS = ['[lean-agent] message from the desk', '<!-- lean:n=', PR_REPORT]
 export const MOD_SENTENCES = ['Answer status requests with a short lean_report as a side effect', 'Resume the work now (task:', 'The machine restarted and stopped you.', 'The usage limit reset; check your worktree state', "You were waiting for the desk's answer to", "You were waiting for the user's answer or approval", 'New instructions from the desk are at the END of this prompt']
 const sentOf = (s: string) => MOD_SENTENCES.some(m => s.includes(m))
 export const modText = (text: string): boolean => MOD_MARKS.some(m => text.includes(m)) || sentOf(text)

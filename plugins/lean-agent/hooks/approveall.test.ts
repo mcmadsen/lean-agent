@@ -31,7 +31,7 @@ const DESK = { role: 'desk', inApp: false, first: false }
 
 const ME = { id: 'aaaa-1111', uniqueName: 'joe@example.test', displayName: 'Joe Example' }
 const ANN = { id: 'bbbb-2222', uniqueName: 'ann@example.test', displayName: 'Ann Example' }
-// the forge: PR 42 and 44 (auto-complete) and work item 7788 are the user's, PR 43 and work item 7799 are not
+// the forge: PR 42 and 44
 function world(actions: Record<string, unknown> = {}, o: { row?: object; remote?: string; prs?: number[] } = {}) {
   const h = fakeHost(null)
   resetLocks()
@@ -127,7 +127,7 @@ test('only the user\'s own typed command makes the question', { timeoutMs: 20_00
   expect(await none(typed(`${CMD} 30`), { first: true })).toContain('the first message')
   // the status changes nothing
   expect(await none(typed(CMD))).toContain('off')
-  // the user: the chat box, the phone
+  // the user: the chat box
   for (const [e, o] of [[typed(`${CMD} 30`), {}], [typed(`${CMD} 30 min`, { origin: { kind: 'bridge' } }), {}], [typed(` ${CMD} 30 `, { origin: { kind: 'sdk' } }), { inApp: true }]] as const) {
     expect(asked(await typedApproveAll(s.host, e, { ...DESK, ...o })).question).toContain('for 30 minutes')
     expect(await liveWindow(s.host)).toBeNull() // (the command alone opens nothing)
@@ -319,7 +319,7 @@ test('stop: revoke all, "stop writes"; the list shows the window', { timeoutMs: 
   expect((await revokeAllNow(s.host, { label: 'everything' }, 'user')).line).toContain('1 approve-all window')
   expect(await liveWindow(s.host)).toBeNull()
   expect(await takeSummary(s.host)).toContain('stopped: user')
-  // any revoke order, whatever it names
+  // any revoke order
   for (const f of [() => revokeByWords(s.host, 'stop writes'), () => revokeByWords(s.host, 'revoke t9'), () => revokeByWords(s.host, 'revoke PR 4321'), () => revokeAllNow(s.host, { thread: 't9', label: 'of t9' }, 'user'), () => leanThread(s.host, '/p', { action: 'revoke-writes', tN: 't9' } as any)]) {
     s.h.clock.t += 1000
     await s.on()
@@ -443,7 +443,7 @@ test('whose target: the thread\'s own or created by the user, in the project\'s 
     ['batch', { items: [{ kind: 'ado-pr-comment', params: B }, { kind: 'ado-pr-comment', params: { ...B, pr: 43 } }] }],
   ]
   for (const [k, p] of no) expect([k, p, !!(await why(k, p))]).toEqual([k, p, true])
-  // the thread's own (not created by the user), but never the PR it only reviews
+  // the thread's own
   const own = (how: string) => world({}, { row: { pr: { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', id: 43, since: 1, how }, workItems: [7799], source: { id: 7799 } } })
   expect(await why('ado-pr-comment', { ...B, pr: 43 }, own('it opened the PR'))).toBeNull()
   expect(await why('ado-workitem-comment', { ...WI, id: 7799, body: 'x' }, own('x'))).toBeNull()
@@ -466,7 +466,7 @@ test('runs: only plain, on the thread\'s own branch, of the project\'s own repos
   const why = (x: object) => targetWhy(s.host, 't5', 'ado-pipeline-run', { ...R, ...x })
   expect([await why({}), await why({ branch: 'refs/heads/feature/x' })]).toEqual([null, null])
   for (const x of [{ templateParameters: { env: 'prod' } }, { variables: { a: 'b' } }, { stagesToSkip: ['test'] }, { commit: 'a'.repeat(40) }, { branch: undefined }, { branch: 'main' }, { branch: 'other' }, { branch: 'refs/tags/feature/x' }, { branch: 'refs/pull/42/merge' }, { project: 'Other' }, { pipeline: 9 }, { branch: 'feature/root' }, { branch: 'forged' }]) expect([x, !!(await why(x))]).toEqual([x, true])
-  // an open PR of the branch: the user's is fine; with auto-complete, of someone else or unreadable: asked
+  // an open PR of the branch
   for (const [prs, ok] of [[[42], true], [[44], false], [[42, 43], false], [undefined, false]] as const) { s.lists.prs = prs as any; expect([prs, (await why({})) === null]).toEqual([prs, ok]) }
   s.lists.prs = []
   s.h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app', guards: { 'push-deny': ['feature/*'] } } }))

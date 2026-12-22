@@ -53,7 +53,7 @@ test('config pane.theme: on sets the look ONCE at the session start; lean_doctor
   w.h.files.set(`${L}/config.json`, CONFIG('on'))
   await start($)
   expect(w.sets).toHaveLength(1)
-  expect(Object.keys(w.sets[0]!)).toEqual(['colors']) // only colors: no backdrop, sound or style
+  expect(Object.keys(w.sets[0]!)).toEqual(['colors']) // only colors
   expect(w.clears).toHaveLength(0)
   const rec = await readLook(w.h.host)
   expect([rec?.on, rec?.isDrawn]).toEqual([true, true])
@@ -73,7 +73,7 @@ test('lookStep: only a config that went from on to off clears; never otherwise',
   const calls: string[] = []
   const $ = { theme: { set: async () => (calls.push('set'), { isDrawn: true }), clear: async () => (calls.push('clear'), { isDrawn: false }) } }
   expect(await themeWanted(h.host)).toBe(false)
-  expect(await lookStep($, h.host)).toBe('untouched') // never on: nothing, even
+  expect(await lookStep($, h.host)).toBe('untouched') // never on: nothing
   h.files.set(`${L}/config.json`, CONFIG('off'))
   expect(await lookStep($, h.host)).toBe('untouched')
   expect(calls).toEqual([])

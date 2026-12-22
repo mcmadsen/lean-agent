@@ -113,7 +113,7 @@ test('the wait is a sleep process with a timeout above the sleep; one call waits
     expect(c.argv).toEqual(['sleep', '45'])
     expect(c.timeoutMs!).toBeGreaterThan(45_000)
   }
-  expect(s.slept()).toBe(12) // 12 x 45 s = 9 min, then the answer
+  expect(s.slept()).toBe(12) // 12 x 45 s = 9 min
   // a wait inside the cap is not capped
   const w = setup({ 'runs show --id 7': [ok(run(7, 'inProgress'))] })
   const wr = await runCi(w.host, { ...ADO, id: 7, waitMinutes: 3 })
@@ -210,7 +210,6 @@ test('a bad request runs nothing: write-ish or unknown fields, a bad host, id, o
   await expect(runCi(s.host, { ...ADO, id: 1, waitMinutes: 30 })).resolves.toBeDefined() // 30 is the top of the range
 })
 
-// ---- through the tool: a thread
 test('lean_run {ci} through the engine: a result, an error on a failed run, a refusal for a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })
   resetLocks()
@@ -245,7 +244,6 @@ test('lean_run {ci} through the engine: a result, an error on a failed run, a re
   expect(h.files.get(`${L}/refusals.jsonl`) ?? '').toContain('run-refused')
 })
 
-// ---- the engine counts a tool hook's own time
 test('lean_run {ci} waits through the process API: a $.clock.sleep inside the tool hook would', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })
   resetLocks()
@@ -274,7 +272,7 @@ test('lean_run {ci} waits through the process API: a $.clock.sleep inside the to
   expect(done.isError).toBeUndefined()
   expect(JSON.stringify(done)).toContain('301: completed / succeeded')
   expect(h.calls.filter(c => c.argv[0] === 'sleep')).toHaveLength(3)
-  // an unfinished run: capped at 9 minutes
+  // an unfinished run
   const still: any = await call({ ci: { ...ADO, build: 302, waitMinutes: 30 } })
   expect(still.isError).toBeUndefined()
   expect(JSON.stringify(still)).toContain('build 302 still inProgress after 9 min (asked to wait 30; one call waits at most 9): call again')

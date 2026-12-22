@@ -125,7 +125,7 @@ test('config review.effort xhigh / max applies without an ask and a push-bound r
   const r = await tool(h, FULL)
   expect(meta(r)).toMatchObject({ effort: 'xhigh' })
   expect(r.text).toContain('pass effort: "xhigh"')
-  const low = setup({ review: { effort: 'medium' } }) // push-bound stays high, as before
+  const low = setup({ review: { effort: 'medium' } }) // push-bound stays high
   expect(meta(await tool(low, FULL)).effort).toBeUndefined()
 })
 

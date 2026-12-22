@@ -22,7 +22,7 @@ test('the forge lists: own open PRs only (drafts kept); another user\'s PR and a
   const g = githubMine([{ number: 7, state: 'open', draft: true, title: 'x', user: { login: 'User-A' }, head: { ref: 'f7' }, base: { ref: 'main' } }, { number: 8, state: 'open', user: { login: 'user-b' } }, { number: 9, state: 'closed', user: { login: 'user-a' } }], 'user-a', GH)
   expect(g.map(p => [p.n, p.draft, p.url])).toEqual([[7, true, 'https://github.com/acme/repo-b/pull/7']])
   expect(githubMine([{ number: 7, state: 'open', user: { login: 'user-a' } }], '', GH)).toEqual([])
-  // a PR from a fork: its branch is not in this repository (no Fix)
+  // a PR from a fork
   const fk = [...githubMine([{ number: 7, state: 'open', user: { login: 'user-a' }, head: { ref: 'main', repo: { full_name: 'user-a/repo-b' } }, base: { ref: 'main', repo: { full_name: 'acme/repo-b' } } }], 'user-a', GH), ...azureMine({ value: [ado(6, { forkSource: { repository: {} }, mergeStatus: 'conflicts' })] }, ME, AZ)]
   expect(fk.map(p => [p.fork, fixable(p)])).toEqual([[true, []], [true, []]])
   expect(myPrLine(fk[1]!, 0, 0)).toContain('fork: not fixable here')

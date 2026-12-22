@@ -35,7 +35,7 @@ test('the thread\'s own words that tell the user to press Open are cut from a de
   expect(withoutPress('Worker denied. Needs the user\'s yes in t1\'s own session; press Open t1 in the pane. Path: a.ts')).not.toMatch(/Open|yes/)
 })
 
-// ---- through the engine (register.tsx)
+// ---- through the engine
 async function session($: any, on: any, reply: (e: any) => any) {
   const h = fakeHost(on, { orchestrate: true })
   on('classic.SubagentStop', () => ({}))
@@ -70,7 +70,7 @@ test('through the engine: the classifier\'s denial arrives as the Agent call\'s 
   const a: any = await $.tool.call(own)
   expect(a.deny).toBeUndefined()
   expect((a.context ?? []).join('\n')).not.toContain('the worker was denied')
-  for (const t of [{ tool: 'Write', file_path: `${WT}/src/new.ts` }, { tool: 'NotebookEdit', notebook_path: `${WT}/n.ipynb` }, { tool: 'Read', file_path: `${WT}/src/a.ts` }, { tool: 'Grep', path: WT, pattern: 'x' }, { tool: 'Glob', path: WT, pattern: '*.ts' }]) expect(((await $.tool.call(t as any)) as any).deny).toBeUndefined() // all six tools; a Read needs no limit here
+  for (const t of [{ tool: 'Write', file_path: `${WT}/src/new.ts` }, { tool: 'NotebookEdit', notebook_path: `${WT}/n.ipynb` }, { tool: 'Read', file_path: `${WT}/src/a.ts` }, { tool: 'Grep', path: WT, pattern: 'x' }, { tool: 'Glob', path: WT, pattern: '*.ts' }]) expect(((await $.tool.call(t as any)) as any).deny).toBeUndefined() // all six tools
   const out: any = await $.tool.call({ tool: 'Edit', file_path: '/real/elsewhere/a.ts' } as any)
   expect(out.deny).toContain('the worker was denied (Undermining Oversight): your own edits in')
   expect(((await $.tool.call({ tool: 'Edit', file_path: '/h/.lean-agent/config.json' } as any)) as any).deny).toBeDefined() // never lean state

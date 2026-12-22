@@ -191,7 +191,7 @@ test('a lite thread registers lean_review, lean_script, lean_goal and lean_remem
   for (const n of ['lean_report', 'lean_ask', 'lean_run']) expect([n, lite.find(s => s.name === n)?.isDeferred]).toEqual([n, false])
   const cut = Math.round(LITE_DEFERRED_TOOLS.reduce((n, d) => n + size(lite.find(s => s.name === d)!), 0) / 4)
   ;(globalThis as any).console?.log(`tool schemas, lite thread: ${tokens(lite)} tokens loaded (${cut} deferred: ${LITE_DEFERRED_TOOLS.join(', ')})`)
-  expect(cut).toBeGreaterThanOrEqual(1000) // measured 1852 (lean_review 996)
+  expect(cut).toBeGreaterThanOrEqual(1000) // measured 1852
 })
 
 test('a thread without the lite flag (or a lite one restarted on sonnet / high) loads every tool', { timeoutMs: 20_000 }, async ($, on) => {

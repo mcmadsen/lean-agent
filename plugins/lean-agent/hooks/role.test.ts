@@ -10,7 +10,7 @@ test('an unknown session id in a thread folder is that thread, never a desk; its
   const o = { cwd: '/h/.lean-agent/threads/t1', sid: 'sess-copy-with-a-new-id' }
   expect(await resolveRole(h.host, o)).toEqual({ kind: 'thread', id: 't1' })
   expect(await resolveRole(h.host, { ...o, cwd: '/h/.lean-agent/threads/t1/wt/x' })).toEqual({ kind: 'thread', id: 't1' })
-  expect(await resolveRole(h.host, { ...o, sid: '' })).toEqual({ kind: 'thread', id: 't1' }) // no id at all: the folder still decides
+  expect(await resolveRole(h.host, { ...o, sid: '' })).toEqual({ kind: 'thread', id: 't1' }) // no id at all
   expect(await recordSid(h.host, 't1', o.sid)).toBe(true)
   expect(JSON.parse(String(h.files.get('/h/.lean-agent/threads/t1/thread.json'))).sids).toEqual(['sess-copy-with-a-new-id'])
   // from then on the copy is found by its id from any folder

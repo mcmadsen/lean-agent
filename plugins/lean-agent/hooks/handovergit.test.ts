@@ -41,9 +41,9 @@ test('a stale snapshot is recomputed once, written back, and the handover prints
   try {
     const p = (await buildHandover(h.host, '/h', THREAD as any, 'Because.', [])).prompt
     expect(ran(st, 'status --short')).toBe(1) // computed once
-    expect(p.split('src/a.ts | 9 +++++++++').length).toBe(2) // one number for the file, the new one
+    expect(p.split('src/a.ts | 9 +++++++++').length).toBe(2) // one number for the file
     expect(p).not.toContain('src/a.ts | 2 +-')
-    expect(p).toContain('git as of 1970-01-01 00:18:40Z (computed now): commit abc1234, worktree dirty') // the commit, dirty or not, and when
+    expect(p).toContain('git as of 1970-01-01 00:18:40Z (computed now): commit abc1234, worktree dirty') // the commit, dirty or not
     const back = (await readSnapshot(h.host, '/h', 't1'))!
     expect(back.diffStat).toContain('| 9 +++++++++') // written back
     expect(back.gitAt).toBe(1_120_000)

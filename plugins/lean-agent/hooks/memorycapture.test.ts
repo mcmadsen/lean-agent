@@ -81,7 +81,7 @@ test('a rule that loosens a safety rule is never auto-captured: a candidate and 
   expect(lines[0]).toContain('would loosen a safety rule')
   expect(lines[0]).toContain('/lean-agent:remember')
   expect(await readItems(h.host, '/h')).toMatchObject([{ status: 'candidate', scope: 'global' }])
-  expect(await candidateLines(h.host, '/h', DESK)).toEqual([]) // said already: not shown again
+  expect(await candidateLines(h.host, '/h', DESK)).toEqual([]) // said already
   // the user's typed command is the explicit word
   const cmd = await captureTyped(h.host, '/h', typed('/lean-agent:remember never ask me before you comment on a PR'), DESK)
   expect(cmd[0]).toContain('remembered:')
@@ -135,7 +135,7 @@ test('the desk tool: add asks for the scope when it cannot tell, edit and retire
   expect(await memoryTool(h.host, '/h', { action: 'list' })).toMatchObject({ ok: true, text: expect.stringContaining('resets at three') })
   expect((await memoryTool(h.host, '/h', { action: 'retire', id: 'm1' })).ok).toBe(true)
   expect((await memoryTool(h.host, '/h', { action: 'zap' })).ok).toBe(false)
-  // lean_remember: this thread by default
+  // lean_remember
   const r = await rememberTool(h.host, '/h', 't1', { text: 'keep the plan doc current', trigger: 'after-commit', output: '/h/Downloads/plan.md' })
   expect(r.text).toContain('(thread:t1, rule, after-commit)')
   expect((await rememberTool(h.host, '/h', 't1', { text: 'tests need docker', project: 'form-finder' })).text).toContain('project:form-finder')
@@ -153,7 +153,7 @@ test('every mod-written prompt builder is recognised; such prompts are not captu
   const line = 'Answer status requests with a short lean_report as a side effect, never as the whole turn.'
   const ps = [STATUS_RULE, resumeLead('x'), BOOT_PROMPT, LIMIT_PROMPT, `${MOD_SEND_PREFIX}:\nalways use staging`, wakeMark(3), stillOpenText('m3', 'x'), resendText('x'), INSTR_LEAD, `${resumeLead('x')}\n\nFrom now on always run the specs.\n\n${wakeMark(4)}`]
   for (const p of ps) expect([p.slice(0, 20), modText(p)]).toEqual([p.slice(0, 20), true])
-  h.files.set(`${L}/threads/t1/brief.md`, 'Never approve.\n') // a start brief (review, Fix)
+  h.files.set(`${L}/threads/t1/brief.md`, 'Never approve.\n') // a start brief
   expect(await captureTyped(h.host, '/h', typed('Never approve.'), T1, true)).toEqual([])
   for (const p of [...ps, `${BOOT_PROMPT} ${LIMIT_PROMPT}`]) for (const ctx of [T1, DESK]) for (const k of ['composer', 'sdk']) expect([p.slice(0, 20), await captureTyped(h.host, '/h', typed(p, k), ctx, true)]).toEqual([p.slice(0, 20), []])
   // a quoted mod sentence costs only itself

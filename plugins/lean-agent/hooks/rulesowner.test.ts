@@ -74,12 +74,12 @@ test('a learned rule for area/** extends area/.claude/rules/x.md: no root rule f
   const p = await plan(setup())
   expect(p.upstream).toHaveLength(1)
   const u = p.upstream[0]!
-  expect(u).toMatchObject({ rule: 'area.md', target: 'area/.claude/rules/x.md', merge: true, paths: ['area/**'] }) // its own paths, not the learned rule's copy
+  expect(u).toMatchObject({ rule: 'area.md', target: 'area/.claude/rules/x.md', merge: true, paths: ['area/**'] }) // its own paths
   expect(u.owner).toMatchObject({ kind: 'rule', exists: true, index: 'area/.claude/rules/README.md' })
   expect(p.upstream.some(x => x.target.startsWith('.claude/rules/'))).toBe(false)
   expect(p.files.some(f => f.path === 'area/.claude/rules/x.md' && f.load === 'scoped')).toBe(true)
   expect(u.text).toContain('settlement job must run after the export job')
-  expect(u.text).not.toContain('idempotency') // x.md says it, in other words
+  expect(u.text).not.toContain('idempotency') // x.md says it
   expect(u.text).not.toContain('five attempts') // the linked doc says it
   const by = Object.fromEntries(p.lines.map(l => [l.text.slice(0, 18), l]))
   expect(by['Retried webhooks m']).toMatchObject({ decision: 'drop', owner: 'area/.claude/rules/x.md' })
@@ -166,7 +166,7 @@ test('C: a near line is flagged for the writer to read, not dropped on words alo
 test('I: generated and ignored paths are unknown, a relative path is resolved beside the file', async () => {
   const h = setup({ tracked: ['area/CLAUDE.md', 'area/src/deep/file.ts', 'scripts/run.sh'], files: { 'area/CLAUDE.md': '# area\n\n- Output goes to `dist/out.js` and `coverage/lcov.info` after a build of the area.\n- Start with `src/deep/file.ts` and `scripts/run.sh` before changing the area code.\n- Old helpers are in `src/gone/old.ts` and `src/gone/older.ts` of the area code.\n' } })
   const s = (await plan(h)).stale.filter(x => x.file === 'area/CLAUDE.md')
-  expect(s.map(x => x.line)).toEqual([5]) // the first line: generated; the second
+  expect(s.map(x => x.line)).toEqual([5]) // the first line
   expect(s[0]!.missing).toEqual(['src/gone/old.ts', 'src/gone/older.ts'])
 })
 

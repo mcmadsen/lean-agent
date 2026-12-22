@@ -6,7 +6,7 @@ import type { W } from './cleanworld'
 
 const WT = `${L}/worktrees/acme`
 const JS = { 'package.json': '{}', 'package-lock.json': '{}', 'src/a.ts': 'a', 'node_modules/x/index.js': 'x' }
-// a KEPT worktree: its owner thread t1 is open
+// a KEPT worktree
 const kept = (o: Partial<W> = {}): W => ({ name: 'kept', thread: 't1', ignored: ['node_modules/'], files: JS, ...o })
 const go = async (wts: W[], extra: Record<string, unknown> = {}) => {
   const w = world({ wts, threads: { t1: 'open', t9: { state: 'closed', closedAt: NOW - 60 * DAY } }, ...extra })
@@ -44,7 +44,7 @@ test('a kept worktree idle 14+ days loses node_modules only: the source, the man
 })
 
 test('only what git lists as IGNORED and nothing tracked: an untracked non-ignored folder, a', async () => {
-  const a = await go([kept({ ignored: [] })]) // node_modules is not ignored (untracked)
+  const a = await go([kept({ ignored: [] })]) // node_modules is not ignored
   expect(a.deps).toEqual([])
   const b = await go([kept({ tracked: ['node_modules'] })])
   expect(b.deps).toEqual([])
@@ -110,7 +110,7 @@ test('a dependency folder written lately (an install or a build an hour ago) is 
   const plan = await buildPlan(w.h.host)
   expect(plan.cands.filter(c => c.cat === 'deps')).toEqual([])
   expect(plan.prot.filter(p => p.cat === 'deps').map(p => p.label)).toEqual([expect.stringContaining('node_modules: something in it was modified in the last 14 d')])
-  // quiet at plan time, written meanwhile
+  // quiet at plan time
   const q = await go([kept()])
   expect(q.deps.length).toBe(1)
   q.w.age(`${WT}/kept/node_modules/x/index.js`, 0.05)
@@ -153,7 +153,7 @@ test('a worktree with no owner thread: the cleanup log carries the note', async 
   w.age(`${WT}/free/node_modules`, 30)
   const plan = await buildPlan(w.h.host)
   expect(plan.cands.filter(c => c.cat === 'deps')).toEqual([]) // (no registry entry: not a candidate at all)
-  const w2 = world({ wts: [{ name: 'free', thread: 't5', dirty: 1, ignored: ['node_modules/'], files: JS }] }) // dirty: kept; its owner t5 has no folder at all
+  const w2 = world({ wts: [{ name: 'free', thread: 't5', dirty: 1, ignored: ['node_modules/'], files: JS }] }) // dirty: kept
   w2.age(`${WT}/free/node_modules`, 30)
   const plan2 = await buildPlan(w2.h.host)
   const res = await executePlan(w2.h.host, plan2, { mode: 'auto' })

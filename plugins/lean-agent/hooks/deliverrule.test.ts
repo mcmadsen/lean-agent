@@ -43,12 +43,12 @@ test('the 4-delivery sequence of the field report: deliver, rule, deliver passes
   await s.say('save the plan in Downloads')
   const one = await s.go()
   expect(one.ok, one.text).toBe(true)
-  // 2. a new version: the target is the mod's own delivery, the question comes
+  // 2. a new version
   s.h.files.set(PLAN, 'plan v2')
   const two = await s.go()
   expect(two.ok).toBe(false)
   expect(two.data.targetState).toBe('own')
-  // 3. the user types the rule (the command)
+  // 3. the user types the rule
   const lines = await s.type(REMEMBER)
   expect(lines.join('\n')).toContain('remembered')
   expect(lines.join('\n')).toContain('applies to deliver of plan.md in Downloads when the target is your last delivery, unedited')
@@ -160,7 +160,7 @@ test('parseDeliverRule: a named file + overwrite / replace + without asking; a n
   expect(parseDeliverRule('Overwrite plan.md in Downloads without asking me.')).toEqual({ file: 'plan.md', folder: 'Downloads' })
   expect(parseDeliverRule('overwrite ~/Documents/reports/plan-v2.pdf without asking')).toEqual({ file: 'plan-v2.pdf', folder: '~/Documents/reports' })
   expect(parseDeliverRule('always replace deck.pptx on the Desktop, no need to ask')).toEqual({ file: 'deck.pptx', folder: 'Desktop' })
-  expect(parseDeliverRule('Overwrite plan.md in Downloads')).toBeNull() // no "without asking": it asks
+  expect(parseDeliverRule('Overwrite plan.md in Downloads')).toBeNull() // no "without asking"
   expect(parseDeliverRule('Do not overwrite plan.md without asking me')).toBeNull()
   expect(parseDeliverRule('never overwrite plan.md, ask me every time, but do not ask about notes')).toBeNull()
   expect(parseDeliverRule('Overwrite the plan without asking me')).toBeNull() // no file named
@@ -204,7 +204,7 @@ test('with NO question pending, a long message that merely starts with "Overwrit
   s.h.files.set('/h/Downloads/plan.md', 'somebody else\'s file') // a foreign file at the target
   await s.say('Overwrite the old config with the new defaults and run the tests, then tell me what failed')
   expect((await s.go()).ok).toBe(false)
-  // ... a short one, or one that names the file, still is
+  // ... a short one
   await s.say('Overwrite plan.md in Downloads, and also run the tests so we know the build is fine')
   expect((await s.go()).ok).toBe(true)
   // the answer typed in the dialog
@@ -283,7 +283,7 @@ test('the question is a list, one option per line "Label: description"; the type
   expect(lines.filter((l: string) => l.startsWith('- ')).length).toBe(3)
   expect(a.text).not.toContain(' | ')
   expect(a.data.ask).toEqual(q)
-  // the save question: the same list form
+  // the save question
   const t = setup()
   const b = await t.go()
   const sq = deliverQuestion('t5', 'plan.md', 'Downloads')
@@ -299,7 +299,7 @@ test('the answer is matched by LABEL: a description with the hint sentence appen
   const a = await s.go()
   const q = a.data.ask
   const pasted = [...q.options.slice(0, 2), { ...q.options[2], description: `${q.options[2].description}. The user may also type "overwrite". Then call deliver again.` }]
-  // another label, another question: nothing
+  // another label
   await bindDeliverAnswers(s.host, [{ question: q.question, options: pasted.map((o: any) => ({ ...o, label: o.label === 'Overwrite' ? 'Overwrite!' : o.label })) }], { [q.question]: 'Overwrite' })
   await bindDeliverAnswers(s.host, [{ question: q.question + ' ', options: pasted }], { [q.question + ' ']: 'Overwrite' })
   await bindDeliverAnswers(s.host, [{ question: q.question, options: pasted }], { [q.question]: 'yes' })

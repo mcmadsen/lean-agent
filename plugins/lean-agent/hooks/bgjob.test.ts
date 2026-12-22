@@ -157,11 +157,11 @@ test('the 15 s timer: two stats (pointer, ends) and a read of under 4 KB; the He
   m.reset()
   const r1 = await jobTick(m.host)
   expect(r1.notices).toEqual(['5 safe to prune (1.0 GB): ask show the worktrees'])
-  expect(m.ops.read).toBeLessThanOrEqual(4) // pointer, ends, told mark
+  expect(m.ops.read).toBeLessThanOrEqual(4) // pointer, ends
   expect(jobHealth()).toContain('job j1 worktrees: finished')
   m.reset()
   expect(await jobTick(m.host)).toEqual({ notices: [] }) // told once
-  expect(m.ops.read + m.ops.write).toBe(0) // nothing changed: two stats
+  expect(m.ops.read + m.ops.write).toBe(0) // nothing changed
   // a session that starts a day later finds a finished pointer nobody told: not news
   resetJobTick()
   h.files.delete(`${L}/jobs/told.json`)
@@ -263,7 +263,7 @@ test('1.0.66: a read-only check runs beside a cleanup; a job that writes the sam
   expect(wt.text).toContain('job j1 (cleanrun) is still running: running; worktree analysis starts after it')
   expect(wt.text).toContain('to stop it: lean_doctor job j1 cancel')
   expect(await busyText(h.host)).toContain('lean_doctor job j1 cancel')
-  // the runner side: a check takes no worktree lock
+  // the runner side
   h.files.set(lockFile('/h', 'wt'), JSON.stringify({ id: 'j1', pid: 55, at: T0 }))
   const live = { ...h.host, alive: () => true }
   expect((await runJob(live, { home: '/h', id: 'j8', kind: 'check', pid: 8, work: ok })).state).toBe('done')
@@ -283,7 +283,7 @@ test('1.0.66: a silent job (a laptop that slept) is not final: it blocks its gro
   expect((await jobTick(h.host)).notices).toEqual([])
   expect((await ask(h)).text).toContain('is still running: no sign of life for 2 min')
   expect((await ask(h, { kind: 'prcheck', args: { thread: 't1' }, key: 't1', reuse: false })).started).toBe(true)
-  // it wakes and ends: told although the pointer names the PR check that started meanwhile
+  // it wakes and ends
   const done = { ...clean, state: 'done', finished: h.clock.t, result: { headline: 'removed 2', text: 'x' } }
   h.files.set(jobFile('/h', 'j1'), JSON.stringify(done))
   await noteEnded(h.host as any, '/h', done)

@@ -29,7 +29,7 @@ test('windowShort: one line from the snapshot, 5h with its reset time today, 7d 
   expect(await windowShort(h.host)).toMatch(/^7d 12% \(resets /)
   h.files.set(`${L}/desk/windows.json`, JSON.stringify({ v: 1, at: 1, windows: [{ kind: 'seven_day', percentUsed: 80, resetsAt: h.clock.t - 1000 }] }))
   expect(await windowShort(h.host)).toContain('passed')
-  // the weekday form (a reset 3 days away) and the date form (8 days away)
+  // the weekday form
   const now = new Date(2026, 10, 30, 10, 0).getTime()
   expect(shortReset(now + 2 * HOUR, now)).toBe('12:00')
   expect(shortReset(new Date(2026, 11, 3, 9, 0).getTime(), now)).toBe('Thu 09:00')
@@ -68,7 +68,7 @@ test('window.capWeeklyPct: none by default; AT the percent no new agent, reviewe
   expect(await agent('t1', 'lean-agent:worker-haiku')).toContain('weekly cap of 97%')
   expect(await agent('t1', 'lean-agent:worker-sonnet')).toContain('no new agent or reviewer')
   expect(await agent('t2', 'lean-agent:worker-sonnet')).toBeNull()
-  // below the cap, and after the window reset
+  // below the cap
   win(h, 20, 96)
   expect(await newWorkGate(h.host, 'normal')).toEqual({})
   win(h, 20, 99, -1000)
@@ -94,7 +94,7 @@ test('the weekly tick: the desk is told ONCE per window, each working non-urgent
   expect(sent[0]!.text).toContain('Checkpoint')
   expect(await weeklyTick(h.host, deps)).toEqual([]) // nothing repeats
   expect(sent).toHaveLength(1)
-  // t2 becomes busy later: it is told then
+  // t2 becomes busy later
   deps.agents = async () => [row('t1', 'working'), row('t2', 'working')] as any
   const later = await weeklyTick(h.host, deps)
   expect(later).toEqual(['7d cap: t2 told to checkpoint'])

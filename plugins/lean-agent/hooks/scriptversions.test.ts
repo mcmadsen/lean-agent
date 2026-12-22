@@ -52,7 +52,6 @@ const upd = (h: any, o: any = {}, who: Who = T) => scriptTool(h.host, who, { act
 // the auditor of update <v>
 const audV = async (h: any, v: string, text = line()) => aud(h, text, meta(h).pending?.v === v ? await brief(h) : `audit the update in ${DIR}/${v}/`)
 
-// ---- the diff
 test('unified diff: head and tail trimmed, hunks with context, empty when equal', () => {
   const a = Array.from({ length: 20 }, (_, i) => `l${i}`).join('\n')
   const b = a.replace('l10', 'changed').replace('l11\n', '')
@@ -61,11 +60,10 @@ test('unified diff: head and tail trimmed, hunks with context, empty when equal'
   expect(d).toContain('-l10\n')
   expect(d).toContain('+changed\n')
   expect(d).toContain('-l11\n')
-  expect(d).not.toContain('l1\n') // far from the change: no context there
+  expect(d).not.toContain('l1\n') // far from the change
   expect(unifiedDiff(a, a, 'a', 'b')).toBe('')
 })
 
-// ---- update: audit the change
 test('update stores a pending version and a diff; nothing runs or switches until the diff is', async () => {
   const h = setup()
   await adopted(h)
@@ -173,7 +171,6 @@ test('a rejected update audit drops the update; a desk update starts a thread wi
   expect(meta(h).current).toBe('v1')
 })
 
-// ---- rollback
 test('rollback switches back at once, is logged, needs a reason from a thread, and refuses a', async () => {
   const h = setup()
   await adopted(h)
@@ -184,7 +181,7 @@ test('rollback switches back at once, is logged, needs a reason from a thread, a
   expect(r.ok).toBe(true)
   expect(meta(h)).toMatchObject({ current: 'v1', sha256: hashText(CODE) })
   expect(h.files.get(`${DIR}/run`)).toBe(CODE)
-  expect(h.files.get(`${DIR}/v2/count.py`)).toBe(V2) // v2 stays stored: roll forward is possible
+  expect(h.files.get(`${DIR}/v2/count.py`)).toBe(V2) // v2 stays stored
   const fwd = await scriptTool(h.host, T, { action: 'rollback', name: 'count-lines', version: 'v2', reason: 'v2 was fine after all' })
   expect(fwd.ok).toBe(true)
   expect(meta(h).current).toBe('v2')
@@ -212,7 +209,6 @@ test('the stable path never changes: update and rollback leave the command, the 
   expect(h.files.get(`${PDIR}/rules/_project.md`)).toContain(`run \`${cmd()}\``)
 })
 
-// ---- failures, needs-update, report-bad
 test('a failed Bash run is counted; the second marks needs-update (rule line, list, counts), the', async () => {
   const h = setup()
   await adopted(h)
@@ -262,7 +258,6 @@ test('report-bad marks needs-update at once (threads only, with a reason) and sh
   expect(await noteUse(h.host, `python3 ${DIR}/run x`, 't1')).toContain('counts blank lines too')
 })
 
-// ---- hand edits
 test('a hand edit of run is detected on use, in list, rules and sync; a subagent never runs it', async () => {
   const h = setup()
   await adopted(h)
@@ -330,7 +325,6 @@ async function learned(h: any) {
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ proj: { path: '/repo' } }))
 }
 
-// ---- the seams with the learn flow
 test('lean_rules sync with all goes through the script lines and answers 1.0.6\'s summary', async () => {
   const h = setup()
   await learned(h)
@@ -338,11 +332,11 @@ test('lean_rules sync with all goes through the script lines and answers 1.0.6\'
   h.files.set(`${PDIR}/rules/billing.md`, h.files.get(`${PDIR}/rules/billing.md`)!.replace(LINE, '- stale line')) // the block went stale
   const r = await threadTool(h.host, 't1', 'lean_rules', { action: 'sync', repo: '/repo', all: true })
   expect(r.ok).toBe(true)
-  expect(r.text).toMatch(/^\/repo: copied \d+, removed 0, skipped 0, exclude ok$/m) // one summary line, not JSON
-  expect(h.files.get('/repo/.claude/rules/lean-agent/billing.md')).toContain(LINE) // regenerated from the store, then copied
+  expect(r.text).toMatch(/^\/repo: copied \d+, removed 0, skipped 0, exclude ok$/m) // one summary line
+  expect(h.files.get('/repo/.claude/rules/lean-agent/billing.md')).toContain(LINE) // regenerated from the store
   const rec = await threadTool(h.host, 't1', 'lean_rules', { action: 'record', area: 'billing', globs: ['services/billing/**'], sha: 'def', lines: 5 })
   expect(rec.ok).toBe(true)
-  expect(h.files.get(`${PDIR}/rules/billing.md`)).toContain(`${MARK_OPEN}\n${LINE}\n<!-- /lean-agent:scripts -->`) // the footer is rewritten, the block is not
+  expect(h.files.get(`${PDIR}/rules/billing.md`)).toContain(`${MARK_OPEN}\n${LINE}\n<!-- /lean-agent:scripts -->`) // the footer is rewritten
   expect(blocks(h.files.get(`${PDIR}/rules/billing.md`)!)).toBe(1)
 })
 
@@ -436,7 +430,7 @@ test('a global script gets its line in _project of every project that is synced'
 test('the caps hold: a full area rule sends the line to _project; a full _project gets one "more', async () => {
   const h = setup()
   await learned(h)
-  h.files.set(`${PDIR}/rules/billing.md`, rule(24)) // 25 body lines: no room
+  h.files.set(`${PDIR}/rules/billing.md`, rule(24)) // 25 body lines
   await adopted(h, { inputs: ['services/billing/data.csv'] })
   expect(h.files.get(`${PDIR}/rules/billing.md`)).not.toContain(MARK_OPEN)
   expect(bodyLines(h.files.get(`${PDIR}/rules/billing.md`)!)).toBe(25)
@@ -468,7 +462,6 @@ test('retire removes the line; a project with no rules and no scripts is left al
   expect([...h2.files.keys()].some(k => k.includes('/nothing-here/'))).toBe(false)
 })
 
-// ---- the done-report question
 test('a thread reporting done is asked once per session whether a step could have been a script', () => {
   resetScripts()
   expect(doneQuestion('t1')).toBe(DONE_QUESTION)
@@ -530,7 +523,6 @@ test('gaps that read like mechanical work are listed as script candidates by sta
   expect(s.scriptCandidates).toEqual(['src/a.ts: Count how many files import the old client', 'find all usages of the flag'])
 })
 
-// ---- review round: audits tied to the text they read
 test('an audit that read an older text is never recorded against a newer one: new number for', async () => {
   const h = setup()
   await adopted(h)
@@ -585,7 +577,7 @@ test('a thread changes only its own project\'s scripts and global ones: update, 
   }
   expect(meta(h).pending).toBeUndefined()
   expect(meta(h).status).toBe('adopted')
-  expect((await scriptTool(h.host, D, { action: 'report-bad', name: 'count-lines', why: 'x' })).ok).toBe(false) // report-bad is a thread's, not the desk's
+  expect((await scriptTool(h.host, D, { action: 'report-bad', name: 'count-lines', why: 'x' })).ok).toBe(false) // report-bad is a thread's
   const own = await scriptTool(h.host, T, { action: 'report-bad', name: 'count-lines', why: 'x' }) // t1 is on proj
   expect(own.ok).toBe(true)
   // a global script: any thread
@@ -616,7 +608,7 @@ test('rule lines: the prefer-scripts line survives a full _project; a purpose ca
     }
   }
   globals(3)
-  h.files.set(`${PDIR}/rules/_project.md`, `# project\n${Array.from({ length: 8 }, (_, i) => `- l${i}`).join('\n')}\n`) // 9 body lines: room for exactly one
+  h.files.set(`${PDIR}/rules/_project.md`, `# project\n${Array.from({ length: 8 }, (_, i) => `- l${i}`).join('\n')}\n`) // 9 body lines
   await rebuildScriptRules(h.host, 'proj')
   let p = h.files.get(`${PDIR}/rules/_project.md`)!
   expect(p).toContain(PREFACE)

@@ -61,7 +61,7 @@ test('riskiest: size, new symbols, export changes and risky names, ten at most; 
 
 test('prepare on a diff over 300 files: counts only, the areas, no file list; scope reviews one', async () => {
   const h = setup(bigDiff(320))
-  const asked = await tool(h, { action: 'prepare', base: 'main', level: 'full' }) // the fan-out (areas x passes) is over review.askAboveTokens: the user decides first
+  const asked = await tool(h, { action: 'prepare', base: 'main', level: 'full' }) // the fan-out
   expect(asked.ok).toBe(false)
   expect(asked.text).toContain('NOT started')
   expect(asked.text).toContain('areas x 1 pass ~ 3M usage tokens')
@@ -70,7 +70,7 @@ test('prepare on a diff over 300 files: counts only, the areas, no file list; sc
   expect(r.text).toContain('PR TOO LARGE: 320 changed files')
   expect(r.text).toContain('this PR is too large for one review: review it by area')
   expect(r.text).toContain('- area-1:')
-  expect(r.text).not.toContain('allow-cmd') // no reviewer prompt: nothing to run yet
+  expect(r.text).not.toContain('allow-cmd') // no reviewer prompt
   expect(r.text.length).toBeLessThan(3500)
   expect((r.text.match(/file\d+\.txt/g) ?? []).length).toBeLessThanOrEqual(10) // only the 10 riskiest files are named
   const a1 = await tool(h, { action: 'prepare', base: 'main', level: 'full', scope: 'area-1' })

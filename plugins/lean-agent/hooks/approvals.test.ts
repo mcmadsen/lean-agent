@@ -27,10 +27,9 @@ function world(rows: any[] | null) {
   return { h, state, approval }
 }
 
-// ---- the rule
 test('approvalLive: the card needs a text, a session that is not working, and no tool call since', () => {
   expect(approvalLive(ACTION, 5, { working: false, resumedAt: 0 })).toBe(ACTION)
-  expect(approvalLive(ACTION, 5, { working: true, resumedAt: 0 })).toBe('') // it carried on: the old row said "(it is working: wait)"
+  expect(approvalLive(ACTION, 5, { working: true, resumedAt: 0 })).toBe('') // it carried on
   expect(approvalLive(ACTION, 5, { working: false, resumedAt: 9 })).toBe('') // a tool call after the report
   expect(approvalLive(ACTION, 5, { working: false, resumedAt: 5 })).toBe('')
   expect(approvalLive(ACTION, 5, { working: false, resumedAt: 4 })).toBe(ACTION) // a call from before the report is no sign
@@ -49,7 +48,7 @@ test('noteCall: the first tool call after a blocked report ends the card; a repl
   expect(await resumedAt(h.host, 't1')).toBe(7777)
   expect(await noteCall(h.host, 't1', 'Edit')).toBe(false) // only the first one
   expect(await h.host.store.get('approval.pending.t1')).toBeNull()
-  // a new session (the user opened it) reads what is pending once, however many calls follow
+  // a new session
   resetApprovals()
   await h.host.store.set('approval.pending.t1', 9000)
   let reads = 0
@@ -64,16 +63,16 @@ test('noteCall: the first tool call after a blocked report ends the card; a repl
 test('noteCall: another thread, a bad id and a new session (the user opened it) are handled; a', async () => {
   const { h } = world([row()])
   await notePending(h.host, 't1', 5)
-  expect(await noteCall(h.host, 't2', 'Bash')).toBe(false) // t2 has nothing pending, and t1's stays
+  expect(await noteCall(h.host, 't2', 'Bash')).toBe(false) // t2 has nothing pending
   expect(await h.host.store.get('approval.pending.t1')).toBe(5)
   expect(await noteCall(h.host, '../t1', 'Bash')).toBe(false)
   await notePending(h.host, 'x', 9)
   expect(await h.host.store.get('approval.pending.x')).toBeUndefined()
-  resetApprovals() // a new process (Open tN resumes the session)
+  resetApprovals() // a new process
   h.clock.t = 50
   expect(await noteCall(h.host, 't1', 'Bash')).toBe(true)
   await notePending(h.host, 't1', 100) // it blocked again
-  expect(await liveApproval(h.host, 't1', ACTION, 100, false)).toBe(ACTION) // the earlier call (50) predates this report
+  expect(await liveApproval(h.host, 't1', ACTION, 100, false)).toBe(ACTION) // the earlier call
   h.clock.t = 120
   expect(await noteCall(h.host, 't1', 'Bash')).toBe(true)
   expect(await liveApproval(h.host, 't1', ACTION, 100, false)).toBe('')
@@ -129,7 +128,6 @@ test('the thread detail follows the same rule', async () => {
   expect((await loadThreadDetail(w.h.host, 't1'))!.approval).toBe('')
 })
 
-// ---- the report
 test('lean_report: a blocked report with an approval notes it as pending; a working or', async () => {
   const w = world([row()])
   w.h.files.set('/h/.lean-agent/desk.json', JSON.stringify({ sid: 'desk-sid' }))

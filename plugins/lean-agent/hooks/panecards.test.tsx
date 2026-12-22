@@ -66,7 +66,6 @@ async function review(h: any, r: { green: boolean; sha: string; project: string;
   await writeReview(h.host, r)
 }
 
-// ---- what the pane reads out of the reports
 test('branchIn and shasIn read what a report says; claimsPushed knows "not pushed"', () => {
   expect(branchIn('Done. Branch: feat/synthetic-x, worktree /w')).toBe('feat/synthetic-x')
   expect(branchIn('on branch `fix/thing.` and more')).toBe('fix/thing')
@@ -98,7 +97,7 @@ test('1.0.58: a green record the gate refuses for effort reads light everywhere,
   await writeReview(h.host, { green: true, sha: SHA, project: 'proj', effort: 'high' })
   expect(await lightEffort(h.host, 'proj', SHA)).toBe('')
   expect(await digestParts(h.host, '/h', 't1')).toContain('review: green')
-  await writeReview(h.host, { green: true, sha: SHA, project: 'proj' }) // no signed effort: the push gate refuses it
+  await writeReview(h.host, { green: true, sha: SHA, project: 'proj' }) // no signed effort
   expect(await lightEffort(h.host, 'proj', SHA)).toBe('unknown')
   await writeReview(h.host, { green: true, sha: SHA, project: 'proj', effort: 'high', model: 'claude-haiku-4-5' })
   expect(lightText(await lightEffort(h.host, 'proj', SHA))).toBe('light, not green for push (reviewed at high effort on haiku)')
@@ -197,7 +196,6 @@ test('view: a record whose signature does not verify is "not green", whatever it
   expect(v.threads[0]!.ready).toBe(false)
 })
 
-// ---- Waiting
 test('1.0.32 what waits for the user: nothing when nothing waits; otherwise approvals, questions', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(4), name: 'x', cwd: '/x', status: 'idle', state: 'done', startedAt: 1 }])
   await inDesk($)
@@ -243,7 +241,6 @@ test('1.0.32 what waits for the user: nothing when nothing waits; otherwise appr
   await ui.unmount()
 })
 
-// ---- thread cards
 test('1.0.32 an idle thread with no report: the chip "idle, no report N min" on its card, and a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'idle', state: 'idle', startedAt: 1, pid: 42 }])
   h.clock.t = 10_000_000
@@ -369,7 +366,6 @@ test('1.0.32: a done thread is ONE row (title, chip, cost, age, Open); Resume, R
   await ui.unmount()
 })
 
-// ---- the widget
 test('widget placement: a glance (running, blocked, waiting, desk context, the usage tokens of', { timeoutMs: 20_000 }, async ($, on) => {
   const h = world(on, [{ sessionId: SID(1), name: 'x', cwd: '/x', status: 'busy', state: 'working', startedAt: 1 }])
   thr(h, 't1', { sid: SID(1) })
@@ -395,7 +391,6 @@ test('widget placement outside the desk says so and has no button', { timeoutMs:
   await ui.unmount()
 })
 
-// ---- narrow body, every section empty
 test('a narrow body (24 columns) draws the same tree with the short forms: buttons still there', { timeoutMs: 20_000 }, async ($, on) => {
   const title = 'A long synthetic title that has to wrap on a narrow pane and never be cut'
   const h = world(on)
@@ -572,7 +567,7 @@ test('1.0.58 Dismiss all (N): two presses, the same records, never an approval',
   const before = new Map(h.files)
   const btn = await ui.find({ type: 'Button', key: 'dismiss-all' })
   const n = Number(/\((\d+)\)/.exec(String(btn?.text))![1])
-  expect(n).toBeGreaterThanOrEqual(3) // t3 blocked, t4 ready, the notice
+  expect(n).toBeGreaterThanOrEqual(3) // t3 blocked, t4 ready
   await ui.press({ key: 'dismiss-all' })
   expect((await ui.find({ type: 'Button', key: 'dismiss-all' }))?.text).toBe(`Confirm: dismiss all (${n})`)
   expect([...h.files.keys()].filter(k => h.files.get(k) !== before.get(k))).toEqual([]) // the first press only arms
@@ -582,7 +577,7 @@ test('1.0.58 Dismiss all (N): two presses, the same records, never an approval',
   expect(rows(`${L}/threads/t1/history.jsonl`)).toEqual([]) // the approval that waits on the user is never dismissed
   expect(rows(`${L}/desk/history.jsonl`).length).toBe(n - 2)
   const changed = [...h.files.keys()].filter(k => h.files.get(k) !== before.get(k) && !/history\.jsonl$/.test(k))
-  expect(changed.filter(k => !/\/(ui|view|pane|desk\/notify)|state\.json$/.test(k))).toEqual([]) // nothing approved, denied, revoked or sent
+  expect(changed.filter(k => !/\/(ui|view|pane|desk\/notify)|state\.json$/.test(k))).toEqual([]) // nothing approved
 })
 
 test('1.0.62: a card says which old session stays and why; Clean old sessions', { timeoutMs: 20_000 }, async ($, on) => {

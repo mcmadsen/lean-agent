@@ -61,7 +61,7 @@ test('through the engine: a lookup job given to a worker type counts as a reader
 test('through the engine: the fallback reads are slices of <= 200 lines, counted; no cap per', { timeoutMs: 20_000 }, async ($, on) => {
   await session($, on)
   for (let i = 0; i < 3; i++) expect(((await $.tool.call(read(i))) as any).deny).toBeUndefined()
-  expect(((await $.tool.call(read(3))) as any).deny).toContain('direct reads per turn used') // before a denial: the cap holds
+  expect(((await $.tool.call(read(3))) as any).deny).toContain('direct reads per turn used') // before a denial
   await $.classic.PermissionDenied(denied('u3', READER, 'job: lookup\nwhere is y'))
   expect(((await $.tool.call(read(4, 400))) as any).deny).toContain('limit <= 200') // never a whole long file
   expect(((await $.tool.call(read(5, null))) as any).deny).toContain('limit <= 200')

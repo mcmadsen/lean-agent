@@ -12,7 +12,7 @@ const L = '/h/.lean-agent'
 const BASE = { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42 }
 const OWN = { host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', id: 42, url: 'x', since: 1, how: 'you passed pr' }
 
-// canned Azure DevOps answers: the PR
+// canned Azure DevOps answers
 function setup(pr: { status?: string; targetRefName?: string } = {}, refs: string[] | null = ['refs/heads/main', 'refs/heads/release/2.0']) {
   const h = fakeHost(null)
   resetLocks()
@@ -41,7 +41,7 @@ test('a target change is read first and asked with old -> new in the text and th
   expect(made.ok, made.text).toBe(true)
   expect(made.request!.text).toBe('target branch: develop -> main')
   expect(made.request!.headline).toContain('from develop to main')
-  expect(s.patches()).toHaveLength(0) // nothing was written; the user is asked
+  expect(s.patches()).toHaveLength(0) // nothing was written
   // the plan: PATCH with the full ref name
   const c = checkAction({ kind: 'ado-pr-update', params: { ...BASE, target: 'main', targetFrom: 'develop' } })
   expect(c.ok && c.plan.body).toBe(JSON.stringify({ targetRefName: 'refs/heads/main' }))
@@ -107,7 +107,7 @@ test('a grant on the thread\'s own PR does NOT cover a target change (asked each
   expect(g.ok, g.text).toBe(true)
   const t = await addActionRequest(s.host, 't5', { kind: 'ado-pr-update', params: { ...BASE, target: 'main' } })
   expect(t.ok, t.text).toBe(true)
-  expect(await runGranted(s.host, t.request!.id)).toBeNull() // not covered: the user is asked
+  expect(await runGranted(s.host, t.request!.id)).toBeNull() // not covered
   expect(s.patches()).toHaveLength(0)
   const t2 = await addActionRequest(s.host, 't5', { kind: 'ado-pr-update', params: { ...BASE, description: 'What changed, and why.', target: 'main' } })
   expect(await runGranted(s.host, t2.request!.id)).toBeNull() // a description beside the target does not make it covered

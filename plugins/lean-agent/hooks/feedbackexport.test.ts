@@ -35,7 +35,6 @@ const jl = (rows: unknown[]) => rows.map(r => JSON.stringify(r)).join('\n') + '\
 const run = (h: any, o: { notes?: string; version?: string } = {}) => exportFeedback(h.host, ROOT, { version: '1.0.4', ...o })
 const read = (h: any, r: { path?: string }) => h.files.get(r.path!)!
 
-// ---- the anonymiser, rule by rule
 test('the home dir and any user\'s home folder (macOS or Linux style) become ~', async () => {
   const h = setup()
   const a = await makeAnonymiser(h.host)
@@ -60,7 +59,7 @@ test('project names become project-A, B ... through a stable local map that is n
   expect(a.anonymise('alpha failed, beta ok, alpha-api and alpha/src, Alpha again, alphabet')).toBe('project-A failed, project-B ok, project-A-api and project-A/src, project-A again, alphabet')
   expect(JSON.parse(h.files.get(PRIVATE)!)).toEqual({ alpha: 'project-A', beta: 'project-B' })
   expect([...h.files.keys()].some(k => k.startsWith(`${EXP}/`))).toBe(false) // the real names are not next to the files a user sends
-  h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ gamma: {}, beta: {}, alpha: {} })) // another order, one more
+  h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ gamma: {}, beta: {}, alpha: {} })) // another order
   const b = await makeAnonymiser(h.host)
   expect(b.anonymise('gamma alpha beta')).toBe('project-C project-A project-B') // the labels stay with their names
   h.files.set('/h/.lean-agent/threads/t3/thread.json', JSON.stringify({ id: 't3', project: 'delta' })) // a thread's project counts too
@@ -87,7 +86,7 @@ test('review round: env-style credentials, scp remotes, IPs and hosts, a registe
   const t = await makeAnonymiser(setup('/q/test').host)
   expect(t.anonymise('the tests ran')).toBe('the tests ran')
   expect(t.missed('the tests ran')).toEqual([])
-  const s = await makeAnonymiser(setup('/q/kimbo').host) // 5 letters, not generic: a word is a leak
+  const s = await makeAnonymiser(setup('/q/kimbo').host) // 5 letters, not generic
   expect(s.missed('kimbo is here')).toContain('user name')
   expect(s.missed('kimbos and kimboard')).toEqual([])
 })
@@ -131,7 +130,7 @@ test('ids after work item, PR, thread, --id and in quoted commands are masked; c
   expect(m('{"id": 60606, "pullRequestId": "60606", "thread_id":60606, "number": 60606}')).toBe('{"id": <id>, "pullRequestId": "<id>", "thread_id":<id>, "number": <id>}')
   // a bare 4+ digit number inside a quoted or backticked command
   expect(m('ran `gh pr comment 40404 --body x` and "az boards work-item show 40404" and \'curl x/40404/y\'')).toBe('ran `gh pr comment <id> --body x` and "az boards work-item show <id>" and \'curl x/<id>/y\'')
-  // a count followed by its unit, thread tN
+  // a count followed by its unit
   expect(m('ran `rg x` saved 12000 chars, 5000 tokens, 3000 ms, 1500 lines, 4000 rows, 2000 files, 1200 tests, 90 %, 4500ms, 7k')).toBe('ran `rg x` saved 12000 chars, 5000 tokens, 3000 ms, 1500 lines, 4000 rows, 2000 files, 1200 tests, 90 %, 4500ms, 7k')
   expect(m('"saved 12000 chars in 40404 results" and "cmd 123"')).toBe('"saved 12000 chars in <id> results" and "cmd 123"')
   expect(m('--work-item-id 4821 --thread-id 9 --pull-request-id 12 PRs 12, 13 and issues 8 and 9, pull-request 7')).toBe('--work-item-id <id> --thread-id <id> --pull-request-id <id> PRs <id> and issues <id>, pull-request <id>')
@@ -288,7 +287,6 @@ test('the OS build goes, the OS family stays', async () => {
   expect(read(h, r)).not.toContain('25.6.0')
 })
 
-// ---- the survival check
 test('a private string the rules cannot catch makes the export refuse: nothing is written, no', async () => {
   const h = setup('/q/zeldaquux')
   h.files.set('/q/zeldaquux/.lean-agent/feedback-drafts/2026-11-18-bug.md', '# bug\nthe laptop is called zeldaquuxbox and it hangs\n')
@@ -321,7 +319,6 @@ test('the check names each kind of miss', async () => {
   expect(a.missed('the alpha repo')).toContain('project name')
 })
 
-// ---- the export
 test('the file has the environment, doctor problems and notes first; the path is returned', async () => {
   const h = setup()
   h.files.set(`${ROOT}/.claude-plugin/plugin.json`, JSON.stringify({ version: '1.0.5' })) // installed newer than running
@@ -382,7 +379,7 @@ test('the rows feedback.ts really writes (counts, claims, folders, worker refusa
   expect(t).toContain('### refused\n\n- rg -n foo src -> lean-agent: rg is not allowed here')
   expect(t).toContain('### unverified\n\n- the cache is rebuilt nightly')
   expect(t).toContain('### unreached\n\n- vendor/')
-  expect(t).toContain('- (x1) [explorer] guard: lean-agent: rg is not allowed here (1.0.4)') // the guard section: one
+  expect(t).toContain('- (x1) [explorer] guard: lean-agent: rg is not allowed here (1.0.4)') // the guard section
 })
 
 test('guard refusals: grouped by text and agent type with counts', async () => {
@@ -391,7 +388,7 @@ test('guard refusals: grouped by text and agent type with counts', async () => {
   await logRefusal(h.host, { text: 'lean-agent: reader-haiku is read-only', agent: 'lean-agent:reader-haiku', tool: 'Edit' })
   await logRefusal(h.host, { text: 'lean-agent: reader-haiku is read-only', agent: 'lean-agent:worker-sonnet', tool: 'Edit' })
   await logRefusal(h.host, { text: 'strict mode: route this to a thread' })
-  const rows = await readJsonl<any>(h.host, lean(h, 'refusals.jsonl')) // the one file (feedback.ts appendRefusal)
+  const rows = await readJsonl<any>(h.host, lean(h, 'refusals.jsonl')) // the one file
   expect(rows).toHaveLength(4)
   expect(rows[0]).toMatchObject({ src: 'guard', text: 'lean-agent: reader-haiku is read-only', agent: 'reader-haiku', tool: 'Edit', thread: 't1' })
   expect(h.files.has(lean(h, 'logs/refusals.jsonl'))).toBe(false)
@@ -470,7 +467,6 @@ test('no network and no posting: the only processes are claude --version, uname 
   expect(h.calls.filter(c => c.argv[0] === 'claude').every(c => c.argv[1] === '--version' || (c.argv[1] === 'agents' && c.argv.includes('--json')))).toBe(true)
 })
 
-// ---- what the first real export showed
 test('a draft is titled by its first heading; a long date-slug file name is never taken for a', async () => {
   const h = setup()
   const slug = '2026-11-18-the-desk-did-not-open-the-export-file-from-the-app'
@@ -481,7 +477,7 @@ test('a draft is titled by its first heading; a long date-slug file name is neve
   const t = read(h, await run(h))
   expect(t).not.toContain('<secret>')
   expect(t).toContain(`### Export file not openable in project-A\n\n${NOTE}Steps in project-A`) // the first heading is the title
-  expect(t).toContain(`### the project-A opener failed after a restart of the app today\n\n${NOTE}none`) // the name rules (project) ran
+  expect(t).toContain(`### the project-A opener failed after a restart of the app today\n\n${NOTE}none`) // the name rules
   expect(t).toContain(`### no heading here, just a line\n\n${NOTE}more`)
   expect(t).not.toContain(slug)
   expect(JSON.parse(h.files.get(`${EXP}/state.json`)!).drafts).toContain(`${slug}.md`) // the raw name is remembered
@@ -539,7 +535,7 @@ test('every section is printed, "none" when empty, and the old feedback/feedback
   for (let i = 0; i < 12; i++) rows.push({ status: 'failed', missing: true }) // no time at all
   rows.push({ ts: 1_700_200_000, note: 'no status' })
   h.files.set(lean(h, 'feedback/feedback.jsonl'), jl(rows))
-  h.files.set(lean(h, 'feedback.jsonl'), jl([{ ts: T0 - 1000, status: 'done' }, rows[0]])) // the new place; a row in both is counted once
+  h.files.set(lean(h, 'feedback.jsonl'), jl([{ ts: T0 - 1000, status: 'done' }, rows[0]])) // the new place
   const t = read(h, await run(h))
   expect(t).toContain('Read: feedback.jsonl: 2 row(s); feedback/feedback.jsonl: 133 row(s)')
   expect(t).toContain('Reports: 134 (done 101, partial 20, failed 12, unknown 1)')
@@ -612,7 +608,7 @@ test('the desk\'s lean_doctor export writes the same file; a refusal is an error
   const h = await session($, on, '/h/lean-agent-desk')
   const r0: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_doctor', action: 'export', notes: 'from the desk' } as any)
   expect(r0.isError).toBeUndefined()
-  expect(r0.result).toContain('started j1: feedback export') // a background job (1.0.41)
+  expect(r0.result).toContain('started j1: feedback export') // a background job
   await doJob(h, 'export', { root: PLUGIN, version: '1.0.39', notes: 'from the desk' })
   const r: any = { result: (await readJob(h.host, '/h', 'j1'))!.result!.text }
   expect(r.result).toContain('Feedback export written')
@@ -621,12 +617,12 @@ test('the desk\'s lean_doctor export writes the same file; a refusal is an error
 
 test('a refused guard decision is logged for the export', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, '/h/lean-agent-desk')
-  const r: any = await $.tool.call({ tool: 'Edit', file_path: '/r/x.ts' } as any) // strict mode: the desk edits nothing
+  const r: any = await $.tool.call({ tool: 'Edit', file_path: '/r/x.ts' } as any) // strict mode
   expect(r.deny).toBeTruthy()
   const rows = await readJsonl<any>(h.host, '/h/.lean-agent/refusals.jsonl')
   expect(rows).toHaveLength(1)
   expect(rows[0]).toMatchObject({ src: 'guard', tool: 'Edit' })
-  expect(typeof rows[0].version).toBe('string') // the running version (1.0.6's skew work)
+  expect(typeof rows[0].version).toBe('string') // the running version
   expect(rows[0].text).toContain('strict mode')
 })
 

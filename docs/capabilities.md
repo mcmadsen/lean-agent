@@ -106,7 +106,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `review-prs-owner-filter` | review-learn reads the owner's own PRs and says which filter it applied | must | 5 specs |
 | `review-lessons` | Review lessons are learned and offered to the next review | should | 3 specs |
 
-#### pr (8)
+#### pr (9)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -116,6 +116,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `pr-guide-checks` | PR title, template and work item are checked before opening | should | 2 specs |
 | `approvals-standing` | A standing approval covers one PR or work item and ends with it | must | 4 specs |
 | `review-vote-on-others-pr` | A review thread can request an approve vote on someone else's PR | must | 6 specs |
+| `pr-check-desk-report` | A pressed Check PR / Check / Check PRs sends ONE report to the desk, queued while the desk is busy; other checks send none and the report never counts as the user's words | must | 5 specs |
 | `pipeline-run-action` | A thread can queue a pipeline run through a typed desk action | should | 5 specs |
 | `ado-commit-links` | A bare commit hash in Azure DevOps PR text becomes a link to the commit | must | 3 specs |
 

@@ -680,7 +680,7 @@ test('Restart desk (1.0.33): one tap, no second confirm; the handover is written
   expect(await ui.find({ type: 'Text', text: /^restart in \d+ s$/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /next restart possible/ })).toBeFalsy()
   await ui.unmount()
-  // the open fails: the handover is there
+  // the open fails
   h.clock.t += 61_000
   h.opener.handler = () => ({ exitCode: 1, stdout: '', stderr: 'no app' })
   ui = await $.ui.mount(DESKPANE as any)

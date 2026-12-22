@@ -39,7 +39,7 @@ function setup(o: { thread?: Record<string, unknown>; inbox?: string | null; row
     return { exitCode: 0, stdout: '' }
   }
   const thread = () => JSON.parse(h.files.get(`${T1}/thread.json`)!)
-  const starts = () => h.claudeCalls().filter(x => x[0] === '--bg' && !x.includes('--resume')) // new sessions (a resume is `--bg --resume`)
+  const starts = () => h.claudeCalls().filter(x => x[0] === '--bg' && !x.includes('--resume')) // new sessions
   const stops = () => h.claudeCalls().filter(x => x[0] === 'stop')
   return { h, st, run: (i: any) => leanThread(h.host, ROOT, i), thread, starts, stops }
 }
@@ -139,7 +139,7 @@ test('a finish that fails is tried again after 5 minutes and given up after 5 tr
   const { h, run, stops } = setup({ stopFails: true })
   const go = () => sweepFinished(h.host, id => run({ action: 'finish', tN: id }))
   await go()
-  await go() // inside the gap: nothing
+  await go() // inside the gap
   expect(stops().length).toBe(1)
   for (let n = 1; n < 5; n++) {
     h.clock.t += RETRY_MS
@@ -220,7 +220,7 @@ test('1.0.6 leftovers are harmless: a checkpoint.json and the old thread.json co
   const { h, run, starts } = setup({ inbox: rec({ state: 'working', text: 'p' }), thread: { checkpoints: 2, lastCheckpoint: 5 } })
   h.files.set(`${T1}/checkpoint.json`, JSON.stringify({ phase: 'ready', ts: 9_000_000, tokens: 130_000 }))
   await run({ action: 'send', tN: 't1', text: 'carry on' })
-  expect(h.claudeCalls().some(x => x.includes('--resume'))).toBe(true) // an ordinary wake: the old request is ignored
+  expect(h.claudeCalls().some(x => x.includes('--resume'))).toBe(true) // an ordinary wake
   expect(starts().length).toBe(0)
   const v = await loadView(h.host)
   expect(v.threads.find(t => t.id === 't1')).toBeTruthy()
@@ -237,7 +237,6 @@ test('the pane row of a finished thread carries finished', async () => {
   expect(v.threads.find(t => t.id === 't2')?.finished).toBeUndefined()
 })
 
-// ---- restart
 test('restart: the session is stopped and a NEW one starts with the handover, same model and', async () => {
   const { run, starts, stops, thread, h } = setup({ inbox: DONE })
   h.files.set(`${T1}/inbox.jsonl`, JSON.stringify({ ts: 1, text: 'remember the staging url' }) + '\n')
@@ -252,7 +251,7 @@ test('restart: the session is stopped and a NEW one starts with the handover, sa
   expect(argv.slice(0, 7)).toEqual(['--bg', '-n', 't1(2) · fix login', '--model', 'haiku', '--effort', 'medium']) // the second session of the thread
   const prompt = argv[argv.length - 1]!
   expect(prompt.startsWith('Resume the work now (task: ship the login fix). Answer status requests with a short lean_report as a side effect, never as the whole turn.')).toBe(true) // the task first
-  expect(r.text).toContain("new session: handover about ") // the cost of a restart, an estimate
+  expect(r.text).toContain("new session: handover about ") // the cost of a restart
   expect(r.text).toContain("the old session's conversation is not resumed")
   for (const w of ['Restarted from the pane.', 'fix the login bug', 'ship the login fix', 'last commit abc1234', 'remember the staging url']) expect(prompt).toContain(w)
   expect(thread().sid).toBe(NEW)

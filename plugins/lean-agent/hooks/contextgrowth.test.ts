@@ -25,7 +25,7 @@ test('context.json keeps the last 20 turn-end samples of the session; a mid-turn
     h.clock.t += 1_000
     await recordContext(h.host, 't1', 'sess-x', 50_000 + i * 2_000, { sample: true })
   }
-  await recordContext(h.host, 't1', 'sess-x', 99_000) // a mid-turn measure: the size only
+  await recordContext(h.host, 't1', 'sess-x', 99_000) // a mid-turn measure
   const r = (await readContext(h.host, '/h', T1))!
   expect(r.tokens).toBe(99_000)
   expect(r.hist).toHaveLength(HIST_MAX)

@@ -22,7 +22,7 @@ function setup() {
   const call = (i: any) => leanThread(h.host, ROOT, i.action === 'list' ? { verbose: true, ...i } : i) // (the long list form)
   return { h, call }
 }
-// installed plugins: lean-agent itself
+// installed plugins
 function plugins(h: any) {
   h.files.set('/h/.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'lean-agent@mk': [{ installPath: '/c/lean-agent' }], 'skillsonly@mk': [{ installPath: '/c/so' }], 'figma@mk': [{ installPath: '/c/figma' }], 'hooked@mk': [{ installPath: '/c/hooked' }], 'modded@mk': [{ installPath: '/c/modded' }], 'mystery@mk': [{ version: '1' }], 'nothing@mk': [{ installPath: '/c/nothing' }], 'keep@mk': [{ installPath: '/c/keep' }] } }))
   for (const p of ['so', 'keep', 'figma', 'hooked', 'modded']) h.files.set(`/c/${p}/skills/x/SKILL.md`, '# x')
@@ -93,7 +93,7 @@ test('plugins outside the allow-list are switched off, except lean-agent, a plug
   expect(await disabledPlugins(h.host, ['keep@mk', 'skillsonly'])).toEqual({})
   expect(await disabledPlugins(h.host, null)).toEqual({}) // no allow-list
   h.files.delete('/h/.claude/plugins/installed_plugins.json')
-  expect(await disabledPlugins(h.host, [])).toEqual({}) // no registry: nothing to switch off
+  expect(await disabledPlugins(h.host, [])).toEqual({}) // no registry
 })
 
 test('the usage counter counts MCP servers and skills by name, never arguments; lean-agent\'s', async () => {
@@ -107,7 +107,7 @@ test('the usage counter counts MCP servers and skills by name, never arguments; 
   await noteToolUse(h.host, 't1', 'Skill', { skill: 'figma:implement', args: 'ARGUMENT' })
   expect(await noteToolUse(h.host, 't1', 'Bash', { command: 'ls' })).toBe(false)
   const text = h.files.get(`${L}/threads/t1/usage.json`)!
-  expect(JSON.parse(text)).toEqual({ mcp: { sentry: 8 }, skills: { 'figma:implement': 1 } }) // eight parallel calls, none lost
+  expect(JSON.parse(text)).toEqual({ mcp: { sentry: 8 }, skills: { 'figma:implement': 1 } }) // eight parallel calls
   expect(text).not.toContain('ARGUMENT')
 })
 
@@ -127,7 +127,7 @@ test('usage across the project\'s threads: calls and threads per name, plugins f
   const u = await projectUsage(h.host, '/h', 'app')
   expect(u.threads).toBe(2)
   expect(u.mcp['azure-devops']).toEqual({ calls: 41, threads: 2 })
-  expect(Object.keys(u.plugins).sort()).toEqual(['datadog', 'figma', 'viz']) // `plugin_figma_figma` is figma (not fig)
+  expect(Object.keys(u.plugins).sort()).toEqual(['datadog', 'figma', 'viz']) // `plugin_figma_figma` is figma
   expect(u.skills.dataviz).toEqual({ calls: 4, threads: 1 })
   const none = await fillProfile(h.host, '/h', 'other-none')
   expect(none.ok).toBe(false)
@@ -154,7 +154,7 @@ test('fill writes only the lists it has evidence for: threads that called nothin
     h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, project: 'app' }))
     h.files.set(`${L}/threads/${id}/usage.json`, JSON.stringify(usage))
   }
-  th('t1', { mcp: {}, skills: {} }) // the learn thread: lean-agent's own tools only
+  th('t1', { mcp: {}, skills: {} }) // the learn thread
   const none = await fillProfile(h.host, '/h', 'app')
   expect(none.ok).toBe(false)
   expect(none.text).toContain('called no MCP server yet')
@@ -171,7 +171,7 @@ test('fill writes only the lists it has evidence for: threads that called nothin
   th('t3', { mcp: { plugin_figma_figma: 1 }, skills: { 'keep:x': 1 } })
   const f = await fillProfile(h.host, '/h', 'app')
   expect(f.ok).toBe(true)
-  expect(await readProfile(h.host, '/h', 'app')).toMatchObject({ mcp: ['db', 'figma', 'sentry'], plugins: ['a', 'figma', 'keep'] }) // sentry from t2; the mcp entry figma covers plugin_figma_figma
+  expect(await readProfile(h.host, '/h', 'app')).toMatchObject({ mcp: ['db', 'figma', 'sentry'], plugins: ['a', 'figma', 'keep'] }) // sentry from t2
   // nothing new: the file is not rewritten
   const again = await fillProfile(h.host, '/h', 'app')
   expect(again.text).toContain('the profile is unchanged')
@@ -215,7 +215,7 @@ test('new without a profile is unchanged: no enabledPlugins, no suffix; loaded.j
   const { h, call } = setup()
   plugins(h)
   const r = await call({ action: 'new', title: 'a', text: 'brief', project: 'app' })
-  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE}${CONN}`) // model/effort, the free context
+  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE}${CONN}`) // model/effort
   expect(JSON.parse(h.files.get(`${L}/threads/t1/.claude/settings.json`)!).enabledPlugins).toBeUndefined()
   expect(await readLoaded(h.host, '/h', 't1')).toEqual({ mcp: null, plugins: null, needs: [] })
   expect(JSON.parse(h.files.get(`${L}/threads/t1/usage.json`)!)).toEqual({ mcp: {}, skills: {} })
@@ -232,9 +232,9 @@ test('new with a profile and needs: plugins off in the thread settings, the load
   plugins(h)
   profile(h, 'app', { mcp: ['db'], plugins: ['keep'] })
   const r = await call({ action: 'new', title: 'pr', text: 'brief', project: 'app', needs: ['azure-devops'] })
-  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE}${CONN} · requested mcp: db,azure-devops · plugins: keep,azure-devops (not verified: ToolSearch in the thread shows which servers really appeared)`) // one line: model/effort, the free context
+  expect(r.text).toBe(`t1 started (${SID}) · sonnet/high · ${FREE}${CONN} · requested mcp: db,azure-devops · plugins: keep,azure-devops (not verified: ToolSearch in the thread shows which servers really appeared)`) // one line: model/effort
   const s = JSON.parse(h.files.get(`${L}/threads/t1/.claude/settings.json`)!)
-  expect(s.enabledPlugins).toEqual({ 'skillsonly@mk': false }) // not lean-agent, not figma
+  expect(s.enabledPlugins).toEqual({ 'skillsonly@mk': false }) // not lean-agent
   expect(s.model).toBe('sonnet') // the other keys stay
   expect(await readLoaded(h.host, '/h', 't1')).toEqual({ mcp: ['db', 'azure-devops'], plugins: ['keep', 'azure-devops'], needs: ['azure-devops'] })
   expect(h.files.get(`${L}/threads/t1/CLAUDE.md`)).toContain('MCP servers: db, azure-devops; plugins: keep, azure-devops')
@@ -293,7 +293,7 @@ test('lean_thread profile: show, set (a list left out stays), fill from usage, r
   expect(set.text).toContain('mcp: db · plugins: all (not restricted)')
   await call({ action: 'profile', project: 'app', plugins: ['keep'] })
   expect(await readProfile(h.host, '/h', 'app')).toMatchObject({ mcp: ['db'], plugins: ['keep'], source: 'desk' })
-  expect((await call({ action: 'profile', project: 'app', fill: true })).ok).toBe(false) // no usage yet: nothing is learned
+  expect((await call({ action: 'profile', project: 'app', fill: true })).ok).toBe(false) // no usage yet
   expect(await readProfile(h.host, '/h', 'app')).toMatchObject({ mcp: ['db'], plugins: ['keep'] })
   h.files.set(`${L}/threads/t1/thread.json`, JSON.stringify({ id: 't1', project: 'app' }))
   h.files.set(`${L}/threads/t1/usage.json`, JSON.stringify({ mcp: { sentry: 3 }, skills: {} }))

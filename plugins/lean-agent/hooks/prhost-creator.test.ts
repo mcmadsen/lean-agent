@@ -10,11 +10,11 @@ const OTHER = 'alex.doe@example.org'
 const OWNER_ID = '11111111-aaaa-bbbb-cccc-000000000001'
 type Pr = { pullRequestId: number; title: string; targetRefName: string; createdBy: { uniqueName: string; displayName: string; id: string } }
 const mk = (id: number, mine: boolean): Pr => ({ pullRequestId: id, title: `change ${id}`, targetRefName: 'refs/heads/main', createdBy: mine ? { uniqueName: OWNER, displayName: 'Sam Roe', id: OWNER_ID } : { uniqueName: OTHER, displayName: 'Alex Doe', id: '22222222-aaaa-bbbb-cccc-000000000002' } })
-// 30 completed PRs, newest first (30 ... 1)
+// 30 completed PRs, newest first
 const OWNER_IDS = [24, 18, 12, 9, 6, 3]
 const thirty = Array.from({ length: 30 }, (_, k) => mk(30 - k, OWNER_IDS.includes(30 - k)))
 
-// one comment per PR, by a reviewer
+// one comment per PR
 const threadsOf = (id: number) => [{ id: 1, status: 'active', properties: {}, comments: [{ id: 1, author: { uniqueName: 'rev@example.org' }, content: `Reuse helper number ${id} from src/lib/x.ts`, commentType: 'text' }] }]
 
 function rig(opts: { all?: Pr[]; serverFilters?: boolean; loggedIn?: boolean; failSkip?: number } = {}) {
@@ -45,7 +45,7 @@ function rig(opts: { all?: Pr[]; serverFilters?: boolean; loggedIn?: boolean; fa
 const nums = (r: { fetched?: { prs: { n: number }[] } }) => r.fetched!.prs.map(p => p.n)
 
 test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of them the', async () => {
-  // what 1.0.47 sent: az repos pr list --status completed --top 5 (no --creator)
+  // what 1.0.47 sent
   const { h: old } = rig()
   const asked = await old.host.process.run(['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', '5', '--output', 'json'])
   const wrong = JSON.parse(asked.stdout).map((p: Pr) => `${p.pullRequestId}:${p.createdBy.uniqueName}`)
@@ -60,7 +60,7 @@ test('CAUSE: the old call (no creator, top N) is the newest 5 overall, none of t
   expect(r.fetched!.filter).toBe(`creator: ${OWNER} (signed-in az user), id ${OWNER_ID}, status: completed, 5 of 5`)
   expect(r.text).toContain(`filter: creator: ${OWNER} (signed-in az user), id ${OWNER_ID}, status: completed, 5 of 5`)
   expect(r.text).not.toContain('tok-canned')
-  expect(lists).toHaveLength(1) // the server filtered: one page was enough
+  expect(lists).toHaveLength(1) // the server filtered
 })
 
 test('az ignoring --creator (or matching nothing by name): every row is checked, more pages are', async () => {
@@ -144,7 +144,7 @@ test('counts follow the PRs learned from: a wrong first fetch, then the right fe
   // a look at one PR of that set leaves the record alone
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 18 })
   expect((await lastFetchCounts(h.host, 'widgets'))!.prs).toEqual([24, 18, 12])
-  // a wrong first fetch, then PR by PR
+  // a wrong first fetch
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 5, creator: 'any' })
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 9 })
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 6 })
@@ -202,7 +202,7 @@ test('lean_review prs reads the creator from the existing text field (default: t
 test('a look at a PR outside a correctly filtered last-N round leaves its counts alone; a', async () => {
   const { h } = rig()
   await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', last: 3 })
-  await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 28 }) // not the owner's, not in the set
+  await fetchPrs(h.host, 'widgets', { repo: '/r/widgets', pr: 28 }) // not the owner's
   const kept = (await lastFetchCounts(h.host, 'widgets'))!
   expect(kept.prs).toEqual([24, 18, 12])
   expect(kept.counts.seen).toBe(3)

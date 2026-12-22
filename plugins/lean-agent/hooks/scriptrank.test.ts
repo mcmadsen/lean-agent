@@ -58,12 +58,12 @@ test('the cap keeps the MOST USED lines, not the first ones; a drop names the ca
   expect(d.names).toEqual(order.slice(kept.length))
   const text = h.files.get(`${P}/rules/_project.md`)!
   expect(d.info).toMatchObject({ chars: ruleMetrics(text).chars, max: 1100, maxLines: 13, reserve: 500 })
-  expect(d.info!.retire!.map(r => r.name)).toEqual(['script-b', 'script-a', 'script-c']) // 0 uses, or idle 30+ days (script-c: 40)
+  expect(d.info!.retire!.map(r => r.name)).toEqual(['script-b', 'script-a', 'script-c']) // 0 uses, or idle 30+ days
   const chk = (await checkRules(h.host, 'proj-a')).lines.join('\n')
   for (const s of [`dropped by the size cap: ${d.names.join(', ')}`, `holds ${d.info!.chars} of at most 1100 characters`, 'config scripts.ruleChars (500', 'lean_config set scripts.ruleChars <n>', 'scripts.pinned', 'retire candidates (a suggestion', 'script-b (0 uses)', 'script-c (1 use(s), idle 40 days)', 'the desk asks you first']) expect(chk).toContain(s)
   expect((await droppedScriptRows(h.host)).join('\n')).toContain('lean_config set scripts.ruleChars')
   expect((await syncWithScripts(h.host, 'proj-a', '/r/proj-a')).lines.join('\n')).toContain('config scripts.ruleChars')
-  // lean_script list (no new parameter)
+  // lean_script list
   const list = (await scriptTool(h.host, { kind: 'desk' }, { action: 'list' })).text
   expect(list).toContain('rule lines of proj-a: ')
   expect(list).toContain('retire candidates')

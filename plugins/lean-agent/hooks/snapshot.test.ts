@@ -161,7 +161,7 @@ test('1.0.27: 25 reports -> the last 3 as digests and a count; the whole prompt 
 
 test('1.0.27: `lean_doctor handover` never hides an overrun: "over budget by N tokens" and the', async () => {
   const h = setup({ config: { handoverTokens: 500 } })
-  h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'a goal that is far too long ' + 'g'.repeat(9000), ts: 1 } })) // a fixed line: never cut
+  h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'a goal that is far too long ' + 'g'.repeat(9000), ts: 1 } })) // a fixed line
   const text = await handoverReport(h.host, '/h', 't1')
   expect(text).toMatch(/over budget by \d+ tokens: the largest section is \w+/)
   expect(text).not.toContain('within budget')

@@ -25,7 +25,7 @@ function setup() {
 
 test('over the limit: ONE record per session, the snapshot, and never a second record for the', async () => {
   const h = setup()
-  expect(await hardStop(h.host, 't1', { sid: S1, tokens: 123_000, limit: 120_000, since: 0 })).toBe('checkpoint') // the tool.call check, mid-turn
+  expect(await hardStop(h.host, 't1', { sid: S1, tokens: 123_000, limit: 120_000, since: 0 })).toBe('checkpoint') // the tool.call check
   expect((await threadTurnEnd(h.host, 't1', { sid: S1, tokens: 130_000, since: 0 })).action).toBe('none') // the turn end after it
   expect(await hardStop(h.host, 't1', { sid: S1, tokens: 137_000, limit: 120_000, since: 0 })).toBe('none')
   const r = inbox(h)
@@ -98,7 +98,7 @@ function modSession($: any, on: any, usage: { tokens: number }) {
   on('session.usage', () => ({ value: { context: { tokens: usage.tokens, window: 200_000, percent: 60 }, rateLimits: [] } }) as any)
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('session.measure', (_: any, e: any) => ({ changed: e.changed }))
-  on('tool.call', () => ({ result: 'ran' }) as any) // the engine's own tool, beneath the mod
+  on('tool.call', () => ({ result: 'ran' }) as any) // the engine's own tool
   return h
 }
 const refused = async (h: any) => (h.files.get(`${L}/refusals.jsonl`) ?? '').split('\n').filter(Boolean).map((l: string) => JSON.parse(l)).filter((r: any) => r.rule === 'context-limit')

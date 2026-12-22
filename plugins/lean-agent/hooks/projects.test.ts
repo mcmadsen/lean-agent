@@ -59,7 +59,7 @@ test('project-add resolves an existing folder, refuses a missing one, a duplicat
   expect((await call({ action: 'project-add', project: 'app', path: '/w/new' })).ok).toBe(false)
   expect((await call({ action: 'project-add', project: 'bad name', path: '/w/new' })).ok).toBe(false)
   expect((await call({ action: 'project-add', project: 'rel', path: 'w/new' })).ok).toBe(false)
-  expect((await call({ action: 'project-add', project: 'app', path: '/w/app' })).ok).toBe(true) // again: fine, keeps its fields
+  expect((await call({ action: 'project-add', project: 'app', path: '/w/app' })).ok).toBe(true) // again: fine
   expect(projects().app.guards).toEqual({ 'push-deny': ['main'] })
 })
 
@@ -158,7 +158,7 @@ test('project-add refuses a git worktree or branch folder (the project is the ma
   h.files.set('/w/other-branch/README', 'x')
   h.files.set(`${L}/worktrees.json`, JSON.stringify({ 'app/other': { path: '/w/other-branch', branch: 'other', thread: 't1' } }))
   expect((await call({ action: 'project-add', project: 'other', path: '/w/other-branch' })).ok).toBe(false)
-  // a normal folder (a real .git directory) still registers
+  // a normal folder
   h.files.set('/w/real/.git/HEAD', 'ref: refs/heads/main')
   expect((await call({ action: 'project-add', project: 'real', path: '/w/real' })).ok).toBe(true)
   // doctor: an entry that is a worktree of another registered project is flagged

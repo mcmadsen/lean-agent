@@ -128,7 +128,7 @@ test('the check (light or heavy) runs no git, du or claude at all: it shows the 
   expect(n).toBeGreaterThan(0) // (the job did the git work)
   const heavy = await check(w.h.host, '/plug', { heavy: true })
   expect(heavy.join('\n')).toContain('safe to prune')
-  const after = await check(w.h.host, '/plug') // the pane's refresh: the same rows
+  const after = await check(w.h.host, '/plug') // the pane's refresh
   expect(after.join('\n')).toContain('safe to prune')
   expect(git()).toBe(n)
 })
@@ -139,12 +139,11 @@ test('the stale-entry look of a fix is capped (40 git questions per call) and ha
   expect(some.more).toBe(120 - ANALYSE_CAP)
   const asked = w.h.calls.filter(c => c.argv[0] === 'git' && c.argv.includes('--show-toplevel')).length
   expect(asked).toBeLessThanOrEqual(ANALYSE_CAP)
-  const late = await staleEntriesCapped(w.h.host, ANALYSE_CAP, GIT_MS, Date.now() - 1) // the deadline is past: nothing is asked
+  const late = await staleEntriesCapped(w.h.host, ANALYSE_CAP, GIT_MS, Date.now() - 1) // the deadline is past
   expect(late.more).toBe(120)
   expect(w.h.calls.filter(c => c.argv[0] === 'git' && c.argv.includes('--show-toplevel')).length).toBe(asked)
 })
 
-// ---- orphan folders
 test('40 orphan folders next to 33 live ones: all 40 are listed apart with size, entries and', async () => {
   const w = world(0, { orphans: 40, live: 33, recent: ['orphan5', 'orphan6'], du: { [`${WT}/acme/orphan1`]: 9_437_184 } })
   const a = await analyseWorktrees(w.h.host, { forge: false })
@@ -197,7 +196,7 @@ test('a folder whose .git names an admin folder that is gone is an orphan; one w
   expect(a.orphans.map(o => o.name).sort()).toEqual(['copy', 'gone'])
   expect(a.orphans.find(o => o.name === 'gone')!.why).toContain('its gitdir is gone')
   expect(a.orphans.find(o => o.name === 'copy')!.why).toContain('a copy')
-  // a folder git lists, or worktrees.json names
+  // a folder git lists
   const w2 = world(1)
   w2.h.files.set(`${WT}/acme/reg/x`, 'x')
   w2.h.files.set(`${L}/worktrees.json`, JSON.stringify({ 'acme/reg': { path: `${WT}/acme/reg`, repo: '/r/acme', branch: 'reg' } }))
@@ -211,7 +210,7 @@ test('dry run and doctor change nothing; the confirm form removes the SAFE-ORPHA
   expect(w.h.calls.some(c => c.argv[0] === 'rm')).toBe(false)
   await pruneInfoRow(w.h.host)
   expect(w.h.calls.some(c => c.argv[0] === 'rm')).toBe(false)
-  // no typed order: nothing is removed
+  // no typed order
   const no = await pruneWorktreesFix(w.h.host)
   expect(no.ok).toBe(false)
   expect(no.text).toContain('Nothing was removed')
@@ -265,7 +264,6 @@ test('removeOrphan: a link, a name with .. or a path whose real path leaves', as
   expect(w.h.calls.filter(c => c.argv[0] === 'rm').map(c => c.argv)).toEqual([['rm', '-rf', '--', `${WT}/acme/late`]])
 })
 
-// ---- the size warning
 test('the warning line appears over worktrees.warnGB (default 20) from the cached size, says the', async () => {
   const w = world(0)
   const h = w.h.host
@@ -273,7 +271,7 @@ test('the warning line appears over worktrees.warnGB (default 20) from the cache
   w.h.files.set(`${L}/work/x`, 'x')
   w.h.files.set(`${L}/ledger-legacy.jsonl`, 'x'.repeat(27 * 1024 * 1024 + 1))
   w.h.mtimes.set(`${L}/ledger-legacy.jsonl`, NOW - 30 * DAY)
-  expect(await spaceRows(h)).toEqual([]) // nothing computed yet: nothing said
+  expect(await spaceRows(h)).toEqual([]) // nothing computed yet
   const s = await refreshSpace(h, { worktrees: 33, orphans: 11 })
   expect(s).toMatchObject({ worktreesKb: 72 * 1_048_576, worktrees: 33, orphans: 11 })
   expect(s!.folders.map(f => f.name)).toContain('work')
@@ -293,7 +291,7 @@ test('the warning line appears over worktrees.warnGB (default 20) from the cache
   w.h.files.set(`${L}/config.json`, JSON.stringify({ 'worktrees.warnGB': 0 }))
   expect((await spaceRows(h)).some(r => r.includes('worktrees hold'))).toBe(false)
   w.h.files.set(`${L}/config.json`, JSON.stringify({ 'worktrees.warnGB': 72 }))
-  expect((await spaceRows(h)).some(r => r.includes('worktrees hold'))).toBe(false) // not over the limit: equal
+  expect((await spaceRows(h)).some(r => r.includes('worktrees hold'))).toBe(false) // not over the limit
   w.h.files.set(`${L}/config.json`, JSON.stringify({ 'worktrees.warnGB': 71 }))
   expect((await spaceRows(h)).some(r => r.includes('worktrees hold'))).toBe(true)
 })
@@ -310,13 +308,13 @@ test('the size is refreshed at most hourly and the other folders once a day, by 
   const before = duCalls
   await spaceRows(h) // reading never computes
   expect(duCalls).toBe(before)
-  await worktreesStep(h) // "show the worktrees": the analysis
+  await worktreesStep(h) // "show the worktrees"
   const first = duCalls
   expect((await readSpace(h))!).toMatchObject({ worktrees: 1, orphans: 2, worktreesKb: 25 * 1_048_576 })
   for (const c of w.h.calls.filter(x => x.argv[0] === 'du')) expect(c.timeoutMs).toBeGreaterThan(0)
   const folders = duCalls
   await worktreesStep(h)
-  expect(duCalls).toBe(folders) // within the hour (and the analysis within 5 minutes)
+  expect(duCalls).toBe(folders) // within the hour
   w.h.clock.t += 61 * 60_000
   await refreshSpace(h, { worktrees: 1, orphans: 2 })
   expect(duCalls).toBe(folders + 1) // only the worktrees size again
@@ -363,5 +361,5 @@ test('the confirm rechecks right before each rm: an orphan that is touched while
   const r = await pruneWorktreesFix(w.h.host)
   expect(r.text).toContain('acme/orphan0: not removed (touched 0.0 d ago since the analysis (rule: 3 d))')
   expect(w.h.files.has(`${WT}/acme/orphan0/b.ts`)).toBe(true)
-  expect(w.h.files.has(`${WT}/acme/orphan1/b.ts`)).toBe(false) // the other one was untouched: removed
+  expect(w.h.files.has(`${WT}/acme/orphan1/b.ts`)).toBe(false) // the other one was untouched
 })

@@ -63,7 +63,7 @@ test('direct send through the tool: the long report goes out as a digest, its fu
   expect(lines[0]).toContain('/h/.lean-agent/desk/reports/')
   const file = [...h.files.entries()].find(([k]) => /reports\/\d+-t7-report\.md$/.test(k))
   expect(file?.[1]).toContain(LONG)
-  // a short report is sent whole, no pointer
+  // a short report is sent whole
   await threadTool(h.host, 't7', 'lean_report', { text: 'short note, all done.', state: 'done' }, async (_s, t) => void lines.push(t))
   expect(lines[1]).toContain('short note, all done.')
   expect(lines[1]).not.toContain('cut:')
@@ -114,7 +114,7 @@ test('the inbox read path (takeReports) and the auto relay hand over the digest,
   for (let n = 0; n < 30; n++) await Promise.resolve()
   expect(sent[0]).toContain('report from t9 (done): The parser now accepts')
   expect(sent[0]!.length).toBeLessThan(1300)
-  // reportChars 0: the full text, as before
+  // reportChars 0: the full text
   h.files.set(CFG, '{"desk":{"reportChars":0}}')
   h.clock.t += 10
   await threadTool(h.host, 't9', 'lean_report', { text: LONG, state: 'done' })

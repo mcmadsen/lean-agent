@@ -27,11 +27,11 @@ test('a grant lives as long as the subagent: an async launch keeps it, the subag
   expect(grants(h).pending).toEqual([])
   expect(Object.keys(grants(h).agents)).toEqual(['w1'])
   expect(await jobOf(h, 'w1')).toBe('edit')
-  // the subagent ends: its grant is released
+  // the subagent ends
   await releaseAgent(h.host, thread, 'w1')
   expect(grants(h).agents).toEqual({})
   expect(await jobOf(h, 'w2')).toBeUndefined()
-  // the same subagent resumed (SendMessage)
+  // the same subagent resumed
   expect(await jobOf(h, 'w1')).toBe('edit')
 })
 
@@ -45,7 +45,7 @@ test('an async launch without an id leaves the grant pending, bound by type as b
   expect(grants(h).pending).toEqual([])
   expect(grants(h).agents).toEqual({})
   expect(await jobOf(h, 'w9')).toBeUndefined()
-  await recordGrant(h.host, thread, 'u2', HAIKU, { job: 'edit' }) // a call that never bound (nothing acted)
+  await recordGrant(h.host, thread, 'u2', HAIKU, { job: 'edit' }) // a call that never bound
   await releaseGrant(h.host, thread, 'u2')
   expect(grants(h).pending).toEqual([])
 })
@@ -57,7 +57,7 @@ test('two parallel workers of one type each get their own grant', async () => {
   await recordGrant(h.host, thread, 'u2', HAIKU, { job: 'edit' })
   const a = await jobOf(h, 'wa')
   const b = await jobOf(h, 'wb')
-  expect([a, b]).toEqual(['edit', 'edit']) // each bound one (whichever the first to act took)
+  expect([a, b]).toEqual(['edit', 'edit']) // each bound one
   expect(Object.keys(grants(h).agents).sort()).toEqual(['wa', 'wb'])
   expect(grants(h).pending).toEqual([])
 })
@@ -105,9 +105,9 @@ test('worker slots and the step budget follow the subagent\'s life, not the Agen
   expect(orchDecide(c, w, { tool: 'Read', file_path: '/x' })).toBeNull()
   expect(orchDecide(c, w, { tool: 'Read', file_path: '/x' })).toBeNull()
   expect(orchDecide(c, w, { tool: 'Read', file_path: '/x' })).not.toBeNull() // step budget (2) used
-  orchAgentEnd('a1') // the subagent ended: slot
+  orchAgentEnd('a1') // the subagent ended
   expect(orchDecide(c, ctx, call('3'))).toBeNull()
-  orchEnd(ctx, call('3')) // a foreground call: freed at return
+  orchEnd(ctx, call('3')) // a foreground call
   expect(orchDecide(c, ctx, call('4'))).toBeNull()
   // a subagent that ended before its launch result was seen holds nothing
   orchEnd(ctx, call('4'), { async: false })
@@ -117,7 +117,6 @@ test('worker slots and the step budget follow the subagent\'s life, not the Agen
   expect(orchDecide(c, ctx, call('6'))).toBeNull()
 })
 
-// ---- no grant needed
 test('a worker edit with no grant line is allowed; lean-agent\'s own state and settings stay', async () => {
   const h = host()
   expect(await run(h, edit('/real/w/a.ts'), 'w1')).toBeNull()
@@ -137,7 +136,7 @@ test('old allow-edit / allow-cmd lines are accepted and ignored: never a refusal
   expect(await run(h, edit('/real/other/a.ts'), 'w1')).toBeNull()
 })
 
-// ---- through the engine (register.tsx)
+// ---- through the engine
 async function session($: any, on: any, reply: (e: any) => any, seen: any[] = []) {
   const h = fakeHost(on, { orchestrate: true })
   on('classic.SubagentStop', () => ({}))
@@ -205,10 +204,10 @@ test('through the engine: a rejected call (error result) consumes no try, no slo
   await $.tool.call(same()) // issued, then rejected
   expect(grants(h).pending).toEqual([])
   fail = false
-  expect(((await $.tool.call(same())) as any).deny).toBeUndefined() // identical reissue: allowed (and runs)
+  expect(((await $.tool.call(same())) as any).deny).toBeUndefined() // identical reissue
   const second: any = await $.tool.call({ ...same(), prompt: `${same().prompt}\nwhy-sonnet: x` })
-  expect(second.deny).toBeUndefined() // second real run, escalated with the line
-  expect(((await $.tool.call({ ...same(), prompt: `${same().prompt}\nwhy-sonnet: y` })) as any).deny).toContain('never a third identical try') // two real runs: the third is refused
+  expect(second.deny).toBeUndefined() // second real run
+  expect(((await $.tool.call({ ...same(), prompt: `${same().prompt}\nwhy-sonnet: y` })) as any).deny).toContain('never a third identical try') // two real runs
   expect(grants(h).pending).toEqual([])
 })
 
@@ -218,9 +217,9 @@ const refusalRows = (h: any) => (h.files.get('/h/.lean-agent/refusals.jsonl') ??
 test('through the engine: the permission check denied a worker call: the thread does that one', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, () => 'ok')
   const own = { tool: 'Edit', file_path: '/real/w/c.ts' } as any
-  expect(((await $.tool.call(own)) as any).deny).toContain('one step for a small worker') // before the denial: a worker step
+  expect(((await $.tool.call(own)) as any).deny).toContain('one step for a small worker') // before the denial
   const r: any = await $.classic.PermissionDenied(denied('u9'))
-  expect(r?.retry).toBeUndefined() // the event is only recorded: never `retry`
+  expect(r?.retry).toBeUndefined() // the event is only recorded
   const a: any = await $.tool.call(own)
   expect(a.deny).toBeUndefined()
   expect((a.context ?? []).join('\n')).toContain('the worker was denied (unspecified): your own edits in')

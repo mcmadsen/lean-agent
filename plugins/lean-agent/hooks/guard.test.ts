@@ -241,7 +241,7 @@ test('1.0.31: a force-push to a branch whose open PR has comments is refused (Gi
   expect(await run(gh, plain, { tool: 'Bash', command: 'git push origin feature' }, '/elsewhere')).toBeNull() // not forced
   expect(await run(forge('https://github.com/acme/shop.git', [{ number: 7, comments: [], reviews: [] }]), plain, push, '/elsewhere')).toBeNull() // no comments
   expect(await run(forge('https://github.com/acme/shop.git', []), plain, push, '/elsewhere')).toBeNull() // no open PR
-  expect(await run(forge('https://github.com/acme/shop.git', null), plain, push, '/elsewhere')).toBeNull() // gh cannot be asked: the push goes on as before
+  expect(await run(forge('https://github.com/acme/shop.git', null), plain, push, '/elsewhere')).toBeNull() // gh cannot be asked
   const off = forge('https://github.com/acme/shop.git', [{ number: 7, comments: [{}], reviews: [] }])
   off.files.set('/h/.lean-agent/config.json', JSON.stringify({ pr: { checks: { force: false } } }))
   expect(await run(off, plain, push, '/elsewhere')).toBeNull()
@@ -249,7 +249,7 @@ test('1.0.31: a force-push to a branch whose open PR has comments is refused (Gi
   expect(await run(az, plain, push, '/elsewhere')).toContain('feature has an open PR (#42) with 1 comment:')
   expect(az.calls.find(c => c.argv[0] === 'az')!.argv).toEqual(['az', 'repos', 'pr', 'list', '--organization', 'https://dev.azure.com/acme', '--project', 'Shop App', '--repository', 'shop-api', '--source-branch', 'feature', '--status', 'active', '--output', 'json'])
   const quiet = forge('https://dev.azure.com/acme/Shop%20App/_git/shop-api', null, { prs: [{ pullRequestId: 42 }], threads: { value: [{ comments: [{ commentType: 'system' }] }] } })
-  expect(await run(quiet, plain, push, '/elsewhere')).toBeNull() // only system threads (votes, policy)
+  expect(await run(quiet, plain, push, '/elsewhere')).toBeNull() // only system threads
 })
 
 test('an unlexable git push fails closed, in any repo', async () => {
@@ -259,7 +259,7 @@ test('an unlexable git push fails closed, in any repo', async () => {
     for (const cwd of ['/r/app', '/elsewhere']) expect([command, cwd, await run(h, plain, { tool: 'Bash', command }, cwd)]).toEqual([command, cwd, expect.stringContaining('could not read this git push safely')])
 })
 
-// ported from 0.45 tests (test_push_guards)
+// ported from 0.45 tests
 test('guarded branches: a plain push to main/master/develop/release/* is refused; per-project', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' }, loose: { path: '/r/loose', guards: { 'push-deny': ['prod-*'] } }, open: { path: '/r/open', guards: { 'push-deny': [] } } }))
@@ -284,9 +284,9 @@ test('guarded branches: a plain push to main/master/develop/release/* is refused
   expect(await go('git push origin HEAD')).toContain('main')
   branch = 'feature'
   // per-project list replaces the defaults
-  expect(await go('git push origin main', '/r/loose')).toContain('no green review') // not guarded here: only the review gate answers
+  expect(await go('git push origin main', '/r/loose')).toContain('no green review') // not guarded here
   expect(await go('git push origin prod-1', '/r/loose')).toContain('prod-1')
-  expect(await go('git push origin main', '/r/open')).toContain('no green review') // not guarded here: only the review gate answers
+  expect(await go('git push origin main', '/r/open')).toContain('no green review') // not guarded here
   // a push to a local path / file:// URL is not checked
   url = '/srv/bare.git'
   expect(['git push origin main', await go('git push origin main')]).toEqual(['git push origin main', null])
@@ -302,7 +302,7 @@ test('push gate: the review must be green for the pushed ref, not for HEAD', asy
   const h = setup()
   const OTHER = '9999999def5678abc1234def5678abc1234def56'
   h.git.handler = a => (a.includes('get-url') ? { exitCode: 0, stdout: 'git@h:o/r.git\n' } : a.some(x => x.startsWith('topic')) ? { exitCode: 0, stdout: OTHER + '\n' } : { exitCode: 0, stdout: SHA + '\n' })
-  await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' }) // HEAD is green, topic is not
+  await writeReview(h.host, { green: true, effort: 'high', model: 'sonnet', sha: SHA, project: 'app' }) // HEAD is green
   expect(await run(h, thread, { tool: 'Bash', command: 'git push origin HEAD:feature' })).toBeNull()
   expect(await run(h, thread, { tool: 'Bash', command: 'git push origin topic:feature' })).toContain('9999999')
   expect(await run(h, thread, { tool: 'Bash', command: 'git push origin HEAD:a topic:b' })).toContain('9999999')
@@ -367,7 +367,7 @@ test('workers: readers are read-only; unknown subagent types are readers; grants
   expect(await run(h, thread, edit('/anything'), '/r', 'unknown')).toContain('read-only')
   expect(await run(h, thread, edit('/anything'), '/r', 'general-purpose')).toContain('read-only')
   expect(await run(h, thread, { tool: 'Bash', command: 'git log -5' }, '/r', 'lean-agent:reviewer', 'r1')).toBeNull()
-  expect(await run(h, thread, { tool: 'Bash', command: 'rm -rf x' }, '/r', 'lean-agent:reviewer', 'r1')).toContain('changes nothing in the project') // the readers' shell rule (1.0.22)
+  expect(await run(h, thread, { tool: 'Bash', command: 'rm -rf x' }, '/r', 'lean-agent:reviewer', 'r1')).toContain('changes nothing in the project') // the readers' shell rule
   expect(await run(h, thread, { tool: 'Bash', command: 'ls; rm x' }, '/r', 'lean-agent:reviewer', 'r1')).toContain('changes nothing in the project')
   expect(await run(h, thread, { tool: 'Bash', command: 'git log' }, '/r', 'unknown', 'u1')).toContain('may run only')
   expect(await run(h, thread, { tool: 'Read', file_path: '/x' }, '/r', 'lean-agent:reviewer', 'r1')).toBeNull()
@@ -431,7 +431,7 @@ test('the subagent cap (config.json agents.cap) counts a thread\'s subagents per
   const h = setup()
   h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', sid: 'sess-1' }))
   const agent = (sub: string, prompt = 'do it') => run(h, thread, { tool: 'Agent', subagent_type: sub, prompt }, '/h/.lean-agent/threads/t1')
-  // no cap configured: nothing is counted or refused
+  // no cap configured
   for (let i = 0; i < 6; i++) expect(await agent('lean-agent:reader-haiku')).toBeNull()
   expect(h.files.has('/h/.lean-agent/threads/t1/subagents.json')).toBe(false)
   h.files.set('/h/.lean-agent/config.json', JSON.stringify({ agents: { cap: 3 } }))
@@ -572,7 +572,7 @@ test('approve-push: the desk approves one sha once, for 2 h; forged, wrong-sha a
   h.clock.t += APPROVAL_TTL_MS + 1
   expect(await run(h, thread, push)).toContain('no green review') // expired
   await writeApproval(h.host, { project: 'app', sha: SHA, thread: 't2' })
-  expect(await run(h, thread, push)).toContain('no green review') // approved for t2: t1 cannot use it
+  expect(await run(h, thread, push)).toContain('no green review') // approved for t2
   const t2 = { kind: 'thread', id: 't2' } as const
   const recT = JSON.parse(String(h.files.get(`/h/.lean-agent/app/approvals/${SHA}.json`)))
   h.files.set(`/h/.lean-agent/app/approvals/${SHA}.json`, JSON.stringify({ ...recT, exp: recT.exp + 3_600_000 }))
@@ -620,7 +620,7 @@ test('readers and the reviewer also run sed -n, stat, file, diff, jq, tree; ever
     'tree /etc', 'tree -o out', 'tree -l', 'tree --fromfile x', 'tree ../../..', 'tree > out',
     'ls src | tee out', 'cat src/a.ts | npm test', 'rg foo src | sed -n 1p > out', 'sed -n 1p src/a.ts | sh', 'npm test', 'cat src/a.ts && ls', 'ls || ls', 'ls ; ls', 'ls &', 'cat <<EOF', 'cat src/a.ts `id`', 'cat $(id)', 'ls $HOME']
   for (const t of ['lean-agent:auditor', 'lean-agent:auditor']) for (const c of bad) expect(await as(t)(c), `${t}: ${c}`).toContain('may run only')
-  // not for the explorer, the auditor
+  // not for the explorer
   for (const t of ['reader-haiku', 'other:reader-haiku']) for (const c of ['sed -n 1p src/a.ts', 'stat src/a.ts', 'jq . src/a.json', 'diff a b', 'tree', 'file a']) expect(await as(t)(c), `${t}: ${c}`).toContain('may run only')
   expect(await as('lean-agent:worker-sonnet')('sed -n 1p src/a.ts')).toBeNull() // workers are not restricted by it
   // a path outside the roots
@@ -801,10 +801,9 @@ test('every refusal names the code that refused it (version skew); an allow stay
   expect(await decide(h.host, { ...ctx, role: plain, agentType: 'lean-agent:auditor', agentId: 'a1' }, { tool: 'Bash', command: 'make clean' })).toMatch(/\(lean-agent 1\.0\.3\)$/)
   expect(await decide(h.host, { ...ctx, role: plain, agentType: 'lean-agent:auditor', agentId: 'a1' }, { tool: 'Bash', command: 'git -C /r/app ls-files | head -3' })).toBeNull()
   expect(await decide(h.host, { ...ctx, role: plain }, { tool: 'Bash', command: 'git -C /r/app push --force origin main' })).toMatch(/\(lean-agent 1\.0\.3\)$/)
-  expect(await decide(h.host, { role: desk, cwd: '/r/app' }, { tool: 'Edit', file_path: '/h/x' })).not.toContain('(lean-agent') // no version known (a spec, a helper)
+  expect(await decide(h.host, { role: desk, cwd: '/r/app' }, { tool: 'Edit', file_path: '/h/x' })).not.toContain('(lean-agent') // no version known
 })
 
-// ---- 1.0.18: workers may read and edit
 test('a reader runs any plain shell read (a pipe included); it writes no file outside a temp', async () => {
   const h = setup()
   const reader = (c: string, t = 'lean-agent:reader-haiku') => run(h, thread, { tool: 'Bash', command: c }, '/r', t, 'r1')
@@ -831,7 +830,7 @@ test('a worker runs any shell command except the never-list, and edits anywhere 
   for (const c of ['git reset --hard HEAD~1', 'git -C /r reset --hard', 'git rebase main', 'git commit --amend --no-edit', 'git checkout main', 'git switch other', 'git checkout -b x', 'git add -A && git rebase -i HEAD~2'])
     expect(await worker(c), c).toContain('a worker never')
   const edit = (p: string) => run(h, thread, { tool: 'Edit', file_path: p }, '/r', 'lean-agent:worker-haiku', 'w1')
-  expect(await edit('/anywhere/else/a.ts')).toBeNull() // no grant line, no grant record
+  expect(await edit('/anywhere/else/a.ts')).toBeNull() // no grant line
   expect(await edit('/h/.lean-agent/config.json')).toContain('own state')
   expect(await edit('/h/.lean-agent/threads/t9/thread.json')).toContain('own state')
   expect(await edit('/h/.lean-agent/worktrees/app/t1/a.ts')).toBeNull()
@@ -866,7 +865,7 @@ test('1.0.22: the reviewer has the readers\' shell rule (reads that write nothin
   expect(await rev('claude -p "fix the comments on PR 42"')).toContain('never starts a Claude session') // a shell-started session cannot pose as the desk
   expect(await rev('cd /h/lean-agent-desk && claude --bg "x"')).toEqual(expect.any(String))
   expect(await rev('git tag v1')).toContain('tag')
-  expect(await rev('rg foo /r/app | head', 'lean-agent:auditor')).toBeNull() // the auditor: head after rg is allowed
+  expect(await rev('rg foo /r/app | head', 'lean-agent:auditor')).toBeNull() // the auditor
   expect(await rev('rg foo /elsewhere | head', 'lean-agent:auditor')).toContain('may run only')
 })
 
@@ -924,21 +923,21 @@ test('1.0.22: a worker and a reader write under <thread folder>/scratch (and tem
     expect([c, typeof (await reader(c))]).toEqual([c, 'string'])
   expect(await reader(`rg x /r/app > ${T}/notes.md`)).toContain('only a temp folder or /h/.lean-agent/threads/t1/scratch may be written')
   expect(readerWrite('rg x > /tmp/a', T + '/scratch')).toBeNull()
-  expect(readerWrite(`rg x > ${T}/scratch/a`)).toContain('writes no file') // no scratch known: only temp
+  expect(readerWrite(`rg x > ${T}/scratch/a`)).toContain('writes no file') // no scratch known
 })
 
 test('a reader may redirect to a temp or scratch path with $VAR segments: only whole segments', () => {
   const S = '/h/.lean-agent/threads/t1/scratch'
   const ok = ['/tmp/t160b/$d/$f', '/tmp/t160b/${d}/${f}.x'.replace('${f}.x', '${f}'), '/tmp/$d/out.txt', '/tmp/a/$d/b/$f', `${S}/$d/$f`, `${S}/$d`, '/private/tmp/x/$a/$b', '$TMPDIR/$d/$f', '${TMPDIR}/$d', '/tmp/a_b/$_x1/y']
   const bad = [
-    '$d/out.txt', '$HOME/x', '/tmp/x/$d/../y', '/tmp/x/../$d', '/tmp/$d/..', '$d/..', // a variable first, or any literal ..
+    '$d/out.txt', '$HOME/x', '/tmp/x/$d/../y', '/tmp/x/../$d', '/tmp/$d/..', '$d/..', // a variable first
     '/tmp/x/$d.txt', '/tmp/x/a$d', '/tmp/x/$d$e', '/tmp/x/${d}x', // a variable that is only a part of a segment
     '/r/app/$d', '/h/.lean-agent/threads/t2/scratch/$d', '/h/.lean-agent/threads/t1/notes/$d', '/h/.lean-agent/config.json/$d', '/etc/$d', '/$d/tmp/x', // not a temp or scratch prefix
     '/tmp/x/$(date)', '/tmp/x/`date`', '/tmp/x/$1x', '$(pwd)/x', '/tmp/x/$', '/tmp/x/${', '/tmp/x/${d:-..}', '/tmp/x/$d/$(cat f)',
   ]
   for (const w of ok) expect([w, readerWrite(`rg x /r/app > ${w}`, S)]).toEqual([w, null])
   for (const w of bad) expect([w, typeof readerWrite(`rg x /r/app > ${w}`, S)]).toEqual([w, 'string'])
-  expect(readerWrite('rg x /r/app > /tmp/t160b/$d/$f')).toBeNull() // no scratch known: a temp prefix is enough
+  expect(readerWrite('rg x /r/app > /tmp/t160b/$d/$f')).toBeNull() // no scratch known
   expect(readerWrite(`rg x /r/app > ${S}/$d/$f`)).toContain('writes no file') // (scratch unknown: not temp)
   expect(readerWrite('rg x /r/app > /r/app/$d')).toContain('a $variable only as a whole path segment after it, like /tmp/dir/$name; no ..') // the message names what is allowed
   expect(readerWrite('rg x > /tmp/ok/$d', S) ?? '').toBe('')
@@ -963,7 +962,7 @@ test('a reader: a > in a shell comment or a quoted heredoc body is text, not a r
   expect(redirectTargets("bash <<'EOF'\necho x > /r/out.md\nEOF")).toEqual(['/r/out.md']) // a heredoc fed to a shell is a script
   expect(redirectTargets("rg '<<EOF' x\n> /r/out.md\nEOF")).toEqual(['/r/out.md']) // a << in single quotes
   expect(redirectTargets('ls # <<EOF\n> /r/out.md\nEOF')).toEqual(['/r/out.md']) // a << in a comment
-  expect(redirectTargets('cat <<< x > /r/out.md')).toEqual(['/r/out.md']) // here-string, then a real redirect
+  expect(redirectTargets('cat <<< x > /r/out.md')).toEqual(['/r/out.md']) // here-string
   expect(redirectTargets('echo \\# > /r/out.md')).toEqual(['/r/out.md']) // an escaped # is no comment
   expect(redirectTargets('echo $# > /r/out.md')).toEqual(['/r/out.md']) // neither is $#
   expect(redirectTargets("cat <<-'EOF'\n\tbody > x\n\tEOF\n> /r/out.md")).toEqual(['/r/out.md']) // <<- with an indented terminator

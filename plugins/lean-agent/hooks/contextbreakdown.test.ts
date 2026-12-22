@@ -16,7 +16,7 @@ const pair = (name: string, input: unknown, chars: number) => {
   return [u.rec, res(u.id, chars)]
 }
 const transcript = () => [
-  { type: 'user', message: { role: 'user', content: 'F'.repeat(84_000) } }, // the restart prompt: 21k
+  { type: 'user', message: { role: 'user', content: 'F'.repeat(84_000) } }, // the restart prompt
   ...pair('Bash', { command: 'git diff' }, 24_400),
   ...pair('Bash', { command: 'ls' }, 47_600), // Bash: 18k together
   ...pair('mcp__lean-agent__lean_run', { command: 'yarn test' }, 48_000), // lean_run 12k

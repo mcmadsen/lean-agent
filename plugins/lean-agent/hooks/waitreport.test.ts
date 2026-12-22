@@ -28,7 +28,7 @@ test('which texts are waits, and what is a fact: pure functions', () => {
   for (const t of ['Worker finished 3 of 5 files.', 'Opened PR 4321.', 'x'.repeat(300) + ' waiting']) expect(isWaitText(t), t).toBe(false)
   const run = { words: ['worker'], nums: [] as string[] }
   expect(isNews(run, 'Waiting for the worker since 14:09 (w7)')).toBe(false) // the clock and a worker id are no fact
-  expect(isNews(run, 'Waiting for the worker; error 500')).toBe(true) // an error word, a number
+  expect(isNews(run, 'Waiting for the worker; error 500')).toBe(true) // an error word
   expect(isNews(run, 'Waiting for the worker; 3 of 5 removed')).toBe(true) // a number the run did not have
   expect(isNews(run, 'Waiting for the worker; the branch merged')).toBe(true) // a news word
   expect(isNews(run, 'Waiting for the worker, deploy pipeline, staging cluster, rollout')).toBe(true) // more than 2 new words
@@ -37,7 +37,7 @@ test('which texts are waits, and what is a fact: pure functions', () => {
 test('the measuring script and the mod share one rule (noNewFact): a canned sequence of one', () => {
   const seq = ['Waiting for a worker (w3), since 14:02.', 'Nothing removed yet.', 'Nothing removed yet, worker w4 running.', 'Removed 3 of 5 worktrees.', 'Waiting for the reviewer.']
   expect(seq.slice(1).map((t, i) => noNewFact(seq[i]!, t))).toEqual([true, false, false, false]) // (two new words, "worker running")
-  expect(noNewFact('Still waiting: 4 of 10 tests passed', 'Still waiting: 5 of 10 tests passed')).toBe(false) // digits differ: progress
+  expect(noNewFact('Still waiting: 4 of 10 tests passed', 'Still waiting: 5 of 10 tests passed')).toBe(false) // digits differ
   expect(noNewFact('Still waiting: 4 of 10 tests passed', 'still waiting: 4 of 10 tests passed (14:20)')).toBe(true)
   for (const fail of ['Still waiting, the build was rejected', 'Still waiting, the worker looks stuck', 'Still waiting, it was cancelled']) expect(noNewFact('Still waiting for the worker', fail), fail).toBe(false)
   expect(noNewFact('Still waiting for worker w3 (13:42).', 'still WAITING for worker w9 (09:05)')).toBe(true) // the same modulo the clock and digits
@@ -51,7 +51,7 @@ test('a wait run: waiting phrases that differ are held for 30 minutes, then ONE 
   expect(a.text).toContain('reported to the desk')
   expect(s.inbox()).toBe(1)
   s.h.clock.t += 2 * MIN
-  const b = await s.rep('working', 'Nothing removed yet.') // another wording, another target
+  const b = await s.rep('working', 'Nothing removed yet.') // another wording
   expect(b.text).toContain('NOT sent to the desk')
   expect(b.text).toContain('1 similar report')
   s.h.clock.t += 10 * MIN
@@ -70,7 +70,7 @@ test('a wait run: waiting phrases that differ are held for 30 minutes, then ONE 
   expect(s.inbox()).toBe(2)
   expect((await s.list()).text).toMatch(/waiting for worker since \d\d:\d\d \(4 repeats\)/) // the run kept its start and count
   expect(WAIT_THROTTLE_MS).toBe(30 * MIN)
-  // the counters: 2 forwarded, 4 held
+  // the counters: 2 forwarded
   const st = s.stats()
   expect(st).toMatchObject({ forwarded: 2, held: 4 })
   expect(st.heldChars).toBeGreaterThan(40)
@@ -106,12 +106,12 @@ test('a fact, a question, another state, blocked, done, an error or `important` 
   }
   await through('working', 'Waiting for a worker; it hit an error in step 2.') // an error word and a number
   await through('working', 'Nothing removed yet: 3 of 5 branches gone.') // a number that is no clock time
-  await through('working', 'Nothing removed yet: 4 of 5 branches gone.') // the same words, one digit more: progress
+  await through('working', 'Nothing removed yet: 4 of 5 branches gone.') // the same words
   await through('working', 'Waiting for a worker, the build was rejected') // a failure word the table has
   await through('working', 'Waiting for the worker, may I use the old branch name?') // a question
   await through('working', 'Waiting for a worker.', { important: true })
   await through('waiting', 'Waiting for a worker.') // another state
   await through('blocked', 'Waiting for a worker.')
-  await through('working', 'Waiting for a worker.') // the state changed back: a new run
+  await through('working', 'Waiting for a worker.') // the state changed back
   await through('done', 'Waiting for a worker.')
 })

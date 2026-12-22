@@ -30,7 +30,7 @@ test('files in notes/ and scratch/ (not notes.md) are found: progress.md carries
   expect(p).toContain('- scratch/legacy-inventory.md (')
   expect(p).toContain(': # Legacy inventory')
   expect(p).not.toContain('not-markdown')
-  expect(p).not.toContain('212 tables') // by name and first line, not the text
+  expect(p).not.toContain('212 tables') // by name and first line
   expect(p).toContain('Your earlier reading is kept:')
   expect(ho.missing!.join(';')).not.toContain('no notes')
   expect(ho.missing!.join(';')).not.toContain('no goal')
@@ -64,7 +64,7 @@ test('lean_doctor handover: lists the notes files it used and those it found but
   expect(text).toContain('notes used: notes.md; by name (read these before re-reading sources): scratch/r0.md, scratch/r1.md, scratch/r2.md, scratch/r3.md, scratch/r4.md')
   expect(text).toContain('notes found but left out: scratch/r5.md (budget: only the newest 6 notes files are listed')
   expect(text).toContain('scratch/r8.md (budget')
-  // the order of the files: newest first
+  // the order of the files
   h.exec.handler = argv => (argv[0] === 'ls' && argv[1] === '-1td' ? { exitCode: 0, stdout: [...argv.slice(2)].sort((a, b) => (a.endsWith('/r8.md') ? -1 : b.endsWith('/r8.md') ? 1 : 0)).join('\n') + '\n' } : { exitCode: 1, stdout: '' })
   const again = await lookupNotes(h.host, T)
   expect(again.listed.map(f => f.path)).toEqual(['scratch/r8.md', 'scratch/r0.md', 'scratch/r1.md', 'scratch/r2.md', 'scratch/r3.md'])

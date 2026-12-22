@@ -37,7 +37,7 @@ test('the four groups are counted by the existing rules: safe worktrees (not dir
   const gone = branches(w, [['old-1', '[gone]'], ['old-2', '[gone]'], ['still', ''], ['main', '[gone]'], ['cur', '[gone]', '*'], ['safe', '[gone]'], ['mine', '[gone]'], ['theirs', '[gone]']])
   reg(w, { 'acme/mine': { path: '/nowhere', repo: '/r/acme', branch: 'mine', thread: 't1' }, 'acme/theirs': { path: '/nowhere2', repo: '/r/acme', branch: 'theirs', thread: 't9' } })
   thread(w, 't5', { state: 'open', finished: NOW - 2 * DAY })
-  thread(w, 't6', { state: 'open', finished: NOW - 2 * 3_600_000 }) // finished two hours ago: not yet
+  thread(w, 't6', { state: 'open', finished: NOW - 2 * 3_600_000 }) // finished two hours ago
   thread(w, 't7', { state: 'open', finished: NOW - 2 * DAY, keep: true }) // keeps its session on purpose
   thread(w, 't8', { state: 'closed', finished: NOW - 2 * DAY })
   thread(w, 't4', { state: 'open' }) // never finished
@@ -46,7 +46,7 @@ test('the four groups are counted by the existing rules: safe worktrees (not dir
   await addItem(w.h.host, '/h', { text: 'prefer squash merges for release work', scope: 'global', source: 'desk' } as any, DESK)
   const s = await scanCleanup(w.h.host, { forge: false })
   expect(s.worktrees.items.map(x => x.path.split('/').pop()).sort()).toEqual(['safe', 'safe2'])
-  expect(s.branches.map(b => b.branch).sort()).toEqual(['old-1', 'old-2', 'theirs']) // not still (has a remote), main
+  expect(s.branches.map(b => b.branch).sort()).toEqual(['old-1', 'old-2', 'theirs']) // not still (has a remote)
   expect(s.threads).toEqual(['t5'])
   expect(s.memory.ids).toEqual(['m1'])
   expect(s.memory.counts).toMatchObject({ closed: 1 })
@@ -65,7 +65,7 @@ test('a yes removes only what was offered AND the rules still find: one safe wor
   const w = build()
   const deleted = branches(w, [['old-1', '[gone]'], ['old-2', '[gone]'], ['old-3', '']], ['old-2'])
   const r = await runCleanup(w.h.host, {
-    worktrees: [{ repo: '/r/acme', path: `${L}/worktrees/acme/safe` }, { repo: '/r/acme', path: `${L}/worktrees/acme/dirty` }], // the second is dirty: never safe
+    worktrees: [{ repo: '/r/acme', path: `${L}/worktrees/acme/safe` }, { repo: '/r/acme', path: `${L}/worktrees/acme/dirty` }], // the second is dirty
     branches: [{ repo: '/r/acme', branch: 'old-1' }, { repo: '/r/acme', branch: 'old-2' }, { repo: '/r/acme', branch: 'old-3' }, { repo: '/r/acme', branch: 'ghost' }],
   })
   expect(deleted).toEqual([['branch', '-d', '--', 'old-1'], ['branch', '-d', '--', 'old-2']]) // old-3 has a remote again
@@ -76,7 +76,7 @@ test('a yes removes only what was offered AND the rules still find: one safe wor
   expect(r.ok).toBe(false) // a refusal is not a clean run
   const removedPaths = w.h.files
   expect([...removedPaths.keys()].some(k => k.startsWith(`${L}/worktrees/acme/safe/`))).toBe(false) // safe is gone from the disk
-  expect([...removedPaths.keys()].some(k => k.startsWith(`${L}/worktrees/acme/safe2/`))).toBe(true) // safe2 was not offered: it stays
+  expect([...removedPaths.keys()].some(k => k.startsWith(`${L}/worktrees/acme/safe2/`))).toBe(true) // safe2 was not offered
   expect([...removedPaths.keys()].some(k => k.startsWith(`${L}/worktrees/acme/dirty/`))).toBe(true)
   expect(r.text).toContain('removed 1 worktree')
 })

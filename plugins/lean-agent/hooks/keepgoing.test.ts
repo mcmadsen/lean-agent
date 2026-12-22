@@ -42,8 +42,8 @@ test('keep-going tN on|off (desk): stored in thread.json, said back, shown in th
   expect((await leanThread(h.host, '/p', { action: 'list' })).text).toContain('keep-going')
   h.files.set(`${T1}/continue-pending.json`, JSON.stringify({ at: T0, sid: S1, kind: 'keep', text: '' }))
   expect((await leanThread(h.host, '/p', { action: 'keep-going', tN: 't1', on: false })).text).toBe('t1 keep-going off')
-  expect(flag(h)).toBe(false) // an explicit off (the default is on)
-  expect(JSON.parse(h.files.get(`${T1}/continue-pending.json`)!)).toEqual({}) // switched off: nothing pending
+  expect(flag(h)).toBe(false) // an explicit off
+  expect(JSON.parse(h.files.get(`${T1}/continue-pending.json`)!)).toEqual({}) // switched off
   expect((await leanThread(h.host, '/p', { action: 'keep-going', tN: 't1' })).text).toBe('t1 keep-going off')
   expect((await leanThread(h.host, '/p', { action: 'list' })).text).not.toContain('keep-going')
 })

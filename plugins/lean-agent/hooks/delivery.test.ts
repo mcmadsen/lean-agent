@@ -115,7 +115,7 @@ test('relay: one desk turn for a question or a done/blocked report; never for pr
   expect(sent).toHaveLength(1)
   expect(sent[0]).toContain('question from t2: which db? [options: a | b]')
   expect(sent[0]).toContain('report from t1 (working): step 1 of 3') // the progress rides along with the turn
-  expect(await takeReports(h.host)).toBeNull() // marked read: the next prompt does not repeat them
+  expect(await takeReports(h.host)).toBeNull() // marked read
   // done and blocked count too
   await threadTool(h.host, 't1', 'lean_report', { text: 'merged', state: 'done' })
   expect(await relay()).toBe(true)
@@ -157,7 +157,7 @@ test('direct send to the desk: done / blocked / questions (and important progres
   const sent: { sid: string; text: string }[] = []
   const send = async (sid: string, text: string) => void sent.push({ sid, text })
   const tool = (name: string, i: any, s: any = send) => threadTool(h.host, 't1', name, i, s)
-  // no desk session id known yet: inbox only
+  // no desk session id known yet
   const none = await tool('lean_report', { text: 'branch b, commit abc1234, pushed; open items none; next: pr', state: 'done' })
   expect(none.text).toContain('desk session id is not known')
   expect(sent).toEqual([])
@@ -184,7 +184,7 @@ test('direct send to the desk: done / blocked / questions (and important progres
   const thrown = await tool('lean_ask', { question: 'y?' }, async () => { throw new Error('no socket') })
   expect(thrown.ok).toBe(true)
   expect(thrown.text).toContain('no socket')
-  expect((await threadTool(h.host, 't1', 'lean_report', { text: 'z', state: 'done' })).text).not.toContain('sent') // no send function: today's behaviour
+  expect((await threadTool(h.host, 't1', 'lean_report', { text: 'z', state: 'done' })).text).not.toContain('sent') // no send function
 })
 
 test('after a desk restart the refused send looks up the desk\'s live session, keeps that id for', async () => {
@@ -243,7 +243,7 @@ test('a direct message that arrived marks its inbox row delivered: the next prom
   await recordDeskSid(h.host, 'd')
   await threadTool(h.host, 't1', 'lean_report', { text: 'merged', state: 'done' }, async (_s, t) => void (line = t))
   h.clock.t += 5
-  await threadTool(h.host, 't2', 'lean_ask', { question: 'which?' }) // no direct send: inbox only
+  await threadTool(h.host, 't2', 'lean_ask', { question: 'which?' }) // no direct send
   // the sender marks the row before sending
   expect((await unreadReports(h.host)).recs.map(r => r.from)).toEqual(['t2'])
   expect(await markDelivered(h.host, 'no key here')).toBe(false)
@@ -324,7 +324,7 @@ test('desk/reports/ is pruned when a file is written: over 30 days old, then pas
   h.files.set(`${dir}/${h.clock.t - 40 * DAY}-t1-report.txt`, 'not a report file')
   await threadTool(h.host, 't1', 'lean_report', { text: long, state: 'done' }, send)
   expect(names().sort()).toEqual([`${h.clock.t - 40 * DAY}-t1-report.txt`, `${h.clock.t - 29 * DAY}-t1-report.md`, `${h.clock.t}-t1-report.md`, 'notes.md'].sort())
-  // within the hour: not looked at again
+  // within the hour
   h.clock.t += 60_000
   put(h.clock.t - 35 * DAY)
   await threadTool(h.host, 't1', 'lean_report', { text: long, state: 'done' }, send)

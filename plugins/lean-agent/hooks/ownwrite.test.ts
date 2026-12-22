@@ -24,7 +24,7 @@ test('A: a thread\'s worker CREATES a new feedback draft with Write; nothing els
     expect(await as(h, t, { tool: 'Write', file_path: `${L}/feedback-drafts/2026-11-30-az-login.md`, content: '# x\n' }), t).toBeNull()
     expect(await as(h, t, { tool: 'Write', file_path: `${L}/feedback-drafts/notes.txt`, content: 'x' }), t).toBeNull()
   }
-  // overwrite of an existing draft: refused
+  // overwrite of an existing draft
   h.files.set(`${L}/feedback-drafts/old.md`, '# old')
   const over = await as(h, W[0]!, { tool: 'Write', file_path: `${L}/feedback-drafts/old.md`, content: '# new' })
   expect(over).toContain('never overwritten')
@@ -51,7 +51,7 @@ test('A: the thread itself may create a draft in that folder (orchestrate: the l
 
 test('A: draftRefusal / the plain checks', () => {
   expect(draftRefusal('/feedback-drafts/a.md', 'Write', false, 10)).toBeNull()
-  expect(draftRefusal('/memory/a.md', 'Write', false, 10)).toBeNull() // not this folder: another rule decides
+  expect(draftRefusal('/memory/a.md', 'Write', false, 10)).toBeNull() // not this folder
   expect(draftRefusal('/feedback-drafts/a.md', 'Write', true, 10)).toContain('overwritten')
   expect(draftRefusal('/feedback-drafts/a.md', 'Edit', false, null)).toContain('Write only')
   expect(draftRefusal('/feedback-drafts/sub/a.md', 'Write', false, 1)).toContain('plain file name')
@@ -68,7 +68,7 @@ test('B: a worker edits a project rules file when its own brief names that exact
   await recordGrant(h.host, thread, 'c1', 'lean-agent:worker-haiku', parseGrants(brief))
   const id = 'rw1'
   expect(await decide(h.host, { role: thread, cwd: '/r/app', agentType: 'lean-agent:worker-haiku', agentId: id }, { tool: 'Edit', file_path: RULE })).toBeNull()
-  // the same worker, another rules file of the project
+  // the same worker
   for (const p of [`${L}/acme/rules/other.md`, `${L}/acme/rules/x.json`, `${L}/acme/config.json`, `${L}/acme/rules/sub/x.md`, `${L}/config.json`, `${L}/threads/t2/thread.json`])
     expect([p, await decide(h.host, { role: thread, cwd: '/r/app', agentType: 'lean-agent:worker-haiku', agentId: id }, { tool: 'Edit', file_path: p })]).toEqual([p, expect.stringContaining('own state')])
 })

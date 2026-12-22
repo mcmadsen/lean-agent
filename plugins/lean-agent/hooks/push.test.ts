@@ -153,7 +153,7 @@ test('push then PR: the desk pushes the exact branch, opens the PR with gh from 
   expect(again.text).toContain('no valid approval')
   expect(s.pushes()).toHaveLength(1)
   expect(s.ghCalls).toHaveLength(1)
-  // a re-approval (the user's new yes) is what allows the next one
+  // a re-approval
   await writeApproval(s.h.host, { project: 'app', sha: SHA, thread: 't1' })
   expect((await s.push()).ok).toBe(true)
 })
@@ -243,7 +243,7 @@ test('a branch pushed to a fork is opened as owner:branch against the base repos
   const b = await setup({ urls: { origin: 'git@github.com:me/r.git', upstream: 'https://github.com/o/r.git' } })
   await b.push({ pr: { title: 'T', base: 'develop' } })
   expect(b.ghCalls[0]!.argv).toEqual(['gh', 'pr', 'create', '--head', 'me:feat', '--repo', 'o/r', '--base', 'develop', '--title=T', '--body-file=-'])
-  // a remote named fork, no upstream
+  // a remote named fork
   const c = await setup({ remoteCfg: 'fork', urls: { fork: 'ssh://git@github.com/me/r', origin: 'https://github.com/o/r' } })
   await c.push({ pr: { title: 'T' } })
   expect(c.ghCalls[0]!.argv.slice(0, 6)).toEqual(['gh', 'pr', 'create', '--head', 'me:feat', '--repo'])
@@ -286,7 +286,7 @@ test('a closed thread cannot push (reopen first); a parked one only paused, so i
     expect(r).toMatchObject({ ok: false, text: `t1 is ${state}: reopen t1 first, then push` })
     expect(s.pushes()).toEqual([])
     expect(s.ghCalls).toEqual([])
-    expect(s.history()).toBe('') // nothing consumed: the approval is still there for after the reopen
+    expect(s.history()).toBe('') // nothing consumed
     expect(await (async () => { s.h.files.set('/h/.lean-agent/threads/t1/thread.json', JSON.stringify({ id: 't1', title: 'x', project: 'app', state: 'open', sid: '', created: 1, lastWake: 0, delivered: 0 })); return (await s.push()).ok })()).toBe(true)
   }
   const p = await setup({ state: 'parked' })
@@ -439,7 +439,7 @@ test('an unregistered linked worktree at the approved sha is adopted by the push
   expect(registry(a)).toEqual({ 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't1', adopted: true } })
   // the project's own repository is asked
   expect(a.log).toContainEqual(['-C', '/r/app', 'worktree', 'list', '--porcelain'])
-  // no review: adopted (it is registered for the thread)
+  // no review: adopted
   const b = await setup({ registry: {}, wtList: LIST(['/w/feat', SHA, 'feat']), review: false })
   expect((await b.push()).text).toContain('no green review record')
   expect(b.pushes()).toEqual([])
@@ -603,7 +603,6 @@ test('a GitHub remote still uses gh, whatever the host is called', async () => {
   expect(t.ghCalls[0]!.argv[0]).toBe('gh')
 })
 
-// ---- 1.0.31: the PR text follows the repo's guidelines, no secret in the diff
 test('a PR text that breaks the repo template, or a diff with a secret, is refused BEFORE the', async () => {
   const s = await setup()
   s.h.files.set(`${WT}/.github/pull_request_template.md`, '## Summary\n\n## Test plan\n')
@@ -732,7 +731,7 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
   expect(blind.pushes()).toEqual([])
 })
 
-// ---- 1.0.50 integration: the approval
+// ---- 1.0.50 integration
 const MB0 = '1'.repeat(40)
 const A0 = 'a'.repeat(40)
 // git answers for the chain
@@ -915,7 +914,7 @@ test('1.0.57: a green review marked degraded needs the user\'s extra choice (app
   expect(s.pushes()).toEqual([])
   const a = await leanThread(s.h.host, '/p', { action: 'approve-push', tN: 't1', sha: SHA, reason: 'DEGRADED-OK: the user chose push with the weaker review' } as any)
   expect(a.text).toContain('with the degraded review')
-  // the flag is signed: a hand-edited approval is no approval
+  // the flag is signed
   const f = '/h/.lean-agent/app/approvals/' + SHA + '.json'
   const raw = s.h.files.get(f)!
   s.h.files.set(f, JSON.stringify({ ...JSON.parse(raw), degraded: false }))

@@ -37,7 +37,7 @@ test('the thread\'s mod records the version it runs once per session; a desk sav
   expect(await recordRunning(h.host, 't1', S1, '1.0.9')).toBe(true)
   expect(rec(h).running).toEqual({ version: '1.0.9', sid: S1, at: h.clock.t })
   const writes = h.writes.length
-  expect(await recordRunning(h.host, 't1', S1, '1.0.9')).toBe(true) // the same session, the same code
+  expect(await recordRunning(h.host, 't1', S1, '1.0.9')).toBe(true) // the same session
   expect(h.writes.length).toBe(writes)
   await call({ action: 'park', tN: 't1' }) // the desk loaded before and saves now
   expect(rec(h).running.version).toBe('1.0.9')
@@ -74,7 +74,7 @@ test('threads lists "running X, installed Y" only when they differ; a restarted 
   // the install registry is newer
   h.files.set(REG, JSON.stringify({ plugins: { 'lean-agent@mk': [{ version: '1.0.12' }] } }))
   expect((await call({ action: 'list' })).text).toContain('running 1.0.9, installed 1.0.12')
-  // running the installed version: no noise
+  // running the installed version
   await recordRunning(h.host, 't1', S1, '1.0.12')
   expect((await call({ action: 'list' })).text).not.toContain('running 1.0')
   // a new session (restart)
@@ -112,7 +112,7 @@ test('the start and restart reply says "running X, installed Y" when the new ses
   // the fresh session runs the installed code: no skew words
   expect(resumed.text).not.toContain('running 1.0')
   expect(rec(h).version).toBe('1.0.11')
-  // a session that never reports (no mod yet)
+  // a session that never reports
   reports = null
   state.rows = []
   const r = await call({ action: 'restart', tN: 't1' })
@@ -168,7 +168,7 @@ test('the doctor names a thread that runs an older plugin than installed, the ca
   expect(out).toContain('lean-agent pins no version')
   expect(out).toContain('quit and reopen the Claude app')
   expect(out).toContain('lean-agent never restarts services itself')
-  // closed, or the same version: nothing
+  // closed, or the same version
   await call({ action: 'close', tN: 't1' })
   await recordRunning(h.host, 't2', S1, '1.0.11')
   const clean = (await check(h.host, ROOT)).join('\n')

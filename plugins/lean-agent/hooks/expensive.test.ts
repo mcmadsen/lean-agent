@@ -15,7 +15,6 @@ const L = '/h/.lean-agent'
 const T1 = `${L}/threads/t1`
 const HOUR = 3_600_000
 
-// ---- the models
 test('deny by default: only haiku and sonnet are cheap; opus, fable, an unknown family and a', () => {
   for (const m of ['haiku', 'sonnet', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'Sonnet', 'sonnet[1m]', 'claude-3-5-sonnet-20241022', 'claude-3-haiku-20240307', 'us.anthropic.claude-sonnet-4-5-v1:0', 'anthropic.claude-haiku-4-5']) expect([m, isExpensiveModel(m)]).toEqual([m, false])
   for (const m of ['opus', 'Opus', 'claude-opus-5-5', 'claude-3-opus-20240229', 'opusplan', 'opus[1m]', 'fable', 'claude-fable-5-2', 'gpt-5', 'mystery-model-9', 'default', '$MODEL', '`echo opus`', 'sonnet-opus', 'haiku-fable', 'us.anthropic.claude-opus-4-1']) expect([m, isExpensiveModel(m)]).toEqual([m, true])
@@ -42,7 +41,6 @@ test('a claude command line: --model, --model=, -m, an env variable, quotes and 
   expect(claudeModelIn('claude --max-turns 3 -p hi')).toBeNull()
 })
 
-// ---- approvals
 test('an approval is for ONE scope and ONE family, signed, at most 24 h, logged with the time', async () => {
   const h = fakeHost(null)
   h.files.set(`${T1}/thread.json`, JSON.stringify({ id: 't1' }))
@@ -162,7 +160,7 @@ test('new with opus: a reason is required (nothing is created without one); with
   expect(bg()).toHaveLength(0) // not started
   expect(JSON.parse(h.files.get(`${T1}/thread.json`)!).sid).toBe('')
   expect(await listRequests(h.host)).toEqual([expect.objectContaining({ thread: 't1', model: 'opus', family: 'opus', effort: 'medium', reason: 'a cross-module change', action: 'new', origin: 'tool', asked: true, state: 'pending' })])
-  // a plain `new` is unchanged: sonnet
+  // a plain `new` is unchanged
   const ok = await call({ action: 'new', title: 'plain', text: 'x' })
   expect(ok.text).toContain('t2 started')
   expect(bg()[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
@@ -291,7 +289,7 @@ test('resume, wake and send of a session recorded on opus (not approved) start a
   expect(bg()[0]!.slice(3, 7)).toEqual(['--model', 'sonnet', '--effort', 'high'])
   expect(bg()[0]!.join(' ')).toContain('one more thing')
   expect(await listRequests(h.host)).toEqual([])
-  // an explicit resume (and the pane's Resume button) is the same
+  // an explicit resume
   const w = world()
   w.thread()
   w.state.rows = [{ sessionId: SID, name: 't1 · a', cwd: T1, status: 'idle', state: 'done', startedAt: 1 }]
@@ -380,7 +378,7 @@ test('guard: a thread\'s Agent call to worker-opus, to an agent whose model reso
   expect(await run(agent({ subagent_type: 'worker-opus' }))).toContain(REFUSAL)
   expect(await run(agent({ subagent_type: 'lean-agent:bigthink' }))).toContain('lean-agent:bigthink agent runs on opus')
   expect(await run(agent({ subagent_type: 'mine' }))).toContain(REFUSAL)
-  expect(await run(agent({ subagent_type: 'proj' }))).toContain("fable needs the user's approval") // the project's, another family
+  expect(await run(agent({ subagent_type: 'proj' }))).toContain("fable needs the user's approval") // the project's
   expect(await run(agent({ subagent_type: 'lean-agent:worker-sonnet', model: 'opus' }))).toContain(REFUSAL) // an override
   expect(await run(agent({ subagent_type: 'general-purpose', model: 'claude-opus-5-5' }))).toContain(REFUSAL)
   expect(await run(agent({ subagent_type: 'general-purpose', model: 'fable' }))).toContain("fable needs the user's approval")
@@ -441,7 +439,6 @@ test('agentModel reads the frontmatter of the plugin\'s, the project\'s and the 
   expect(await agentModel(h.host, '', '/r/app', 'lean-agent:worker-opus')).toBeNull()
 })
 
-// ---- compare, stats, doctor
 test('compare: a model that is not haiku or sonnet needs the thread\'s approval; the default and', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/r/app' } }))

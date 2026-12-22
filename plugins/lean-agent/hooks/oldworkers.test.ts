@@ -47,7 +47,7 @@ test('the continue text: plain when nothing is running or waited for; with the n
   expect(t).toContain(`Your previous session's next step was: ${WAIT}`)
   expect(t).toContain('belonged to the previous session and cannot report to you')
   expect(t).not.toContain('Continue now with:') // it does not tell the new session to wait
-  expect(continueText(WAIT, [], dir)).toContain(GENERIC_NOTE) // the step waits, no worker was known
+  expect(continueText(WAIT, [], dir)).toContain(GENERIC_NOTE) // the step waits
   expect(continueText('run the specs', [W], dir)).toContain('belonged to the previous session') // a running worker the step does not mention
 })
 

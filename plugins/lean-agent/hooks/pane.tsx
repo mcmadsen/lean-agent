@@ -531,7 +531,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       )
     }
-    const thread = (action: 'resume' | 'start' | 'pr-check', tN: string) => act(`${action} ${tN}`, () => leanThread(host, $.plugin.root, { action, tN }))
+    const thread = (action: 'resume' | 'start', tN: string) => act(`${action} ${tN}`, () => leanThread(host, $.plugin.root, { action, tN }))
 
     // ---- view state: folded sections, expanded rows, a pending confirm (kept in $.state, see panestate.ts) ----
     const ui = await readUi($)
@@ -1021,7 +1021,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
             <Link href={p.url}>{p.label}</Link>
           </Text>
           <Text dimColor>{p.check ? snapAge(p.check.at, now2) : 'not checked yet'}</Text>
-          <Button key={`pr-check-${id}`} label="Check PR" onPress={thread('pr-check', id)} />
+          <Button key={`pr-check-${id}`} label="Check PR" onPress={act(`pr-check ${id}`, () => prCheckStep(host, $.plugin.root, id, false, 'Check PR'))} />
         </Box>
         {p.check
           ? p.check.lines.map((l, i) => (

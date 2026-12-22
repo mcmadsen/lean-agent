@@ -323,7 +323,7 @@ test('4: a Deny and a closed thread are exits with a reason on the record; a fai
   s.h.exec.handler = argv => (argv[0] === 'az' ? { exitCode: 0, stdout: 'TOKEN-0123456789\n' } : { exitCode: 22, stdout: '', stderr: 'HTTP 500' })
   expect((await approveAction(s.host, f.id, s.tell)).ok).toBe(false)
   expect((await record(s, f.id))!.exit).toBeUndefined()
-  expect(await stateOfId(s, f.id)).toBe('approved') // still there, to try again
+  expect(await stateOfId(s, f.id)).toBe('approved') // still there
 })
 
 test('4: finished requests make room first; an open request is never dropped for room', { timeoutMs: 30_000 }, async () => {

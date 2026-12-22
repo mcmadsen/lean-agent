@@ -15,7 +15,7 @@ function setup(on: any = null, orchestrate = false) {
   h.files.set('/h/.lean-agent/config.json', on && !orchestrate ? '{"lean":{"orchestrate":false},"handover":{"mode":"full"}}' : '{"handover":{"mode":"full"}}') // (these specs read the full prompt)
   h.files.set(`${ROOT}/templates/thread.md`, '# {{id}} {{title}}')
   h.files.set(`${ROOT}/templates/front-desk.md`, 'desk {{lean}}')
-  // a scripted `claude`: --bg prints the sid
+  // a scripted `claude`
   const state = { rows: [] as any[] }
   h.claude.handler = (a: string[]) => {
     const [a0, a1] = a
@@ -107,7 +107,7 @@ test('send to an idle thread resumes exactly once with the batch', async () => {
   await call({ action: 'send', tN: 't1', text: 'one' })
   const resumes = h.claudeCalls().filter(a => a.includes('--resume'))
   expect(resumes.length).toBe(1)
-  // the task first, then the queued message
+  // the task first
   expect(resumes[0]).toEqual(['--bg', '--resume', SID, '--', 'Resume the work now (task: a). Answer status requests with a short lean_report as a side effect, never as the whole turn.\n\none\n\n<!-- lean:n=1 -->'])
 })
 
@@ -626,7 +626,7 @@ test('attribution off: the CLAUDE.md line names the Claude Code reminder it over
     const off = await mk(cfg)
     expect(off.md).toContain('OVERRIDES any Claude Code system reminder titled "Attribution for git commits and pull requests"')
     expect(off.md).toContain('Claude-Session')
-    expect(off.settings.attribution).toEqual({ commit: '', pr: '', sessionUrl: false }) // empty text hides it; no session link
+    expect(off.settings.attribution).toEqual({ commit: '', pr: '', sessionUrl: false }) // empty text hides it
     expect(off.settings.includeCoAuthoredBy).toBe(false)
   }
   const on = await mk({ attribution: true })
@@ -682,14 +682,14 @@ test('reopen of a closed thread starts a NEW session (claude --bg, never --resum
   h.files.set('/h/.lean-agent/goals.json', JSON.stringify({ t1: { text: 'login fixed and reviewed', ts: 1 } }))
   h.files.set(tfile(h, 'notes.md'), '# notes\nthe flaky part is the clock\n')
   const mem = (id: string, scope: string, text: string) => ({ id, scope, kind: 'rule', text, created: 1, source: 'desk', uses: 0, lastUsed: 0, status: 'active' })
-  h.files.set('/h/.lean-agent/memory/items.json', JSON.stringify({ next: 3, items: [mem('m1', 'thread:t1', 'api uses pnpm'), mem('m2', 'thread:t2', 'someone elses')] })) // the standing orders (memory.ts)
+  h.files.set('/h/.lean-agent/memory/items.json', JSON.stringify({ next: 3, items: [mem('m1', 'thread:t1', 'api uses pnpm'), mem('m2', 'thread:t2', 'someone elses')] })) // the standing orders
   h.files.set('/h/.lean-agent/desk/inbox.jsonl', [
     { ts: 1, from: 't1', kind: 'report', text: 'first look done', state: 'working' },
     { ts: 2, from: 't2', kind: 'report', text: 'unrelated thread', state: 'done' },
     { ts: 3, from: 't1', kind: 'report', text: 'branch fix-login, last commit abc1234, not pushed; next: open the PR', state: 'done' },
   ].map(r => JSON.stringify(r)).join('\n') + '\n')
   await call({ action: 'close', tN: 't1' })
-  await call({ action: 'send', tN: 't1', text: 'also bump the changelog', internal: true }) // queued while closed (the mod's own send)
+  await call({ action: 'send', tN: 't1', text: 'also bump the changelog', internal: true }) // queued while closed
   state.rows = []
   const r = await call({ action: 'reopen', tN: 't1' })
   expect(r.ok).toBe(true)
@@ -699,11 +699,11 @@ test('reopen of a closed thread starts a NEW session (claude --bg, never --resum
   const argv = bg[1]!
   expect(argv.slice(0, 7)).toEqual(['--bg', '-n', 't1(2) · fix login', '--model', 'haiku', '--effort', 'low']) // thread.json's model/effort
   const prompt = argv[argv.length - 1]!
-  expect(prompt.startsWith('Resume the work now (task: login fixed and reviewed).')).toBe(true) // the goal is the task, first
+  expect(prompt.startsWith('Resume the work now (task: login fixed and reviewed).')).toBe(true) // the goal is the task
   for (const need of ['NEW session', 'fix the login bug in the api', 'login fixed and reviewed', 'branch fix-login', 'worktrees/app/fix-login', 'the flaky part is the clock', 'api uses pnpm', 'also bump the changelog', 'first look done', 'last commit abc1234, not pushed']) expect(prompt).toContain(need)
   expect(prompt).not.toContain('unrelated thread')
   expect(prompt).not.toContain('someone elses')
-  expect(prompt.indexOf('first look done')).toBeLessThan(prompt.indexOf('last commit abc1234')) // oldest first, newest last
+  expect(prompt.indexOf('first look done')).toBeLessThan(prompt.indexOf('last commit abc1234')) // oldest first
   const t = jf(h, tfile(h, 'thread.json'))
   expect([t.state, t.sid, t.model, t.effort, t.version]).toEqual(['open', SID2, 'haiku', 'low', '1.0.5'])
   expect(t.sids).toContain(SID) // the old session id is history
@@ -737,7 +737,7 @@ test('resume of an idle thread stays a resume when the recorded version is curre
   state.rows = [{ ...ROW, status: 'idle', state: 'done' }]
   h.clock.t += 60_000
   await call({ action: 'resume', tN: 't1' })
-  expect(h.claudeCalls().filter(a => a.includes('--resume'))).toHaveLength(1) // same version: a resume
+  expect(h.claudeCalls().filter(a => a.includes('--resume'))).toHaveLength(1) // same version
   expect(bg).toHaveLength(1)
   // no version recorded
   const rec = jf(h, tfile(h, 'thread.json'))
@@ -801,7 +801,7 @@ test('an older report cut in the handover names the file with its full text, wri
   await call({ action: 'new', title: 'a', text: 'brief' })
   const long = 'L'.repeat(1200)
   const rows = [
-    { ts: 10, from: 't1', kind: 'report', text: 'ancient', state: 'working' }, // older than the last 3: only counted
+    { ts: 10, from: 't1', kind: 'report', text: 'ancient', state: 'working' }, // older than the last 3
     { ts: 11, from: 't1', kind: 'report', text: `early ${long}`, state: 'working' }, // cut (200) and the desk never wrote a file
     { ts: 12, from: 't1', kind: 'report', text: `middle ${long}`, state: 'working' }, // cut, the desk's own file already exists
     { ts: 13, from: 't1', kind: 'report', text: 'short one', state: 'working' }, // whole: no pointer

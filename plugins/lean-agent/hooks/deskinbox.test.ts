@@ -68,7 +68,7 @@ test('inbox: unread only, one thread, one row in full, the cap, the notes, bad w
   const t3 = (await leanThread(h.host, ROOT, { action: 'inbox', tN: 't3', text: '3' })).text.split('\n')
   expect(t3[0]).toContain('desk inbox: 200 row(s), 0 unread (marked *); t3: 40 row(s); newest first, 3 shown')
   expect(t3.slice(1).map(l => /#(\d+) /.exec(l)![1])).toEqual(['197', '192', '187'])
-  // the whole row #145 (cut at 4000)
+  // the whole row #145
   const full = (await leanThread(h.host, ROOT, { action: 'inbox', text: '#145' })).text
   expect(full).toContain('#145 t1 report [working]')
   expect(full).toContain(LONG.slice(0, 400))
@@ -119,7 +119,6 @@ test('inbox takes text and tN only (a typed step the desk schema carries), and i
   expect(unusedField({ action: 'inbox', sha: 'abc' })).toContain('inbox does not use the field "sha"')
 })
 
-// ---- the desk-facing texts the mod generates
 test('every text the mod hands the desk about its inbox and notes names the typed step, never a shell command or the file', async () => {
   const h = bigInbox()
   const texts: Record<string, string> = {
@@ -142,7 +141,7 @@ test('every text the mod hands the desk about its inbox and notes names the type
   texts['start lines'] = (await deskStartLines(h.host, 'dsk2', { served: null, body: null, oldDesk: null })).join('\n')
   for (const [name, t] of Object.entries(texts)) {
     expect([name, SHELL_READ.test(t)]).toEqual([name, false])
-    if (!name.startsWith('inbox')) expect([name, /inbox\.jsonl|notes\.md/.test(t)]).toEqual([name, false]) // the files are not the way: the step is
+    if (!name.startsWith('inbox')) expect([name, /inbox\.jsonl|notes\.md/.test(t)]).toEqual([name, false]) // the files are not the way
   }
   expect(texts['handover core']).toContain('lean_thread inbox')
   expect(texts['handover core']).toContain('lean_thread inbox notes')
@@ -156,7 +155,6 @@ test('every text the mod hands the desk about its inbox and notes names the type
   for (const bad of ['tail -n 4 /h/.lean-agent/desk/inbox.jsonl', 'run `rg` over it', 'cat the inbox.jsonl first', 'use claude agents --json']) expect([bad, SHELL_READ.test(bad)]).toEqual([bad, true])
 })
 
-// ---- the desk's permissions are not widened
 test('the desk baseline is unchanged: Edit / Write / NotebookEdit denied, Bash asking, no allow rule', async () => {
   expect(BASELINE_DENY).toEqual(['Edit', 'Write', 'NotebookEdit'])
   expect(BASELINE_ASK).toEqual(['Bash'])

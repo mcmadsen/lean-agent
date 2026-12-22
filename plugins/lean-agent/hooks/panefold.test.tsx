@@ -73,7 +73,7 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   await setUp(ui)
   const top = await topLevel(ui)
   expect(top.loose).toEqual([])
-  // 1.0.35: exactly THREE cards, header
+  // 1.0.35: exactly THREE cards
   expect(top.cards.map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])
   const body = await bodyOf(ui)
   expect(kids(body).map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])

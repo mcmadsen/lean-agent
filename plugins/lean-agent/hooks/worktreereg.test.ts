@@ -156,7 +156,7 @@ test('takeoverCandidate: only a live linked worktree at the sha whose owners are
     expect(c.why).toContain(`/w/a is registered to t2 (${st})`)
     expect(c.why).toContain('ask t2 to close it, or run lean_worktree register from t1 after t2 closed')
   }
-  // another commit, the thread's own entry
+  // another commit
   expect(await takeoverCandidate(s.h.host, '/h', '/r/app', 'f'.repeat(40), 't1')).toEqual({})
   expect(await takeoverCandidate(s.h.host, '/h', '/r/app', SHA, 't2')).toEqual({})
   expect(await takeoverCandidate(setup({ list, registry: {} }).h.host, '/h', '/r/app', SHA, 't1')).toEqual({})
@@ -303,7 +303,7 @@ test('linkedWorktrees leaves out the main checkout, bare and prunable entries; u
   expect(await linkedWorktrees(s.h.host, '/r/app')).toEqual([{ path: '/w/a', head: SHA, branch: 'feat' }, { path: '/w/b', head: SHA, branch: '' }])
   expect(await unregisteredAt(s.h.host, '/h', '/r/app', SHA)).toEqual({ one: { path: '/w/a', head: SHA, branch: 'feat' } })
   s.h.files.set(FILE, JSON.stringify({ x: { path: '/w/a', thread: 't9' } }))
-  expect(await unregisteredAt(s.h.host, '/h', '/r/app', SHA)).toEqual({}) // registered (to anyone): not unregistered
+  expect(await unregisteredAt(s.h.host, '/h', '/r/app', SHA)).toEqual({}) // registered (to anyone)
   expect(await unregisteredAt(s.h.host, '/h', '/r/app', 'f'.repeat(40))).toEqual({})
   expect((await linkedWorktrees(setup().h.host, '/r/app'))).toEqual([])
   expect(await isWorktree(s.h.host, 'relative')).toBe(false)

@@ -34,7 +34,7 @@ test('OLD: first when the draft is more than 3 releases behind (by the CHANGELOG
   expect(draftBanner({ text: t('1.0.31'), title: 'a', installed: '1.0.34', log: LOG })).toMatch(/^written against 1\.0\.31/) // 3 releases: not old yet
   expect(draftBanner({ text: t('1.0.30'), title: 'a', installed: '1.0.34', log: LOG })).toMatch(/^OLD: written against 1\.0\.30, installed 1\.0\.34/)
   expect(releasesBehind([1, 0, 30], [1, 0, 34], LOG)).toBe(4)
-  expect(releasesBehind([1, 0, 30], [1, 0, 34], [])).toBe(4) // no CHANGELOG: the patch number
+  expect(releasesBehind([1, 0, 30], [1, 0, 34], [])).toBe(4) // no CHANGELOG
   expect(releasesBehind([1, 0, 30], [1, 1, 2], [])).toBe(99)
   expect(draftBanner({ text: t('1.0.20'), title: 'a', installed: '1.0.34' })).toMatch(/^OLD: /)
 })

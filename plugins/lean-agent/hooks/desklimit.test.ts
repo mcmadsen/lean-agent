@@ -22,14 +22,14 @@ test('the desk limit defaults to 200000 (no 60000 left), config desk.contextLimi
   const { h } = setup()
   expect(DEFAULT_TOKENS).toBe(200_000)
   expect(await configuredDeskTokens(h.host)).toBe(200_000)
-  expect(await deskTokens(h.host)).toBe(200_000) // no window known: the configured value as it is
+  expect(await deskTokens(h.host)).toBe(200_000) // no window known
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { contextLimit: 120_000 } }))
   expect(await deskTokens(h.host)).toBe(120_000)
   h.files.set(`${L}/config.json`, JSON.stringify({ deskTokens: 150_000 })) // the old alias
   expect(await deskTokens(h.host)).toBe(150_000)
   h.files.set(`${L}/config.json`, JSON.stringify({ checkpoint: { deskTokens: 130_000 } })) // the 1.0.6 alias
   expect(await deskTokens(h.host)).toBe(130_000)
-  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { contextLimit: 5 } })) // too small: ignored, the default
+  h.files.set(`${L}/config.json`, JSON.stringify({ desk: { contextLimit: 5 } })) // too small: ignored
   expect(await deskTokens(h.host)).toBe(200_000)
 })
 
@@ -39,7 +39,7 @@ test('the effective limit is min(configured, 90 % of the real window): a 200k se
   expect(effectiveLimit(150_000, 200_000)).toBe(150_000) // below 90 %: as configured
   expect(effectiveLimit(500_000, 200_000)).toBe(180_000) // a setting beyond the window is cut
   expect(effectiveLimit(200_000, 1_000_000)).toBe(200_000) // a bigger window changes nothing
-  expect(effectiveLimit(200_000, 0)).toBe(200_000) // the window is not known (yet)
+  expect(effectiveLimit(200_000, 0)).toBe(200_000) // the window is not known
   const { h } = setup()
   expect(windowTokens()).toBe(0)
   noteWindow(200_000)
@@ -49,7 +49,7 @@ test('the effective limit is min(configured, 90 % of the real window): a 200k se
   noteWindow('nope') // a figure that is not a number is ignored
   noteWindow(-5)
   expect(windowTokens()).toBe(200_000)
-  resetDeskCompact() // a new desk session: its window is read again
+  resetDeskCompact() // a new desk session
   expect(windowTokens()).toBe(0)
 })
 
@@ -91,7 +91,7 @@ test('the floor: no desk restart of any kind within 60 s of the last one, a coun
   expect(await restartWaitMs(h.host)).toBe(60_000)
   const again = await userRestartDesk(h.host, deps(opened))
   expect(again).toEqual({ ok: false, text: 'next restart possible in 60 s' })
-  expect(opened).toHaveLength(1) // nothing opened, no handover rewritten
+  expect(opened).toHaveLength(1) // nothing opened
   h.clock.t += 45_000
   expect(await restartWaitMs(h.host)).toBe(15_000)
   expect((await userRestartDesk(h.host, deps(opened))).text).toBe('next restart possible in 15 s')

@@ -19,7 +19,7 @@ test('a worker reply with LEAN-FEEDBACK files its missing context and memory', {
   const h = await threadSession($, on, () => on('tool.call', () => ({ result: 'did it\nLEAN-FEEDBACK {"status":"done","missing":"build flags for src/a/b.ts","remember":["use pnpm"]}' })))
   await $.tool.call({ tool: 'Agent', prompt: 'x' } as any)
   expect(h.files.get('/h/.lean-agent/proj/gaps.jsonl')).toContain('src/a/b.ts')
-  expect(h.files.get('/h/.lean-agent/memory/items.json')).toContain('use pnpm') // the one memory store (memory.ts)
+  expect(h.files.get('/h/.lean-agent/memory/items.json')).toContain('use pnpm') // the one memory store
 })
 
 test('turn.step writes a ledger row with its token counts; a request is never refused for a', { timeoutMs: 20_000 }, async ($, on) => {
@@ -28,7 +28,7 @@ test('turn.step writes a ledger row with its token counts; a request is never re
       return { turnId: e.turnId, index: e.index, answer: 'ok', toolUses: [], stopReason: 'end_turn', usage: { model: 'haiku', input_tokens: 1_000_000, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } as any
     }),
   )
-  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ dailyCapUsd: { thread: 1 }, workerCapUsd: 1 })) // the USD caps of 1.0.33: not read
+  h.files.set('/h/.lean-agent/config.json', JSON.stringify({ dailyCapUsd: { thread: 1 }, workerCapUsd: 1 })) // the USD caps of 1.0.33
   const step = async (i: number) => {
     const st = $.turn.step({ turnId: 't', index: i, model: 'haiku', messageCount: 1 } as any)
     for (;;) {
@@ -74,7 +74,7 @@ test('prompt.compose adds the standing orders to a thread\'s session section', {
   const mem = r.sections.find((s: any) => s.id === 'lean-agent:memory')
   expect(mem.scope).toBe('session')
   expect(mem.text).toContain('use pnpm')
-  // the report rule (endnudge.ts) is the FIRST section of a thread session
+  // the report rule
   expect(r.sections[0]).toEqual({ id: 'lean-agent:report-rule', text: REPORT_RULE, scope: 'shared' })
   expect(r.sections.filter((s: any) => s.id === 'lean-agent:report-rule')).toHaveLength(1)
 })

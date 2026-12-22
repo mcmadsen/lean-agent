@@ -52,7 +52,7 @@ test('prepare\'s lessons: the repo file is read from git at the given ref (only 
   expect(r.text).toContain('#1')
   expect(r.text).toContain(`#r${2}`)
   expect(r.text).toContain('Every route under auth states who may call it.')
-  // no repo given: the local store alone
+  // no repo given
   expect((await briefLessons(h.host, 'proj', ['src/auth/codes.ts'], diff)).offered.total).toBe(1)
 })
 
@@ -94,6 +94,6 @@ test('export: the local lines go into .lean-agent/lessons files grouped by topic
   const t = await threadTool(h.host, 't1', 'lean_review', { project: 'proj', action: 'lessons-list', apply: true, repo: '/not/registered' })
   expect(t.ok).toBe(false)
   expect(t.text).toContain('registered worktree')
-  // without apply, lessons-list still only lists
+  // without apply
   expect((await threadTool(h.host, 't1', 'lean_review', { project: 'proj', action: 'lessons-list' })).text).toContain('Orders check the owner')
 })

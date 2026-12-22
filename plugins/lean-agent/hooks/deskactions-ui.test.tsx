@@ -202,7 +202,7 @@ test('a review batch is numbered one-liners grouped by file (anchor + the first 
   const four = (await texts(ui)).find(t => /^ {2}4\. /.test(t))!
   expect(four.length).toBeLessThanOrEqual('  4. PR comment: '.length + 120)
   expect(four).not.toContain('the-end')
-  // too long for the card: no Approve
+  // too long for the card
   expect(!!(await ui.find({ type: 'Button', key: `action-approve-${v.id}` }))).toBe(false)
   expect(await has(ui, /Approve in the desk question/)).toBe(true)
   for (const k of [`action-deny-${v.id}`, 'pane-t5', `action-full-${v.id}`]) expect([k, !!(await ui.find({ type: 'Button', key: k }))]).toEqual([k, true])

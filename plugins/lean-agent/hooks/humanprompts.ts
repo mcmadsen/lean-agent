@@ -11,6 +11,7 @@
 // A pasted block is expanded into `text` and the engine marks no paste, so a prompt longer than PROMPT_MAX is not recorded (an instruction is
 // short; a long one is a pasted document, and its words are not the user's instruction).
 import type { Host } from './state'
+import { PR_REPORT } from './harnesstext'
 
 export const PROMPT_TTL_MS = 24 * 60 * 60 * 1000
 export const PROMPT_MAX = 1500
@@ -24,7 +25,7 @@ const HUMAN_ORIGINS = new Set(['composer', 'bridge'])
 // session somebody started from a shell can never plant "the user's words". An event with no `origin` at all is never recorded.
 export function isHumanPrompt(e: unknown, inApp = false): boolean {
   const x = e as { text?: unknown; isMeta?: unknown; origin?: { kind?: unknown } | null } | null
-  if (!x || typeof x.text !== 'string' || !x.text.trim() || x.text.length > PROMPT_MAX || x.isMeta === true) return false
+  if (!x || typeof x.text !== 'string' || !x.text.trim() || x.text.length > PROMPT_MAX || x.isMeta === true || x.text.trimStart().startsWith(PR_REPORT)) return false
   if (!x.origin || typeof x.origin.kind !== 'string') return false
   return HUMAN_ORIGINS.has(x.origin.kind) || (inApp && x.origin.kind === 'sdk')
 }

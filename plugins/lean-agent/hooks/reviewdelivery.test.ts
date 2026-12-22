@@ -19,7 +19,7 @@ test('the first long answer of a reviewer that used its budget is let through (c
   expect(stopAnswer(DIR, 'rvaaaa', REV, block, 1200, true)).toEqual({ tooLong: { chars: block.length, path } })
   startAgent(DIR, 'rvbbbb', REV)
   expect(stopAnswer(DIR, 'rvbbbb', REV, block, 1200, false)?.block).toContain('your answer is')
-  expect(stopAnswer(DIR, 'rvbbbb', REV, block, 1200, false)?.tooLong).toBeDefined() // the second one: let through as always
+  expect(stopAnswer(DIR, 'rvbbbb', REV, block, 1200, false)?.tooLong).toBeDefined() // the second one
   expect(stopAnswer(DIR, 'rvcccc', REV, 'short', 1200, true)).toBeNull() // a short answer says nothing
 })
 
@@ -44,7 +44,7 @@ test('a reviewer that ended with no report: one synthesised line with the calls,
   expect(notDeliveredLine('t1', 'LEAN-FEEDBACK {"status":"failed"}')).toContain('after 9 tool calls of 16, budget not used')
   noteReviewerEnd('t1', { calls: 12, budget: 16, hit: false, last: '' })
   expect(notDeliveredLine('t1', `${DIR}/scratch/review-x1.md\nverdict: changes-requested\n1. major a.ts:3`)).toBeNull()
-  expect(notDeliveredLine('t2', 'engine: hit turn limit')).toContain('budget unknown') // another thread: nothing recorded
+  expect(notDeliveredLine('t2', 'engine: hit turn limit')).toContain('budget unknown') // another thread
 })
 
 // ---- through the engine

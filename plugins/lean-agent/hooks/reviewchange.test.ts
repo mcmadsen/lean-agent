@@ -27,7 +27,7 @@ test('the hunk ranges are right for added, modified, deleted, renamed files and 
   expect(p.hunks['src/mod.ts']).toEqual([[10, 12]]) // modified: the new side
   expect(p.hunks['src/gone.ts']).toBeUndefined() // deleted: no new-side lines
   expect(p.hunks['src/new-name.ts']).toEqual([[1, 2]]) // renamed: the old name is deleted
-  expect(p.hunks['src/cut.ts']).toEqual([[19, 20]]) // lines removed inside a file: the spot
+  expect(p.hunks['src/cut.ts']).toEqual([[19, 20]]) // lines removed inside a file
 })
 
 const f = (path: string, line: number, category = 'correctness', text = 'it breaks') => ({ n: 1, severity: 'major', category, path, line, text, fix: '' })
@@ -173,7 +173,6 @@ test('the summary line says what was reviewed and dropped; a thread older than t
   expect(z.text).not.toContain('] src/a.ts:14')
 })
 
-// ---- 1.0.31: never unfiltered
 test('merge and record refuse, and write nothing, when the PR diff cannot be read', { timeoutMs: 20_000 }, async () => {
   const h = setup()
   const good = h.git.handler

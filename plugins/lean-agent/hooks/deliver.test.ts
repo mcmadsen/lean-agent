@@ -43,7 +43,7 @@ test('allowed when a recorded human prompt names the folder: the file is copied 
   expect(s.h.files.get('/h/Downloads/report.md')).toBe('# the report\n')
   expect(copies(s)).toEqual([['cp', '-n', '--', FILE, '/h/Downloads/report.md']])
   expect(s.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('delivered')
-  // other destinations: its own words, "save"
+  // other destinations
   await s.say('save the draft please')
   expect((await deliver(s.host, { tN: 't5', file: FILE, to: 'Desktop', name: 'draft.md' })).ok).toBe(true)
   expect(s.h.files.has('/h/Desktop/draft.md')).toBe(true)

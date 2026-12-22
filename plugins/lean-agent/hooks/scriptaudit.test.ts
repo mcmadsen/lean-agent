@@ -93,7 +93,7 @@ test('background hand-back: the audit thread passes the LEAN-AUDIT fields on wit
   await prop(h)
   await scriptTool(h.host, D, { action: 'audit', name: 'count-lines' }, io(h))
   const b = await brief(h, T9)
-  expect(await markAuditStarted(h.host, 't9', b)).toBe(true) // t9's Agent call (it ran in the background)
+  expect(await markAuditStarted(h.host, 't9', b)).toBe(true) // t9's Agent call
   const out = await record(h, T9)
   expect(out.ok).toBe(true)
   expect(out.text).toContain("waits for the desk's decision") // a relayed adopt is recorded
@@ -142,7 +142,7 @@ test('record-audit is refused: a wrong or missing sha, no auditor started, a cal
   await scriptTool(h.host, D, { action: 'audit', name: 'count-lines' }, io(h)) // the desk started an audit thread
   expect((await record(h, T9)).text).toContain('saw no auditor start')
   await markAuditStarted(h.host, 't9', await brief(h, T9))
-  // a wrong sha: refused, nothing recorded
+  // a wrong sha: refused
   for (const sha of ['0'.repeat(64), shaOf(h).slice(0, 8), '']) {
     const r = await scriptTool(h.host, T9, { action: 'record-audit', ...fields(), sha })
     expect(r.ok, sha).toBe(false)
@@ -153,7 +153,7 @@ test('record-audit is refused: a wrong or missing sha, no auditor started, a cal
   expect((await record(h, { kind: 'thread', id: 't2' })).text).toContain('belongs to project')
   h.files.set('/h/.lean-agent/threads/t5/thread.json', JSON.stringify({ id: 't5', project: 'proj', state: 'open' }))
   expect((await record(h, { kind: 'thread', id: 't5' })).text).toContain('only the thread that started the auditor')
-  // an unanswered flag, no name, no verdict
+  // an unanswered flag, no name
   expect((await scriptTool(h.host, T9, { action: 'record-audit', ...fields({ network: undefined }), sha: shaOf(h) })).text).toContain('audit incomplete')
   expect((await record(h, T9, { verdict: 'maybe' })).text).toContain('adopt, adapt or reject')
   expect((await scriptTool(h.host, T9, { action: 'record-audit', sha: shaOf(h) })).text).toContain('needs name')
@@ -182,9 +182,9 @@ test('record-audit is refused: a wrong or missing sha, no auditor started, a cal
 test('decide falls back to the audit thread\'s last report for that sha when the store has no', async () => {
   const h = setup()
   await prop(h)
-  expect((await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'the user said so' })).text).toContain('never audited') // nothing started, nothing to fall back to
+  expect((await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'the user said so' })).text).toContain('never audited') // nothing started
   await scriptTool(h.host, D, { action: 'audit', name: 'count-lines' }, io(h))
-  // an audit was started, no report yet
+  // an audit was started
   expect((await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'the user said so' })).text).toContain('an audit was started and its verdict has not been recorded')
   // a report of ANOTHER thread
   inbox(h, 't5', `done\n${await withSha(h.host, line())}`)
@@ -226,7 +226,7 @@ test('decide fallback: a report with the network flag needs the user\'s explicit
   await scriptTool(k.host, D, { action: 'audit', name: 'count-lines' }, io(k))
   inbox(k, 't9', `first\n${await withSha(k.host, line({ network: true }))}`)
   inbox(k, 't9', `second\n${await withSha(k.host, line())}`)
-  expect((await scriptTool(k.host, D, d)).ok).toBe(true) // the clean one: no confirm needed
+  expect((await scriptTool(k.host, D, d)).ok).toBe(true) // the clean one
   // reject never needs a verdict
   const r = setup()
   await prop(r)

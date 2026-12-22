@@ -65,7 +65,7 @@ test('ownTask: unassigned, assigned to someone else, a PR created by someone els
   expect(await ownTask(b.h.host, target)).toEqual({ ok: false, why: 'WI 4210 is assigned to Ann Example, not you: not moving it; items this thread created are allowed' })
   const c = world(undefined, { creator: BOB })
   expect(await ownTask(c.h.host, target)).toEqual({ ok: false, why: 'PR 4271 was created by Bob Example, not you: not linking it' })
-  // only a work item (a state change)
+  // only a work item
   const d = world()
   expect((await ownTask(d.h.host, { workItem: target.workItem })).ok).toBe(true)
   expect(d.reads).toEqual(['me', 'wi'])
@@ -103,7 +103,7 @@ test('request time: a link or a state change of a work item that is not yours is
   expect((await unassigned.ask(STATE)).text).toBe('WI 4210 is unassigned: not moving it; items this thread created are allowed')
   expect(await listActions(w.h.host)).toHaveLength(0)
   expect((await w.ask(COMMENT)).ok).toBe(true) // a comment is not a move
-  expect((await w.ask(TITLE)).ok).toBe(true) // only the State (and the PR link) is guarded
+  expect((await w.ask(TITLE)).ok).toBe(true) // only the State
   const own = world()
   expect((await own.ask(LINK)).ok).toBe(true)
   expect((await own.ask({ kind: 'batch', items: [STATE, LINK] })).ok).toBe(true) // a link and a state change of its work item are one batch
@@ -149,7 +149,7 @@ test('the user lifts it for ONE work item with their typed words; config workite
   expect((await lk.ask(LINK)).ok).toBe(true)
   // 1.0.35, the stricter form
   const LINK2 = { kind: 'ado-pr-workitem-link', params: { ...T, pr: 4271, workitem: 4211 } }
-  expect((await lk.ask(LINK2)).ok).toBe(false) // LINK is waiting: two link requests
+  expect((await lk.ask(LINK2)).ok).toBe(false) // LINK is waiting
   expect((await lk.ask(LINK2)).text).toContain("(say 'link WI 4211 anyway' in the chat to allow once)")
   lk.h.store.set('desk.human.prompts', [{ text: 'link WI 4211 anyway', ts: lk.h.clock.t }])
   expect((await lk.ask(LINK2)).ok).toBe(true) // the words name it

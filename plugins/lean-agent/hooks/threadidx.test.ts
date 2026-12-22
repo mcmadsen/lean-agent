@@ -38,7 +38,7 @@ test('a big desk without an index gets the newest folders only (never nothing, n
   const m = counting(big.host)
   const fb = await liveNames(m.host, '/h')
   expect(fb.length).toBe(FALLBACK)
-  expect(fb[0]!.name).toBe('t200') // the newest first: that is where the live threads are
+  expect(fb[0]!.name).toBe('t200') // the newest first
   expect(m.ops.list).toBe(1)
   const small = desk(20)
   expect((await liveNames(small.host, '/h')).length).toBe(20)
@@ -54,7 +54,7 @@ test('threads.ts save() keeps the index current: new, parked, closed and reopene
   resetLocks()
   h.git.handler = () => ({ exitCode: 1, stdout: '' })
   await markThread(h.host, '/h', 't7', 'open')
-  expect(h.files.has(INDEX_FILE('/h'))).toBe(false) // no index yet: the first build reads every folder itself
+  expect(h.files.has(INDEX_FILE('/h'))).toBe(false) // no index yet
   await buildIndex(h.host)
   await markThread(h.host, '/h', 't7', 'open')
   expect((await readIndex(h.host, '/h'))!.ids).toEqual({ t7: 'open' })
@@ -93,12 +93,12 @@ test('the first-turn watch reads its own small index, not the thread folders: an
   const deps = { agents: async () => [], send: async () => ({ ok: true, text: '' }) }
   expect(await firstTurnTick(m.host, deps as any)).toEqual([])
   expect(m.ops.list).toBe(0)
-  expect(m.ops.read).toBeLessThanOrEqual(3) // home, config, the watch file
+  expect(m.ops.read).toBeLessThanOrEqual(3) // home, config
   await noteFirstTurn(h.host, 't2', { sid: 's2', text: 'go', why: 'checkpoint' })
   expect(JSON.parse(h.files.get(watchFile('/h'))!)).toEqual({ ids: ['t2'] })
   h.clock.t += 30_000
   expect(await firstTurnTick(h.host, deps as any)).toEqual([]) // not yet 90 s
   h.files.set(`${L}/threads/t2/first-turn-seen.json`, JSON.stringify({ sid: 's2', at: T0 + 20_000 }))
   expect(await firstTurnTick(h.host, deps as any)).toEqual([])
-  expect(JSON.parse(h.files.get(watchFile('/h'))!)).toEqual({ ids: [] }) // it started working: no more watch
+  expect(JSON.parse(h.files.get(watchFile('/h'))!)).toEqual({ ids: [] }) // it started working
 })

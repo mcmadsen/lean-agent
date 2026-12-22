@@ -22,7 +22,6 @@ const T0 = 10_000_000
 const MIN = 60_000
 const json = (h: any, f: string) => JSON.parse(h.files.get(f) ?? '{}')
 
-// ---- B. the reason line
 test('reasonLine: no model call + the API error; a refusal; no reason from the engine; an answer', () => {
   const f = { steps: 0, calls: 0, denied: 0, usage: false, ms: 2300 }
   expect(reasonLine({ ...f, reason: 'error', error: 'invalid_request: 400 system prompt' })).toBe('no model call, error: invalid_request: 400 system prompt, 0 tool calls, 2 s')
@@ -48,7 +47,6 @@ test('factsOf reads the engine\'s turn.complete (reason, durationMs, usage, refu
   expect((await readTurn(h.host, '/h/.lean-agent'.replace('/.lean-agent', ''), 't1'))?.line).toContain('error: rate_limit')
 })
 
-// ---- A (re-scoped): the login
 test('isAuthError: the engine\'s authentication words and the texts of a missing / expired login', () => {
   for (const e of ['authentication_failed', 'authentication_failed: 401 invalid credentials', 'oauth_org_not_allowed', 'account_on_hold', 'verification_required', 'cloud_credential_error', 'unknown: No session', 'unknown: Not logged in · Please run /login', 'unknown: OAuth token has expired', 'unknown: HTTP 401 Unauthorized', 'invalid x-api-key', 'session expired']) expect([e, isAuthError(e)]).toEqual([e, true])
   for (const e of ['rate_limit', 'overloaded: 529', 'invalid_request: 400 prompt is too long', 'server_error', 'billing_error', 'max_output_tokens', undefined, '', 'the mod refused the request: the daily $1.00 budget for thread sessions is used']) expect([e, isAuthError(e)]).toEqual([e, false])
@@ -127,7 +125,7 @@ test('threads that cannot run (not logged in): ONE desk alert for all of them, l
   w.mk('t2', { auth: 'yes' })
   w.mk('t3', { state: 'closed', auth: 'yes' }) // closed: not counted
   w.mk('t4', { sid: 'sid-new', auth: 'yes' })
-  w.h.files.set(`${L}/threads/t4/turn-reason.json`, JSON.stringify({ at: T0, sid: 'old-session', run: 2, reason: 'error', steps: 0, calls: 0, denied: 0, usage: false, ms: 1, auth: 'yes', line: 'x' })) // another session's record: not counted
+  w.h.files.set(`${L}/threads/t4/turn-reason.json`, JSON.stringify({ at: T0, sid: 'old-session', run: 2, reason: 'error', steps: 0, calls: 0, denied: 0, usage: false, ms: 1, auth: 'yes', line: 'x' })) // another session's record
   const first = await authTick(w.h.host, w.deps)
   expect(first).toHaveLength(1)
   expect(first[0]!.text).toBe('2 threads cannot run: not logged in (t1, t2). Run claude auth login in a terminal, then restart them')
@@ -149,14 +147,14 @@ test('when a later turn of any thread has model usage the alert clears and the w
   w.mk('t2', { auth: 'yes' })
   w.mk('t3', { auth: 'maybe' })
   expect((await authTick(w.h.host, w.deps))[0]!.text).toBe('3 threads cannot run: not logged in (t1, t2, t3). Run claude auth login in a terminal, then restart them')
-  w.h.files.set(`${L}/threads/t3/thread.json`, JSON.stringify({ id: 't3', title: 't3', state: 'closed', sid: 'sid-t3', created: 1, lastWake: 1, delivered: 0 })) // closed meanwhile: never reopened or restarted
+  w.h.files.set(`${L}/threads/t3/thread.json`, JSON.stringify({ id: 't3', title: 't3', state: 'closed', sid: 'sid-t3', created: 1, lastWake: 1, delivered: 0 })) // closed meanwhile
   w.mk('t9', { usage: true, at: T0 + 60_000 }) // the user ran claude auth login
   w.h.clock.t = T0 + 70_000
   const out = await authTick(w.h.host, w.deps)
   expect(out).toEqual([{ id: 'auth', text: 'the login works again: restarted t1, t2 once with their task' }])
   expect(w.restarted).toEqual(['t1', 't2'])
   expect(await peekNotice(w.h.host, 'auth-login')).toBeFalsy()
-  expect(await authTick(w.h.host, w.deps)).toEqual([]) // once: nothing more, no second restart
+  expect(await authTick(w.h.host, w.deps)).toEqual([]) // once: nothing more
   expect(w.restarted).toEqual(['t1', 't2'])
   // the facts-only wording
   const f = authWorld()
@@ -214,7 +212,7 @@ test('a thread turn that ends with reason "error" and no model request records "
   expect(rec.error).toContain('invalid_request')
   expect(rec.line).toContain('no model call, error: invalid_request')
   expect(rec.line).toContain('0 tool calls, 2 s')
-  // the same again: the second turn end
+  // the same again
   await $.turn.start({ turnId: 'u2', text: 'go' } as any)
   await $.turn.complete({ answer: '', durationMs: 900, isAborted: false, turnId: 'u2', reason: 'answer' } as any)
   // the second turn end in a row
@@ -250,7 +248,6 @@ test('a thread turn that made a model request and a tool call records them and r
   expect(rec.line).toContain('1 model request')
 })
 
-// ---- D. consumed: only once the model answered
 test('a direct message / wake prompt is "consumed" when the model answered the turn that carried', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await threadSession($, on)
   let usage: unknown = undefined
@@ -296,7 +293,7 @@ function loopWorld(o: { config?: unknown } = {}) {
 const row = () => ({ sid: S1, name: '', cwd: T1, status: 'idle', state: 'idle', startedAt: 1, pid: 42, id: 'abcd1234', waitingFor: '' }) as any
 
 test('10 turn ends in 5 minutes with no tool call (the 1.0.32 loop) produce 2 nudges and ONE', { timeoutMs: 20_000 }, async () => {
-  const h = loopWorld() // the defaults: keep-going on
+  const h = loopWorld() // the defaults
   const sent: string[] = []
   const notices: string[] = []
   const facts = { ...emptyFacts(), reason: 'answer', steps: 1, usage: true, ms: 3_000 } // the model answers with plain text
@@ -316,7 +313,7 @@ test('10 turn ends in 5 minutes with no tool call (the 1.0.32 loop) produce 2 nu
   expect(notices[0]).toContain('or ask the user')
   const cs = await readCState(h.host, '/h', 't1')
   expect(cs.stuck?.n).toBeGreaterThanOrEqual(3)
-  expect(json(h, `${T1}/continue-pending.json`)).toEqual({}) // nothing is pending: the mod stopped
+  expect(json(h, `${T1}/continue-pending.json`)).toEqual({}) // nothing is pending
   const list = (await leanThread(h.host, '/p', { action: 'list' })).text
   expect(list).toContain('stuck: ended at once')
   expect(list).toContain('1 model request, answered, no report, 0 tool calls, 3 s')
@@ -340,7 +337,7 @@ test('a tool call (or a report) between turn ends lifts the count: the thread is
   expect(sent).toHaveLength(2)
   expect((await turnEnd()).join('|')).toContain('stuck')
   expect(sent).toHaveLength(2)
-  // the thread works: a tool call after the last nudge
+  // the thread works
   h.files.set(`${T1}/activity.json`, JSON.stringify({ at: now + 1_000, kind: 'tool' }))
   now += 5_000
   h.clock.t = now
@@ -400,7 +397,7 @@ test('the create goes out on the wire as built (curl config on stdin: the body u
   expect(post.stdin).toContain('header = "Content-Type: application/json-patch+json"')
   expect(bodyOf(post.stdin!)).toEqual(JSON.parse(checkAction(CREATE as any).ok ? (checkAction(CREATE as any) as any).plan.body : '[]'))
   expect(post.argv.join(' ')).not.toContain(TOKEN)
-  // E: shown as failed, never as approved-and-waiting
+  // E: shown as failed
   const list = await actionListText(s.h.host, s.tell)
   expect(list).toContain(`${r.request!.id} · t5 · ado-workitem-create · failed: HTTP 400: TF401320`)
   expect(list).not.toContain('call lean_thread approve-action')
@@ -428,7 +425,6 @@ test('a request an older version left "approved" after an HTTP failure (its hist
   expect(await actionListText(s2.h.host, s2.tell)).toContain('call lean_thread approve-action')
 })
 
-// ---- G. the open-only list
 test('lean_thread list shows the OPEN threads and ends with "N closed (list closed)"; text', async () => {
   const h = loopWorld()
   h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', title: 'old one', project: 'acme', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
@@ -451,7 +447,6 @@ test('lean_thread list shows the OPEN threads and ends with "N closed (list clos
   expect((await leanThread(h2.host, '/p', { action: 'list' })).text).not.toContain('closed')
 })
 
-// ---- H. config validate
 test('config validate: keys nothing reads are "not read by any 1.0.x version" and offer', async () => {
   const h = fakeHost(null)
   h.files.set(`${L}/config.json`, JSON.stringify({ max_thread_sessions: 4, update_channel: 'stable', desk: { contextLimit: 70000 }, threads: {} }, null, 2))

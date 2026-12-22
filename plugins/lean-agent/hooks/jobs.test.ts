@@ -119,11 +119,11 @@ test('Agent calls through the guard: a call that never ran takes no try and (onc
   const ag = (prompt: string, s = 'lean-agent:worker-haiku', cfg = c) => orchDecide(cfg, th, { ...sub(s), prompt })
   const ran = (prompt: string, s = 'lean-agent:worker-haiku') => { orchRan(th, { ...sub(s), prompt }); orchEnd(th, sub(s)) }
   expect(ag('job: lookup\nq')).toBeNull()
-  orchEnd(th, sub('lean-agent:worker-haiku')) // rejected before it ran: ended
+  orchEnd(th, sub('lean-agent:worker-haiku')) // rejected before it ran
   expect(ag('job: lookup\nq')).toBeNull() // the identical reissue is allowed
   ran('job: lookup\nq') // it ran
   expect(ag('job: lookup\nq')).toContain('already ran once')
-  expect(ag('job: lookup\nq\nwhy-sonnet: haiku missed it', 'lean-agent:worker-sonnet')).toBeNull() // the escalation: sonnet, same brief
+  expect(ag('job: lookup\nq\nwhy-sonnet: haiku missed it', 'lean-agent:worker-sonnet')).toBeNull() // the escalation
   ran('job: lookup\nq\nwhy-sonnet: haiku missed it', 'lean-agent:worker-sonnet')
   expect(ag('job: lookup\nq\nwhy-sonnet: x', 'lean-agent:worker-sonnet')).toContain('report blocked')
   expect(ag('job: lookup\nq2')).toBeNull() // the refusals above did not hold the one slot

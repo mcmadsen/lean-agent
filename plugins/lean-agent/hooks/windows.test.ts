@@ -39,7 +39,7 @@ test('recordWindows snapshots to desk/windows.json; unchanged readings are not r
   expect((await readWindows(h.host, '/h'))?.at).toBe(NOW)
   expect(await recordWindows(h.host, usage(79, 41))).toBe(true) // a window moved a point
   h.clock.t = NOW + 5 * MIN
-  expect(await recordWindows(h.host, usage(79, 41))).toBe(true) // unchanged but old: the snapshot age stays honest
+  expect(await recordWindows(h.host, usage(79, 41))).toBe(true) // unchanged but old
   expect((await readWindows(h.host, '/h'))?.at).toBe(NOW + 5 * MIN)
 })
 

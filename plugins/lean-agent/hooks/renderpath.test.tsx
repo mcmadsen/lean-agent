@@ -81,7 +81,7 @@ async function measureRender($: any, on: any, surface: (typeof SURFACES)[number]
   out['first render (mount)'] = cur
   await openToolbar(ui)
   cur = zero()
-  await ui.press({ key: 'ack-all' }) // a state change: the press drops the view cache
+  await ui.press({ key: 'ack-all' }) // a state change
   await ui.find({ type: 'Text', text: /./ })
   out['render after a state change'] = cur
   await ui.unmount()
@@ -107,7 +107,7 @@ for (const surface of SURFACES) {
   })
 }
 
-// the same desk, the view build in its phases on a counting host (no engine
+// the same desk
 const settle = async (m: ReturnType<typeof counting>) => {
   let last = -1
   for (let i = 0; i < 100; i++) {
@@ -173,11 +173,11 @@ test('a render on a big ledger after the window rolled (another key) shows the n
   const row = JSON.stringify({ ts: w.now - 1000, role: 'thread', tN: 't1', model: 'x', in: 10, usd: 0 }) + '\n'
   w.h.files.set(`${L}/ledger.jsonl`, row.repeat(40_000)) // over RENDER_READ_MAX
   const m = counting(w.h.host)
-  const warm = await rowsSinceX(m.host, 0) // the tick's read (a plain host: one tail)
+  const warm = await rowsSinceX(m.host, 0) // the tick's read
   expect(warm.rows.length).toBe(40_000)
   const tally = { ops: 0, hits: 0, steps: [] }
   const rh = renderHost(m.host, tally, true)
-  expect((await rowsSinceX(rh, 1)).rows.length).toBe(40_000) // another key: the newest snapshot, not []
+  expect((await rowsSinceX(rh, 1)).rows.length).toBe(40_000) // another key
   m.reset()
   await rowsSinceX(rh, 2)
   expect(snap(m).spawns).toEqual([]) // and no process from the render's host

@@ -117,11 +117,11 @@ test('lean_report never loses a report: when the write fails twice the thread ge
   expect(r.ok).toBe(false)
   expect(r.text).toContain('lean_report FAILED')
   expect(r.text).toContain(ENOENT)
-  expect(r.text).toContain(text) // the whole report, to paste
+  expect(r.text).toContain(text) // the whole report
   expect(r.text).toContain('Paste the text below')
   const [f] = await reportFailures(h.host)
   expect([f?.thread, f?.error.includes(ENOENT), f?.text]).toEqual(['t7', true, text])
-  // the doctor says so (the check itself runs with working spawns)
+  // the doctor says so
   const g = fakeHost(null)
   for (const [k, v] of h.files) g.files.set(k, v)
   g.files.set('/plug/opener/open-desk.sh', 'x')

@@ -28,7 +28,7 @@ async function setup(config: unknown = undefined) {
   const told: string[] = []
   const tell = async (thread: string, text: string) => void told.push(`${thread}|${text}`)
   const run = async (id: string) => (await runStanding(h.host, id)) ?? (await runGranted(h.host, id))
-  // the user's written instruction (a grant)
+  // the user's written instruction
   expect(await say('please fix the comments on PR 42')).toBe(true)
   expect((await allowWrites(h.host, 't5', { pr: 42 })).ok).toBe(true)
   h.clock.t += 2_000
@@ -140,7 +140,7 @@ test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the
   const s = await setup()
   const a = await ask(s, REPLY)
   await s.run(a)
-  // the desk cancels (lean_thread action-cancel)
+  // the desk cancels
   const sent: string[] = []
   const r = await leanThread(s.h.host, '/p', { action: 'action-cancel', id: a, text: 'it contradicts the PR description' })
   expect(r.ok, r.text).toBe(true)
@@ -278,7 +278,7 @@ test('a held request that was already sent (approve-action) and whose thread clo
   const s = await setup()
   const id = await ask(s, REPLY)
   expect((await s.run(id))?.sent).toBe(true) // held
-  await s.h.host.store.set(`action.used.${id}`, s.h.clock.t) // the executor's used mark: it went out
+  await s.h.host.store.set(`action.used.${id}`, s.h.clock.t) // the executor's used mark
   s.h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', title: 'x', project: 'app', state: 'closed', sid: '', created: 1, lastWake: 0, delivered: 0 }))
   s.h.clock.t += 31_000
   const notes = await holdsTick(s.h.host, { run: s.run, tell: s.tell, sent: async x => typeof (await s.h.host.store.get(`action.used.${x}`)) === 'number' })

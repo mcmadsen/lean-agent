@@ -21,7 +21,7 @@ const ok = (stdout = '') => ({ exitCode: 0, stdout })
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const sec = (ui: any, name: string) => ui.find({ type: 'Button', key: `sec-${name}` })
 
-// t1: a thread with a brief, a goal
+// t1: a thread with a brief
 function world(on: any, o: { config?: unknown; wtGone?: boolean } = {}) {
   resetLocks()
   resetViewCache()
@@ -116,7 +116,7 @@ test('a tap unfolds only that card, the fold is kept (a refresh, a remount) and 
   expect(await arrows(ui)).toEqual({ ...allFolded, task: '▾' }) // only that one
   expect(await texts(ui)).toContain('goal: widget merged')
   await ui.unmount()
-  ui = await $.ui.mount(pane('t1')) // a remount keeps it (the mod's store)
+  ui = await $.ui.mount(pane('t1')) // a remount keeps it
   expect(await arrows(ui)).toEqual({ ...allFolded, task: '▾' })
   await ui.press({ key: 'sec-files' })
   expect(await arrows(ui)).toEqual({ ...allFolded, task: '▾', files: '▾' })
@@ -145,7 +145,7 @@ test('a folded card is exactly ONE line (title cut with an ellipsis, chips besid
   expect(title.length).toBeLessThanOrEqual(80 - 4)
   await openKey(ui, 'sec-status')
   expect(lines((await cardWith(ui, 'sec-status'))!).length).toBeGreaterThan(1)
-  expect(await texts(ui)).toContain('Rename the synthetic widget registry across all four example modules, then update every example that mentions the old name') // the whole title, once, inside
+  expect(await texts(ui)).toContain('Rename the synthetic widget registry across all four example modules, then update every example that mentions the old name') // the whole title, once
   await ui.unmount()
 })
 
@@ -155,7 +155,7 @@ test('STATUS folded: state chip, age (no dollar figure); unfolded: model, branch
   const ui = await $.ui.mount(pane('t1'))
   const line = textOf(lines((await cardWith(ui, 'sec-status'))!)[0]!)
   expect(line).toMatch(/\[idle\]|\[done\]/)
-  expect(line).not.toContain('$') // no dollar figure (the usage chip is checked in threadpane.test.tsx)
+  expect(line).not.toContain('$') // no dollar figure
   expect(line).toMatch(/(just now|\d+ min ago|\d+ h ago|\d+ d ago)/)
   for (const b of ['open-session', 'restart', 'close', 'refresh']) expect(await ui.find({ type: 'Button', key: b }), b).toBeFalsy() // folded: none of them
   await openKey(ui, 'sec-status')

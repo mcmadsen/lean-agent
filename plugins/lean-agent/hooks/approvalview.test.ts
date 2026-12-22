@@ -62,7 +62,7 @@ test('updateView shows only changed and added sections, whole, with an unchanged
   // truncation never hides a changed section
   const d = diffSections(OLD, next)
   for (const s of sectionsOf(next)) if (d.changed.some(c => c.key === s.key) || d.added.includes(s.key)) expect(v.shown).toContain(s.text)
-  // the whole text: the config option
+  // the whole text
   expect(updateView({ description: next }, cur(), full, true)).toMatchObject({ shown: full, partial: false })
   const blind = updateView({ description: next }, null, full, false)
   expect(blind.shown).toBe(full)

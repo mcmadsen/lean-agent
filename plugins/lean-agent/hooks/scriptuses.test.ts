@@ -36,12 +36,11 @@ const aud = async (h: any, text: string) => audited0(h.host, 't1', await withSha
 const meta = (h: any) => JSON.parse(h.files.get(`${DIR}/meta.json`))
 const EDIT = [{ find: 'sum(1 for _ in open(sys.argv[1]))', replace: 'sum(1 for _ in open(sys.argv[1]) if _.strip())' }]
 
-// ---- a: lean_run counts
 test('lean_run of an adopted script counts one use; a non-zero exit is a failure and the second', async () => {
   const h = setup()
   await prop(h)
   expect(await aud(h, line())).toContain('adopted')
-  expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log`, 't1', 0)).toBeNull() // a dry run or a build: one use
+  expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log`, 't1', 0)).toBeNull() // a dry run or a build
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 1 })
   expect(await noteRunUse(h.host, `python3 ${DIR}/run /tmp/x.log && python3 ${DIR}/run /tmp/y.log`, 't1', 0)).toBeNull()
   expect(await useCounts(h.host)).toEqual({ 'count-lines': 2 }) // two segments naming the same script
@@ -99,7 +98,7 @@ test('a learned _project rule of 8 lines / 626+ characters still gets the prefer
   const m = ruleMetrics(text)
   expect(m.widest).toBeLessThanOrEqual(MAX_LINE_WIDTH) // the 280-wide line is shortened
   expect(m.lines).toBeLessThanOrEqual(10 + RESERVE_LINES)
-  expect(ruleProblems('_project.md', text, 3)).toEqual([]) // still under the hard cap: sync copies it
+  expect(ruleProblems('_project.md', text, 3)).toEqual([]) // still under the hard cap
   expect(h.files.has(`${PDIR}/scripts-dropped.json`)).toBe(false)
   const s = await syncWithScripts(h.host, 'proj', '/repo')
   expect(s.dropped).toBeUndefined()
@@ -132,7 +131,7 @@ test('when a script line still cannot fit it is dropped LOUDLY: the sync answer,
   expect(capLine(s)).toContain('dropped by the size cap: count-lines')
   const chk = await checkRules(h.host, 'proj')
   expect(chk.lines.join('\n')).toContain('1 script rule line(s) dropped by the size cap: count-lines')
-  expect(chk.lines.filter(l => l.startsWith('scripts:')).length).toBe(1) // its own line (the "over the cap" count in the header is the rule's own lines)
+  expect(chk.lines.filter(l => l.startsWith('scripts:')).length).toBe(1) // its own line
   expect((await overCapGlobs(h.host)).join('\n')).not.toContain('dropped') // not a glob-cap row
   expect((await droppedScriptRows(h.host)).join('\n')).toContain('1 script rule line(s) dropped by the size cap: count-lines') // doctor's own row
   // the rule was shortened afterwards
@@ -142,7 +141,6 @@ test('when a script line still cannot fit it is dropped LOUDLY: the sync answer,
   expect(RESERVE_CHARS).toBeGreaterThan(0)
 })
 
-// ---- c: a thread hears of the adopted scripts once
 test('a thread gets ONE line naming the adopted scripts of its project (at most 6), once per', async () => {
   const h = setup()
   expect(await scriptsLine(h.host, 't1')).toBeNull()
@@ -168,7 +166,7 @@ test('the thread line is the same size with six adopted scripts of long names (t
     h.files.set(`/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}/meta.json`, JSON.stringify({ name: `monthly-customer-export-totals-${i}`, status: 'adopted', file: 'x.py', sha256: 'abc', ...(i === 0 ? { state: 'needs-update' } : {}) }))
     h.files.set(`/h/.lean-agent/proj/scripts/monthly-customer-export-totals-${i}/x.py`, 'print(1)\n') // (the text does not hash to "abc")
   }
-  expect(await scriptsLine(h.host, 't1')).toBeNull() // none is clean: no line
+  expect(await scriptsLine(h.host, 't1')).toBeNull() // none is clean
   resetScripts() // (nothing to say is remembered per session)
   const code = 'print(2)\n'
   for (let i = 1; i < 9; i++) {
@@ -177,9 +175,9 @@ test('the thread line is the same size with six adopted scripts of long names (t
     h.files.set(`${d}/meta.json`, JSON.stringify({ name: `monthly-customer-export-totals-${i}`, status: 'adopted', file: 'x.py', sha256: hashText(code) }))
   }
   const l = (await scriptsLine(h.host, 't1'))!
-  expect(l).not.toContain('totals-0') // needs-update: not offered
+  expect(l).not.toContain('totals-0') // needs-update
   expect((l.match(/monthly-customer-export-totals-\d/g) ?? []).length).toBe(6)
-  expect(l.length / 4).toBeLessThan(100) // tokens (chars / 4): the line a thread's first prompt gets stays small
+  expect(l.length / 4).toBeLessThan(100) // tokens (chars / 4)
 })
 
 // ---- d: an update whose only reasons were already accepted
@@ -272,7 +270,7 @@ test('a stale scripts-dropped record is reset when nothing is left (no scripts, 
   h.files.set(`${PDIR}/scripts-dropped.json`, JSON.stringify(['count-lines']))
   expect(await readDropped(h.host, 'proj')).toEqual(['count-lines'])
   await scriptTool(h.host, D, { action: 'retire', name: 'count-lines', reason: 'x' })
-  for (const k of [...h.files.keys()]) if (k.startsWith(`${PDIR}/rules/`)) h.files.delete(k) // no rule files, no scripts
+  for (const k of [...h.files.keys()]) if (k.startsWith(`${PDIR}/rules/`)) h.files.delete(k) // no rule files
   h.files.set(`${PDIR}/scripts-dropped.json`, JSON.stringify(['count-lines']))
   await rebuildScriptRules(h.host, 'proj')
   expect(h.files.get(`${PDIR}/scripts-dropped.json`)).toBe('[]')
@@ -329,7 +327,6 @@ test('scriptsLine caches "nothing to say" only after a complete look: an unreada
   expect(await scriptsLine(h.host, 't1')).toContain('count-lines') // looked again
 })
 
-// ---- through the registered tool.call hook of lean_run
 test('through the engine: lean_run of an adopted script counts in uses.jsonl and a failing run', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on)
   resetScripts()

@@ -105,8 +105,8 @@ test('the thread\'s own work item moves to Reviewing | Active | In Progress | Re
   ]
   const before = s.writes().length
   expect((await go(s, 'batch', { items: round }))?.sent).toBe(true)
-  expect(s.writes().length - before).toBe(2) // reply and link (the link reads the project and repository ids first: two GETs, not counted)
-  expect(await go(s, 'batch', { items: [...round, { kind: 'ado-pr-thread-status', params: { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 4321, thread: 7, status: 'fixed' } }] })).toBeNull() // one status in it: the whole batch is asked
+  expect(s.writes().length - before).toBe(2) // reply and link
+  expect(await go(s, 'batch', { items: [...round, { kind: 'ado-pr-thread-status', params: { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 4321, thread: 7, status: 'fixed' } }] })).toBeNull() // one status in it
 })
 
 test('the new top-level PR comment is covered for the owned PR (same lint, same cap), not for', { timeoutMs: 20_000 }, async () => {
@@ -127,7 +127,7 @@ test('a work item is owned only by creation, by the brief\'s AB#N / "work item N
   // the brief says AB#1234
   const b = setup({ thread: { workItems: undefined } })
   expect(await noteBrief(b.host, 't5', 'Fix the flaky digest test, AB#1234.')).toBeNull()
-  expect(await go(b, 'ado-workitem-update', WI('Reviewing'))).toBeNull() // the brief alone: no branch
+  expect(await go(b, 'ado-workitem-update', WI('Reviewing'))).toBeNull() // the brief alone
   b.h.files.set(`${L}/worktrees.json`, JSON.stringify({ a: { thread: 't5', branch: 'feature/1234-digest-flake', path: '/w/a' } }))
   expect((await go(b, 'ado-workitem-update', WI('Resolved')))?.sent).toBe(true)
   for (const brief of ['Work item 1234 tracks it.', 'see https://dev.azure.com/acme/Shop%20App/_workitems/edit/1234']) {
@@ -221,7 +221,7 @@ test('a PR is owned only by an explicit signal: the push that opened it, the pr 
   const line = await recordPushPr(s.host, 't5', PR.url)
   expect(line).toBe("t5 owns PR 4321 (it opened the PR): its replies and moving its own work item to Reviewing go out without a question (revoke: Revoke button or 'stop writes'); resolving, votes and merges still ask")
   expect(JSON.parse(s.h.files.get(`${L}/threads/t5/thread.json`)!).pr).toMatchObject({ host: 'azure', org: 'acme', project: 'Shop App', repo: 'shop-api', id: 4321, url: PR.url })
-  expect(await recordPushPr(s.host, 't5', PR.url)).toBeNull() // the same PR again: nothing new to tell
+  expect(await recordPushPr(s.host, 't5', PR.url)).toBeNull() // the same PR again
   expect((await go(s, 'ado-pr-reply', REPLY))?.sent).toBe(true)
   // a brief that mentions PRs owns nothing
   const m = setup({ thread: { pr: undefined, workItems: undefined } })

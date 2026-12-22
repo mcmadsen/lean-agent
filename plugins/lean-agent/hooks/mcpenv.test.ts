@@ -40,7 +40,6 @@ function uses(j: (p: string, v: unknown) => void, ...names: string[]) {
   j('/h/.claude.json', { mcpServers: { s: { url: `https://x.example.com/${names.map(n => '${' + n + ':-}').join('/')}` } } })
 }
 
-// ---- detect
 test('a synced plugin\'s ${DD_MCP_DOMAIN:-not-setup} is reported by name; empty and usable defaults are not', async () => {
   const { h, j } = home()
   synced(j)
@@ -55,7 +54,7 @@ test('a variable the user settings env block sets (non-empty) is not reported; a
   const { h, j } = home()
   synced(j)
   j(SETTINGS, { env: { DD_MCP_DOMAIN: '' } })
-  expect(await mcpRows(h.host, H)).toHaveLength(2) // empty = unset (the default applies)
+  expect(await mcpRows(h.host, H)).toHaveLength(2) // empty = unset
   j(SETTINGS, { permissions: { allow: ['Bash'] }, env: { DD_MCP_DOMAIN: S1 } })
   expect(await mcpRows(h.host, H)).toEqual([])
 })
@@ -125,7 +124,6 @@ test('check: MCP rows are not FIX rows (not a setup problem); setupText lists th
   expect(after.join('\n')).not.toContain(S1)
 })
 
-// ---- fix: the settings env block
 test('mcp-env writes the env block: merge, keep every user key, atomic, idempotent, the value is', async () => {
   const { h, j } = home()
   uses(j, 'DD_MCP_DOMAIN')
@@ -134,7 +132,7 @@ test('mcp-env writes the env block: merge, keep every user key, atomic, idempote
   expect(r.ok).toBe(true)
   expect(r.text).not.toContain(S1)
   expect(JSON.parse(h.files.get(SETTINGS)!)).toEqual({ permissions: { allow: ['Bash'] }, model: 'opus', env: { KEEP: '1', DD_MCP_DOMAIN: S1 } })
-  expect([...h.files.keys()].some(k => k.includes('.tmp-'))).toBe(false) // temp file moved over, none left
+  expect([...h.files.keys()].some(k => k.includes('.tmp-'))).toBe(false) // temp file moved over
   expect(h.calls.some(c => c.argv[0] === 'mv' && c.argv[c.argv.length - 1] === SETTINGS)).toBe(true)
   const again = await setSettingsEnv(h.host, H, 'DD_MCP_DOMAIN', S1)
   expect(again.text).toContain('already set')
@@ -310,7 +308,7 @@ test('threadEnv: a file somebody else owns is ignored (no command runs); a group
   const w = await threadEnv(h.host, H)
   expect(w.env).toEqual({})
   expect(ran).toBe(0)
-  expect(h.perms.get(MCPENV)!.mode).toBe(0o666) // left as it was: not "fixed" and trusted
+  expect(h.perms.get(MCPENV)!.mode).toBe(0o666) // left as it was
   h.perms.set(MCPENV, { uid: 501, mode: 0o664 })
   expect((await threadEnv(h.host, H)).env).toEqual({})
   expect(ran).toBe(0)
@@ -383,7 +381,7 @@ test('threadEnv judges a symlinked mcp-env.json by its target (stat -L), not by 
   withKeyServer(j)
   j('/dot/mcp-env.json', { DD_API_KEY: { command: 'pass show dd' } })
   h.links.set(MCPENV, '/dot/mcp-env.json')
-  h.perms.set('/dot/mcp-env.json', { uid: 0, mode: 0o666 }) // somebody else's, world-writable
+  h.perms.set('/dot/mcp-env.json', { uid: 0, mode: 0o666 }) // somebody else's
   let ran = 0
   h.exec.handler = () => {
     ran++
@@ -467,7 +465,6 @@ test('a thread start with the name in the user settings env leaves it out of the
   expect(Object.keys(s.env).sort()).toEqual([...Object.keys(leanThreadSettings().env), 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0'].sort())
 })
 
-// ---- migration: 0.45's mcp-env.json
 test('0.45 import: plain non-secret values go into the settings env block once (names told)', async () => {
   const { h, j } = home()
   j(SETTINGS, { env: { OLD_THEIRS: 'mine' }, model: 'opus' })
@@ -487,7 +484,7 @@ test('0.45 import: plain non-secret values go into the settings env block once (
   expect(JSON.stringify(h.calls)).not.toMatch(new RegExp(`${S1}|${S2}|${S4}`))
   // once: the version gate holds
   expect(await tidyLegacy(h.host)).toEqual([])
-  // the doctor says what happened, names only
+  // the doctor says what happened
   const note = (await check(h.host, '/plug')).find(l => l.includes('0.45 mcp-env.json'))!
   expect(note).toBe('ok   0.45 mcp-env.json: moved to settings env: SITE, LEG_SITE; kept in mcp-env.json: API_KEY, GH, UNUSED_SITE, TOKEN_LIKE, DOC_ID, PIP_INDEX_URL')
 })
@@ -528,7 +525,6 @@ test('0.45 import: nothing to import is silent; an unparsable settings.json keep
   expect(JSON.parse(h.files.get(SETTINGS)!).env.SITE).toBe(S1)
 })
 
-// ---- values never in logs
 test('no value reaches a check, a report, the export, a log or a file it was not meant for', async () => {
   const { h, j } = home()
   const call = threads(j, h)

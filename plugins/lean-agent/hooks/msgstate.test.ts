@@ -60,7 +60,6 @@ const after = <T>(f: () => T) => {
   }
 }
 
-// ---- 1. delivery state
 test('send to a working thread without a direct route: "m1: queued, not read yet" and what will', { timeoutMs: 20_000 }, async () => {
   const { h } = setup()
   const r = await send(h, 'use sqlite')
@@ -143,7 +142,7 @@ test('REGRESSION (field report): a send to a stuck thread is queued, unread afte
   expect(restarts).toHaveLength(1)
   expect(restarts[0]).toMatchObject({ id: 't1', rewind: 0 })
   expect(restarts[0]!.why).toContain('did not react')
-  expect(n1).toHaveLength(1) // the desk is told ONCE, one line
+  expect(n1).toHaveLength(1) // the desk is told ONCE
   expect(n1[0]!.text).toContain('restarted it with the message')
   expect(n1[0]!.text).toContain('stuck')
   expect(recOf(h)).toEqual({})
@@ -163,7 +162,7 @@ test('a working thread that still makes tool calls is NOT restarted: it reads th
   activity(h, T0 + 40_000) // it reacted
   expect(await deliveryTick(h.host, deps)).toEqual([])
   expect(restarts).toHaveLength(0)
-  expect(recOf(h)).toEqual({}) // the watch ends: it reacted
+  expect(recOf(h)).toEqual({}) // the watch ends
   after(() => 0)
 })
 
@@ -180,7 +179,7 @@ test('a working thread with little activity (less than the stall minutes) keeps 
 
 test('an IDLE thread whose queued message stays unread for 45 s is restarted with it (as the', { timeoutMs: 20_000 }, async () => {
   const { h, deps, restarts } = setup({ row: { status: 'idle', state: 'idle' } })
-  woken(h) // woken a moment ago: the send queues behind it
+  woken(h) // woken a moment ago
   await send(h, 'use sqlite')
   h.clock.t = T0 + 46_000
   const n = await deliveryTick(h.host, deps)
@@ -233,7 +232,7 @@ test('queuing an answer to a waiting thread clears its waiting state: the list s
   h.clock.t = T0 + 4 * 60_000
   expect(await listText(h)).toContain('answer queued, not read yet (4 min)')
   expect((await messages(h)).text).toContain('answer to its question')
-  await takeBatch(h.host, 't1') // consumed: answered, nothing left to show
+  await takeBatch(h.host, 't1') // consumed: answered
   expect(await listText(h)).not.toContain('answer queued')
   after(() => 0)
 })
@@ -296,8 +295,8 @@ test('a thread idle for 12 min with no report raises ONE notice by script (not b
   expect(n[0]!.text).toContain('t1 idle for 12 min with no report')
   expect(n[0]!.text).toContain('fix login')
   h.clock.t = T0 + 20 * 60_000
-  expect(await stallTick(h.host, sd)).toEqual([]) // the same spell: told once
-  // it works again, then idles again
+  expect(await stallTick(h.host, sd)).toEqual([]) // the same spell
+  // it works again
   activity(h, T0 + 21 * 60_000)
   h.clock.t = T0 + 22 * 60_000
   expect(await stallTick(h.host, sd)).toEqual([])
@@ -336,7 +335,7 @@ test('a thread that really waits (ready to push, no push yet) raises no idle ale
   const a = setup({ row: idleRow })
   activity(a.h, T0 - 12 * 60_000)
   report(a.h, ready)
-  expect(await stallTick(a.h.host, { agents: a.deps.agents, restart: a.deps.restart as any })).toEqual([]) // waitevent.ts: waiting for push
+  expect(await stallTick(a.h.host, { agents: a.deps.agents, restart: a.deps.restart as any })).toEqual([]) // waitevent.ts
   const b = setup({ row: idleRow })
   activity(b.h, T0 - 12 * 60_000)
   report(b.h, { ...ready, text: 'half way through the parser' })
@@ -367,7 +366,7 @@ test('a restart carries the user corrections no report answered into the NEW ses
   activity(h, T0 - 15 * 60_000)
   report(h, { ts: T0 - 10 * 60_000, from: 't1', kind: 'report', state: 'working', text: 'parser done, now the writer' })
   await send(h, 'the writer must use sqlite, not postgres') // m1
-  await takeBatch(h.host, 't1') // the old session read it, then went quiet
+  await takeBatch(h.host, 't1') // the old session read it
   h.clock.t = T0 + 60_000
   await send(h, 'also keep the old export format') // m2, never read
   h.clock.t = T0 + 120_000

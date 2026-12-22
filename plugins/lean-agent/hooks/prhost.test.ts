@@ -65,7 +65,7 @@ test('GitHub reviews, conversation and inline comments in one shape; an empty ap
   expect(kept.map(c => [c.author, c.kind, c.bot ?? false, c.path ?? ''])).toEqual([['rev2', 'review', false, ''], ['ci-helper[bot]', 'conversation', true, ''], ['rev2', 'inline', false, 'src/a.ts']])
 })
 
-// ---- the runner, with canned gh / az / curl
+// ---- the runner
 const TOKEN = 'tok-' + 'S3CR3T-value'
 function azureRig(opts: { prsFor?: (argv: string[]) => any[]; curlFail?: boolean } = {}) {
   const h = fakeHost(null)
@@ -90,7 +90,7 @@ test('Azure: the owner is the signed-in az user; the last N completed PRs by tar
   expect(r.ok).toBe(true)
   const list = seen.filter(s => s.argv.slice(0, 4).join(' ') === 'az repos pr list')
   expect(list[0]!.argv).toEqual(['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', '3', '--creator', 'owner@example.org', '--target-branch', 'main', '--output', 'json', '--organization', 'https://dev.azure.com/acme', '--project', 'Big Project', '--repository', 'widgets'])
-  expect(list[1]!.argv).not.toContain('--target-branch') // fewer than asked: the other targets fill up
+  expect(list[1]!.argv).not.toContain('--target-branch') // fewer than asked
   expect(r.fetched!.prs.map(p => `${p.n}→${p.target}`)).toEqual(['11→main', '12→main', '20→release'])
   expect(r.fetched!.notes.join(' ')).toContain('only 2 completed PR(s) into main: 1 from other targets added')
   expect(r.fetched!.owner).toBe('owner@example.org')
@@ -102,7 +102,7 @@ test('Azure: the owner is the signed-in az user; the last N completed PRs by tar
   expect(curls[0]!.stdin).toContain(`Authorization: Bearer ${TOKEN}`) // the header goes on stdin
   for (const s of seen) expect(s.argv.join(' ')).not.toContain(TOKEN) // never in an argument list
   expect(r.text).not.toContain(TOKEN)
-  // the digest: counts, thread status
+  // the digest: counts
   expect(r.text).toContain('LEAN-PR-COMMENTS {"host":"azure","owner":"owner@example.org","prs":[11,12,20],"filter":"creator: owner@example.org (signed-in az user), status: completed, 3 of 3, base: main first","counts":{"seen":33,')
   expect(r.text).toContain('filter: creator: owner@example.org (signed-in az user), status: completed, 3 of 3, base: main first')
   expect(r.text).toContain('excluded: the owner\'s own 3, system threads 9, deleted 6; dropped as approval 3, as typo fix 3')

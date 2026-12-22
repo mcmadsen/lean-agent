@@ -13,7 +13,7 @@ test('written once: deny Edit / Write / NotebookEdit and ask for Bash, and nothi
   expect(parsed(h).permissions.deny).toEqual(['Edit', 'Write', 'NotebookEdit'])
   expect(parsed(h).permissions.ask).toEqual(['Bash'])
   expect(parsed(h).permissions.allow).toBeUndefined() // never an allow
-  expect([...h.files.keys()].filter(k => !k.startsWith('/h/lean-agent-desk/'))).toEqual(['/h/.lean-agent/desk/baseline.json']) // the desk folder, and the small record of which entries are ours; never a project
+  expect([...h.files.keys()].filter(k => !k.startsWith('/h/lean-agent-desk/'))).toEqual(['/h/.lean-agent/desk/baseline.json']) // the desk folder
   expect(JSON.parse(String(h.files.get('/h/.lean-agent/desk/baseline.json')))).toEqual({ ask: ['Bash'] })
 })
 
@@ -41,7 +41,7 @@ test('switching it off removes the ask the baseline added, never one the user wr
   h.files.delete(CFG)
   await ensureDeskBaseline(h.host)
   expect(parsed(h).permissions.ask).toEqual(['Bash'])
-  // the user's own ask: present before the baseline ran
+  // the user's own ask
   const u = fakeHost(null)
   u.files.set(FILE, JSON.stringify({ permissions: { ask: ['Skill', 'Bash'] } }))
   await ensureDeskBaseline(u.host)
@@ -81,7 +81,7 @@ test('merged, never replaced: every other key and entry the file has stays', asy
   expect(s.hooks).toEqual({ x: [] })
   expect(s.permissions.allow).toEqual(['Read(./x)', 'Bash']) // an entry of the user's stays
   expect(s.permissions.additionalDirectories).toEqual(['/h/.lean-agent'])
-  expect(s.permissions.deny).toEqual(['WebFetch', 'Edit', 'Write', 'NotebookEdit']) // Edit was there: not twice
+  expect(s.permissions.deny).toEqual(['WebFetch', 'Edit', 'Write', 'NotebookEdit']) // Edit was there
   expect(s.permissions.ask).toEqual(['Skill', 'Bash'])
 })
 

@@ -125,10 +125,20 @@ pipeline: failed (2 jobs)
   `GitHub rate limit reached: try again later`, `gh is not installed`, a 403 / 404 in words. It never throws into the pane, and the last good check stays the base of the next one.
 - **Safety:** nothing is written to a forge; no token is printed. A PR URL of another org or project than the thread's own remote is still shown as a link, but the check refuses with one line
   (`this URL points at <org/repo>, not the project of tN (<org/repo>)`).
-- **No polling.** Nothing checks a forge by itself: no timer, no render. The forge is read only when you press **Check PR** or the desk runs `pr-check`; a second press within 30 seconds shows the snapshot again.
+- **No polling.** Nothing checks a forge by itself: no timer, no render. The forge is read only when you press **Check PR** or the desk runs `pr-check`; a second press within 30 seconds shows the snapshot again. A press also [reports to the desk](#the-report-to-the-desk-1067).
   Drawing the pane reads one small file per thread that has a PR and starts no process (`desknever.test.ts`, rows "pane PR rows" and `lean_thread pr-check`). One job runs at a time, so a check waits for a running
   worktree analysis or selftest ("job j1 is still running"): press again.
 - Not judged visually here (no desktop app in the container): the specs check the tree on the terminal and the desktop surface, not the look.
+
+## The report to the desk (1.0.67)
+
+When a check you started with a **button** (Check PR on a thread card, Check on a row of My open PRs, Check PRs) finishes, the desk gets ONE report, so that it can decide what to do with the PRs. Before 1.0.67 the findings showed only in the pane, and the desk got a one-line job notice with your next message.
+
+- **What is in it:** per PR the number, its thread or `no thread`, the link, the title, the status (open / draft / completed / abandoned), merge conflicts, active / all comments, the failed checks by name, what changed since the last check, or `could not be read` and why. Check PRs is one combined report: only PRs that need a look are listed in detail (conflicts, active comments, failed checks, a change, closed, not read; at most 20), the others share one line. It also reads up to 5 PRs that left the list since the last read, to say whether they were completed or abandoned. A check that fails as a job is reported too, with the reason.
+- **What the desk does:** it decides per PR: wake its thread with a brief, ask you, or leave it. The report approves nothing; every remote write is asked as always.
+- **How it arrives:** built by script in the job, queued in the mod's store, and sent by the desk's 15 s job timer as a prompt of its own once no desk turn runs (or with your next message, when that comes first). A busy desk, a restart and a refused send lose nothing. With no desk open, the pane shows the result as before and the next desk gets the report when the check ended less than 24 hours ago. A press in another session's pane reports to the desk too. `desk.autoRelay` false: it waits for your next message.
+- **Only a press reports.** `lean_thread pr-check` answers its caller and sends nothing; no timer checks a PR. A second press within 30 seconds shows the snapshot again and sends no second report. A press that cannot start (a check runs already) says so in the pane.
+- **Safety:** titles, check names and reasons come from the forge: they are quoted as data, without control or hidden characters, quotes, tags and brackets, and cut. Comment texts and log lines are never in it. The mod knows the report by its first words: it is never stored as a rule or as your words, so it cannot approve, withdraw or revoke anything, open an approve-all window or count as a newer instruction.
 
 ## My open PRs (1.0.60, from the forge since 1.0.61)
 

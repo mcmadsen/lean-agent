@@ -35,7 +35,7 @@ test('missingOutputs: an existing file (also under the lean home or a worktree) 
   expect(await missingOutputs(h.host, 'cleanup in `/h/repo/src/old.ts`, kept `/h/repo/src/keep.ts`')).toEqual([])
   h.git.handler = (a: string[]) => (a.includes('log') ? { exitCode: 0, stdout: 'abc1234\n' } : { exitCode: 0, stdout: '' }) // deleted in a commit
   expect(await missingOutputs(h.host, 'cleanup in `/h/repo/src/old.ts`')).toEqual([])
-  h.git.handler = () => ({ exitCode: 1, stdout: '' }) // git cannot say: missing stays missing
+  h.git.handler = () => ({ exitCode: 1, stdout: '' }) // git cannot say
   expect(await missingOutputs(h.host, 'cleanup in `/h/repo/src/old.ts`')).toEqual(['/h/repo/src/old.ts'])
 })
 

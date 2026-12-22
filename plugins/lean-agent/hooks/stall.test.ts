@@ -43,7 +43,7 @@ test('truthOf: working + no activity for stallMinutes (or an old unread message)
   expect(truthOf({ ...base, row: row(), activityAt: T0 - 9 * MIN }).word).toBe('running') // a worker's tool call a minute ago moved activityAt
   expect(truthOf({ ...base, row: row(), activityAt: null }).word).toBe('running') // unknown: no claim
   expect(truthOf({ ...base, row: row(), activityAt: T0 - 5 * MIN, queued: [{ ts: T0 - 21 * MIN }, { ts: T0 - 2 * MIN }] }).word).toBe('stalled') // unread older than that
-  expect(truthOf({ ...base, row: row(), activityAt: T0 - 5 * MIN, queued: [{ ts: T0 - 15 * MIN }], stallMinutes: 20 }).word).toBe('stuck') // stuckMinutes (10) still applies first
+  expect(truthOf({ ...base, row: row(), activityAt: T0 - 5 * MIN, queued: [{ ts: T0 - 15 * MIN }], stallMinutes: 20 }).word).toBe('stuck') // stuckMinutes
   expect(truthOf({ ...base, row: row({ waitingFor: 'permission' }), activityAt: T0 - 90 * MIN }).word).toBe('running') // the user's to answer
   expect(truthOf({ ...base, row: row({ status: 'idle', state: 'idle' }), activityAt: T0 - 90 * MIN }).word).toBe('idle')
   expect(truthOf({ ...base, row: row(), activityAt: T0 - 30 * MIN, stallMinutes: 45 }).word).toBe('running') // config
@@ -78,7 +78,7 @@ test('tick: ONE notice per stall (naming minutes and unread), the desk reminder 
   const d = deps(st)
   const a = await stallTick(h.host, d)
   expect(a).toEqual([{ id: 't1', text: 't1 has done nothing for 25 min, 3 messages unread: wake or restart it' }])
-  expect(await stallTick(h.host, d)).toEqual([]) // the same stall: no second notice
+  expect(await stallTick(h.host, d)).toEqual([]) // the same stall
   expect(st.restarts).toEqual([]) // stallRestart is off by default
   h.clock.t = T0 + 5 * MIN
   expect(await stallLines(h.host)).toBe('[lean-agent] stalled: t1 has done nothing for 30 min, 3 messages unread: wake or restart it')
@@ -115,7 +115,7 @@ test('tick with threads.stallRestart: the mod restarts the stalled thread itself
   expect(st.restarts[0]).toContain('t1|Its previous session stalled: no tool call or report for 25 min')
   expect(a).toEqual([{ id: 't1', text: 't1 has done nothing for 25 min: restarted it as a new session by script (threads.stallRestart is on)' }])
   expect(stalls(h)).toEqual({})
-  // a restart that fails: tried at each tick
+  // a restart that fails
   const f = setup({ config: { threads: { stallRestart: true } } })
   const bad = { rows: [row()], restarts: [] as string[], result: { ok: false, text: 'claude stop failed: boom' } }
   expect(await stallTick(f.host, deps(bad))).toEqual([])

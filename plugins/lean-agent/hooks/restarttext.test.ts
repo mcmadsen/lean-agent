@@ -76,11 +76,11 @@ test('a start that is held (an expensive model needs the user\'s Approve) says "
   expect(w.bg()).toHaveLength(0)
   expect(w.h.files.get(`${T1}/inbox.jsonl`)).toContain('"instr":true')
   expect(w.h.files.get(`${T1}/inbox.jsonl`)).toContain('staging database')
-  // the next start (on sonnet) carries it as the last part of its first prompt
+  // the next start
   const next = await w.call({ action: 'restart', tN: 't1', model: 'sonnet' })
   expect(next.ok, next.text).toBe(true)
   expect(w.prompt().endsWith(`${INSTR_HEAD}\n${NEW}`)).toBe(true)
-  // a thread that is closed: wake only queues
+  // a thread that is closed
   const c = world()
   c.thread({ state: 'closed' })
   const q = await c.call({ action: 'wake', tN: 't1', text: 'wake text' })

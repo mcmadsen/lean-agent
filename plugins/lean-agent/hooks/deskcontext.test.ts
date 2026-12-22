@@ -8,11 +8,11 @@ const prompt = (text: string, timestamp = '2026-01-01T09:00:00Z') => ({ type: 'u
 const say = (text: string, usage?: unknown) => ({ type: 'assistant', timestamp: '2026-01-01T10:00:02Z', message: { content: [{ type: 'text', text }], ...(usage ? { usage } : {}) } })
 
 const RECS = [
-  prompt('x'.repeat(4000)), // the user's long paste: 1000 tokens
+  prompt('x'.repeat(4000)), // the user's long paste
   use('a', 'mcp__lean-agent__lean_thread', { action: 'list' }, { input_tokens: 10, cache_read_input_tokens: 20_000, cache_creation_input_tokens: 0 }),
   res('a', 'y'.repeat(8000)), // 2000
   say('z'.repeat(400)), // 100
-  prompt('[lean-agent] t3 done: ' + 'r'.repeat(3978), '2026-01-01T11:00:00Z'), // a delivered report: 1000
+  prompt('[lean-agent] t3 done: ' + 'r'.repeat(3978), '2026-01-01T11:00:00Z'), // a delivered report
   use('b', 'mcp__lean-agent__lean_doctor', { action: 'check' }),
   res('b', 'd'.repeat(2000)), // 500
   use('c', 'Bash', { command: 'ls' }),

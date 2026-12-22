@@ -82,7 +82,7 @@ test('external prepare reads a PR into a scratch repo (never the project tree) a
   expect(await greenReview(h.host, 'app', HEAD)).toBe(false)
   const rec = JSON.parse(h.files.get(`${L}/app/reviews/${HEAD}.json`)!)
   expect(rec).toMatchObject({ green: false, mode: 'external', level: 'full', verdicts: ['approve'], passes: 2 })
-  // no prepare for this sha: nothing to read
+  // no prepare for this sha
   const lost = await tool(h, { sha: 'f'.repeat(40), mode: 'external', review: approve })
   expect(lost.text).toContain('needs lean_review prepare with ref')
 })
@@ -132,7 +132,7 @@ test('report gate: a review thread cannot report done without a record for the r
   // a record file a session wrote by hand
   h.files.set(`${L}/app/reviews/${HEAD}.json`, JSON.stringify({ project: 'app', sha: HEAD, green: true, level: 'full', sig: 'x' }))
   expect((await reviewReport(h.host, 't1', 'done', 'looks fine')).ok).toBe(false)
-  await tool(h, { sha: HEAD, mode: 'external', base: 'main', passes: 3 }) // a bare record (no reviewer result) is no review
+  await tool(h, { sha: HEAD, mode: 'external', base: 'main', passes: 3 }) // a bare record
   const bare = await reviewReport(h.host, 't1', 'done', 'looks fine')
   expect(bare.ok).toBe(false)
   expect(bare.text).toContain('not a full-level review record')

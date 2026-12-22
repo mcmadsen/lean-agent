@@ -140,5 +140,5 @@ test('a work item create is always asked unless the user asked for one in words 
   const again = await addActionRequest(s.host, 't5', { kind: 'ado-workitem-create', params: { ...CREATE, title: 'Another one' }, why: 'x' })
   expect((await runGranted(s.host, again.request!.id))?.sent).toBe(true) // the grant covers creates of this project
   const other = await addActionRequest(s.host, 't5', { kind: 'ado-workitem-create', params: { ...CREATE, project: 'Other' }, why: 'x' })
-  expect(await runGranted(s.host, other.request!.id)).toBeNull() // another project: asked
+  expect(await runGranted(s.host, other.request!.id)).toBeNull() // another project
 })

@@ -156,7 +156,7 @@ test('(a) lean rules and lessons that are already in the repo files; a rule that
 
 test('(c) a lean rule loaded in enough sessions over enough days becomes an upstream candidate', async () => {
   const p = await plan(setup())
-  expect(p.upstream.map(u => u.rule)).toEqual(['billing.md']) // payments.md: one session; infra.md
+  expect(p.upstream.map(u => u.rule)).toEqual(['billing.md']) // payments.md
   const u = p.upstream[0]!
   expect(u).toMatchObject({ target: '.claude/rules/billing.md', paths: ['services/billing/**'], loads: 5, sessions: 5, spanDays: 12, first: '2026-06-08', last: '2026-06-20', merge: false, dropped: { duplicate: 1, stale: 1, unsafe: 1 } })
   expect(u.triggers).toEqual(['services/billing/ledger.ts']) // the path an engine load named
@@ -196,7 +196,7 @@ test('(e) missing context that recurs and has no rule; covered and mechanical cl
   expect(idem).toMatchObject({ count: 2, paths: ['services/billing/hooks.ts', 'services/billing/ledger.ts'], mechanical: false })
   expect(p.missing.clusters.find(c => c.mechanical)!.samples[0]).toContain('count how many files')
   expect(p.missing.clusters.some(c => c.samples[0]!.includes('pnpm test'))).toBe(false)
-  // clustering is by words, deterministic
+  // clustering is by words
   const same = clusterGaps([{ ts: 1, path: 'a/x.ts', text: 'the retry key format' }, { ts: 2, path: 'a/y.ts', text: 'the retry key format' }], 2)
   expect(same.reports).toBe(1)
   expect(same.clusters).toEqual([])
@@ -294,7 +294,7 @@ test('retire-upstreamed: a dry run lists, apply retires rules and lessons into a
   expect(h.files.has(`${L}/proj/rules/infra.md`)).toBe(false)
   const backup = `${L}/proj/rules-pr/retired/2026-06-20-${Math.floor(NOW / 1000)}` // (timestamped: a second apply the same day cannot overwrite it)
   expect(h.files.get(`${backup}/rules/infra.md`)).toBe(INFRA) // the backup is the file as it was
-  expect(h.files.has(`${L}/proj/rules/billing.md`)).toBe(true) // 1 of 4 lines in the repo: it stays
+  expect(h.files.has(`${L}/proj/rules/billing.md`)).toBe(true) // 1 of 4 lines in the repo
   expect(JSON.parse(h.files.get(`${backup}/lessons.json`)!).map((l: any) => l.id)).toEqual([1])
   const lessons = h.files.get(`${L}/proj/review-lessons.jsonl`)!.split('\n').filter(Boolean).map(x => JSON.parse(x))
   expect(lessons.find((l: any) => l.id === 1)).toMatchObject({ dropped: '2026-06-20', droppedWhy: 'upstreamed' }) // soft: lessons-undo brings it back
@@ -305,7 +305,7 @@ test('retire-upstreamed: a dry run lists, apply retires rules and lessons into a
   // the merged state can be checked at a ref instead of the working tree
   const at = await threadTool(h.host, 't1', 'lean_rules', { action: 'retire-upstreamed', ref: 'origin/main' })
   expect(at.text).toContain('at origin/main')
-  // a bad ref says so (it is not "not a git checkout")
+  // a bad ref says so
   const bad = await threadTool(h.host, 't1', 'lean_rules', { action: 'retire-upstreamed', ref: 'nope' })
   expect(bad.ok).toBe(false)
   expect(bad.text).toContain('git ls-tree nope failed')
@@ -317,7 +317,7 @@ test('a dry run names the lines of a rule that are NOT in the repo and would go 
   const five = `${INFRA}- Always round amounts to whole cents before comparing two prices.\n- Never commit generated files to the repository.\n- Tell the release channel before and after every production deploy window.\n`
   h.files.set(`${L}/proj/rules/infra.md`, five)
   const dry = await threadTool(h.host, 't1', 'lean_rules', { action: 'retire-upstreamed', ref: 'origin/main' })
-  expect(dry.text).toContain('would retire rule infra.md') // 4 of 5 lines: at the share
+  expect(dry.text).toContain('would retire rule infra.md') // 4 of 5 lines
   expect(dry.text).toContain('1 line(s) are NOT in the repo and go with it: "Tell the release channel')
   h.files.set(`${L}/proj/rules/infra.md`, `${five}- Staging deploys need the blue-green flag set by the release engineer on call.\n`)
   const keep = await threadTool(h.host, 't1', 'lean_rules', { action: 'retire-upstreamed', ref: 'origin/main' })
@@ -349,7 +349,7 @@ test('stale: a path alone is a line to look at, never removed (it may be generat
   const p = await plan(h)
   const s = p.stale.find(x => x.text.includes('tools/old/bundle.js'))!
   expect(s).toMatchObject({ action: 'review', missing: ['tools/old/bundle.js', 'tools/old/cache/'] })
-  expect(p.stale.some(x => x.text.includes('dist/bundle.js'))).toBe(false) // generated output is unknown, not gone
+  expect(p.stale.some(x => x.text.includes('dist/bundle.js'))).toBe(false) // generated output is unknown
   h.files.set('/repo/services/billing/CLAUDE.md', '# Billing\n\n- Start from `ledger.ts` and `money.ts` in this folder before any change to a ledger row.\n- Money helpers live in `services/billing/money.ts` and `src/gone/helper.ts` for the old path.\n')
   const q = await plan(h)
   const nested = q.stale.filter(x => x.file === 'services/billing/CLAUDE.md')
@@ -366,7 +366,7 @@ test('the unsafe check covers every kept line: a heading and a code block that n
   expect(u.text).toContain('shared button')
   expect(u.text).toContain('pnpm --filter web build') // a clean code block stays
   expect(u.text).not.toContain('lean_script')
-  expect(u.dropped.unsafe).toBe(2) // the heading, the block
+  expect(u.dropped.unsafe).toBe(2) // the heading
   expect(u.unsafe.join('\n')).toContain('names lean-agent')
 })
 

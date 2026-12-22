@@ -56,7 +56,7 @@ test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix
   e.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { effort: 'low' } }))
   e.files.set(DESK, JSON.stringify({ model: 'opus', effortLevel: 'high' }))
   expect((await fix(e.host, '/p')).lines).toContain('desk pinned to sonnet / effort low (was opus / high: updated, 1.0.10 and 1.0.11 pinned opus; the desk is on sonnet again (opus needs your approval: the desk asks))')
-  // a hand-edited model: no cause is named
+  // a hand-edited model
   const x = fakeHost(null)
   x.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   x.files.set(DESK, JSON.stringify({ model: 'haiku', effortLevel: 'low' }))

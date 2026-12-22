@@ -178,7 +178,7 @@ test('revoke-all removes each kind in one call, says the counts and what was lef
   expect(JSON.parse(s.h.files.get(`${L}/threads/t5/grants.json`)!).pending[0].mcp).toEqual([])
   expect(s.writers().length).toBe(writes0) // nothing was sent
   expect(s.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('"kind":"revoke-all"')
-  // the order is spent: the same words do not run it twice
+  // the order is spent
   const again = await revokeAllOrdered(s.host, s.tell)
   expect(again.ok).toBe(false)
   // the written grant really is gone
@@ -229,7 +229,7 @@ test('the pane press is the user\'s own click: no typed order needed; a pending 
   expect(s.told[0]!.text).toContain(`revoked your standing approval`)
   expect(s.told[0]!.text).toContain(`your request ${id} is waiting for the user's Approve`)
   expect(s.writers()).toHaveLength(0) // nothing went out
-  // the hold is gone: the timer sends nothing later
+  // the hold is gone
   s.h.clock.t += 60_000
   expect((await listActions(s.host))[0]!.state).toBe('pending')
 })
@@ -242,7 +242,7 @@ test('a request a standing approval had approved but not sent (a 503) goes back 
   const rep = await threadTool(s.host, 't5', 'lean_report', { state: 'working', text: 'thread 7 is fixed', action: { kind: 'ado-pr-reply', params: REPLY(42) } })
   expect(rep.ok).toBe(true)
   const id = (await listActions(s.host))[0]!.id
-  expect((await listActions(s.host))[0]!.state).toBe('approved') // approved by the grant, not sent
+  expect((await listActions(s.host))[0]!.state).toBe('approved') // approved by the grant
   s.th('t5', { state: 'closed' })
   const out = await revokeAllNow(s.host, { label: 'everything' }, 'user, in the pane', (thread, text) => leanThread(s.host, ROOT, { action: 'send', tN: thread, text, internal: true }).then(() => undefined))
   expect(out.ok, out.text).toBe(true)
@@ -342,7 +342,7 @@ test('the desk of the screenshot: every own-PR, own-work-item and review LINE is
 })
 
 test('"Revoke all approvals" takes back what every line promises: the press, the typed order and', { timeoutMs: 20_000 }, async () => {
-  // the pane's press (the user's own click)
+  // the pane's press
   const s = setup()
   const c = await screenshotDesk(s)
   const n0 = (await approvalEntries(s.host)).filter(e => e.revocable).length
@@ -376,7 +376,7 @@ test('"Revoke all approvals" takes back what every line promises: the press, the
   expect(await revokeByWords(s3.host, 'stop writes')).toBeGreaterThan(0)
   expect((await readNoticeRows(s3.host)).filter(r => r.key.startsWith('ownpr_'))).toEqual([])
   expect((await ownRevoked(s3.host))['*']).toBeGreaterThan(0)
-  // a scope narrows it: one thread's lines
+  // a scope narrows it
   const s4 = setup()
   await screenshotDesk(s4)
   const t21 = await revokeAllNow(s4.host, { thread: 't21', label: 'of t21' }, 'user, in the pane', s4.tell)
@@ -396,7 +396,7 @@ test('the view fills the count from the lines it read; when the count step fails
   expect(v.errors.filter(e => e.startsWith('approvals count'))).toEqual([])
   expect(v.approvals?.n).toBe(31) // (30 lines and t7's own-PR default)
   expect(v.notices.filter(n => n.info)).toHaveLength(30)
-  // the step fails (the store throws)
+  // the step fails
   const bad = { ...s.host, store: { ...s.host.store, get: (k: string) => { if (k === 'action.writes.grants') throw new TypeError('the store is gone'); return s.host.store.get(k) } } } as typeof s.host
   const v1 = await loadView(bad)
   expect(v1.approvals).toBeUndefined()
@@ -406,6 +406,6 @@ test('the view fills the count from the lines it read; when the count step fails
   const log = (s.h.files.get(`${L}/logs/mod-errors.jsonl`) ?? '').split('\n').filter(l => l.includes('approvals count'))
   expect(log).toHaveLength(1)
   expect(JSON.parse(log[0]!)).toMatchObject({ kind: 'error', what: 'view approvals count', message: 'TypeError: the store is gone' })
-  // it works again: the next failure
+  // it works again
   expect((await loadView(s.host)).approvals?.n).toBe(31)
 })

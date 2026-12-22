@@ -80,6 +80,7 @@ import { statsText } from './stats'
 import { compare } from './compare'
 import { announceRotation, rotateLedger } from './ledger'
 import { takeNotice } from './notices'
+import { sendReport, takeReportsText } from './prreport'
 import { ensureDeskBaseline } from './deskbaseline'
 import { isToolsLost, noteToolsLost, toolsLostNotice } from './toolslost'
 import { mayRender } from './rendersurface'
@@ -935,7 +936,9 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       every($, 15_000, 'desk', 'job progress', async host2 => {
         const r = await jobTick(host2)
         for (const text of r.notices) pending.push(text.startsWith('[lean-agent]') ? text : `[lean-agent] ${text}`)
-        if (r.notices.length && r.toast) $.ui.notify(r.toast, { key: 'lean-job' })
+        if (r.toast) $.ui.notify(r.toast, { key: 'lean-job' })
+        // a pressed PR check's report (prreport.ts): one desk turn of its own, once no turn runs
+        await sendReport(host2, { idle: !inTurn && !(busySince > 0 && (await host2.clock.now()) - busySince < BUSY_MAX_MS), relay: async () => (await readConfig(host2, await homeDir(host2))).desk?.autoRelay !== false, submit: text => $.prompt.submit({ text }) })
       })
       // the pane's doctor rows (doctorsnap.ts, 1.0.43): the rows of the last check job are adopted
       every($, 15_000, 'desk', 'doctor rows', async host2 => {
@@ -2177,6 +2180,8 @@ export const register: Register = on => {
       }
       else if (role.kind === 'desk') {
         more = await takeReports(host)
+        const prs = e.agentId ? '' : await takeReportsText(host).catch(() => '')
+        if (prs) more = more ? `${more}\n${prs}` : prs
         const stalled = await stallLines(host).catch(() => null)
         if (stalled) more = more ? `${more}\n${stalled}` : stalled
         const held = await holdLines(host).catch(() => null)

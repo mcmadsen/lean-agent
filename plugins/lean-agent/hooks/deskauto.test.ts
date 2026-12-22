@@ -121,7 +121,7 @@ test('the loop guard: 30 minutes between automatic restarts and fewer than', asy
   expect(h.files.get(notice)).toMatch(/context 100k.*not automatically/)
   h.files.delete(notice)
   expect(await run(over)).toBe('guard')
-  expect(h.files.has(notice)).toBe(false) // said once for this restart: not again
+  expect(h.files.has(notice)).toBe(false) // said once for this restart
   expect(seen.status).toHaveLength(2) // (the amber line stays put)
   expect(seen.restarts).toBe(1)
   // 12 in a day (the default)
@@ -169,7 +169,7 @@ test('a restart that fails (the opener) is a notice, writes no record for the ne
   expect(seen.restarts).toBe(1)
 })
 
-// ---- the real restart path: handover
+// ---- the real restart path
 async function viaScript(h: any, o: Record<string, unknown> = {}) {
   return autoRestartDesk(h.host, {
     tokens: 104_000,

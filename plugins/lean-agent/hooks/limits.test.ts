@@ -78,7 +78,7 @@ test('fmtUntil: the time today, with the date on another day', () => {
   expect(fmtUntil(at, new Date(2026, 10, 17, 9, 0).getTime())).toBe('Nov 18 16:00')
 })
 
-// ---- the tick, with a scripted claude
+// ---- the tick
 const ROW = { sessionId: SID, id: '11111111', name: 't1 · a', cwd: '/h/.lean-agent/threads/t1', state: 'blocked', pid: 42, startedAt: 1 }
 const LINE = "You've hit your session limit · resets 4pm (UTC)"
 

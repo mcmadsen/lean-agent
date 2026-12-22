@@ -232,11 +232,10 @@ test('the text scan: a stdout-only declaration with a file write is flagged, a d
   expect(strayWriteText("open('in.bin', 'rb')", ['stdout'])).toEqual([])
 })
 
-// ---- small fixes of the second review
 test('the handover prompt is cut by bytes as well as characters (3-byte characters would pass', () => {
   const small = 'abc'.repeat(100)
   expect(cutPrompt(small)).toBe(small)
-  const cjk = '日本語'.repeat(30_000) // 90,000 characters, 270,000 bytes
+  const cjk = '日本語'.repeat(30_000) // 90,000 characters
   const cut = cutPrompt(cjk)
   expect(new TextEncoder().encode(cut).length).toBeLessThanOrEqual(PROMPT_MAX_BYTES + 200)
   expect(cut).toContain('handover cut')
@@ -252,7 +251,6 @@ test('a submodule or separate-gitdir checkout (a .git file that is not a worktre
   expect(await worktreeInfo(h.host, '/h', '/r/wt')).toMatchObject({ repo: '/r/main', why: 'it is a linked git worktree' })
 })
 
-// ---- rules: stats per project
 test('rulesStats counts only the loads from the project\'s own checkouts: another project\'s', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ a: { path: '/r/a' }, b: { path: '/r/b' } }))

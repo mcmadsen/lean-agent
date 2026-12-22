@@ -50,7 +50,6 @@ const approved = async (s: S, action: Record<string, unknown>) => {
 const bodyOf = (stdin: string) => JSON.parse(/data-binary = "(.*)"/.exec(stdin)![1]!.replace(/\\(["\\nrt])/g, (_m, c: string) => ({ '"': '"', '\\': '\\', n: '\n', r: '\r', t: '\t' })[c]!))
 const fail22: Curl = (n, stdin) => (n === 2 ? { exitCode: 22, stdout: '', stderr: 'HTTP 403 forbidden' } : { exitCode: 0, stdout: JSON.stringify({ id: n, url: `https://dev.azure.com/acme/_apis/x/${n}` }) })
 
-// ---- 1a: the thread status alone
 test('ado-pr-thread-status: the fixed status list maps to the REST values and the rendering says', () => {
   expect(Object.values(THREAD_STATUS).sort()).toEqual(['active', 'byDesign', 'closed', 'fixed', 'pending', 'wontFix'])
   for (const [given, rest] of [['active', 'active'], ['fixed', 'fixed'], ['wontFix', 'wontFix'], ['WONTFIX', 'wontFix'], ['closed', 'closed'], ['byDesign', 'byDesign'], ['pending', 'pending']]) {
@@ -82,7 +81,6 @@ test('ado-pr-thread-status alone: one approval, one PATCH with the token on stdi
   expect(JSON.stringify([o.text, s.told, [...s.h.files.values()]])).not.toContain(TOKEN)
 })
 
-// ---- 1b: reply + status
 test('ado-pr-reply with a status: ONE request, one approval, the rendering shows the text AND', async () => {
   const s2 = setup()
   expect(checkAction({ kind: 'ado-pr-reply', params: { ...REPLY.params, status: 'wontfix' } }).ok).toBe(true)
@@ -162,7 +160,6 @@ test('a reply without a status is unchanged: one POST, and a bad status refuses 
   expect(checkAction({ kind: 'ado-pr-reply', params: { ...REPLY.params, status: 3 } }).ok).toBe(false)
 })
 
-// ---- 1c: the GitHub twin
 test('gh-pr-thread-resolve: gh api graphql with argv only, a GraphQL mutation with the thread as', async () => {
   const p = { repo: 'acme/shop-api', pr: 42, thread: NODE }
   for (const bad of [{ thread: 'x' }, { thread: 'PRRT_a; rm -rf /' }, { repo: 'nope' }, { pr: 0 }, { body: 'x' }]) expect(checkAction({ kind: 'gh-pr-thread-resolve', params: { ...p, ...bad } }).ok).toBe(false)
@@ -196,7 +193,7 @@ test('a batch is one request: every item numbered in the question, in order, one
   const s = setup()
   const v = await ask(s, BATCH)
   expect(v.kind).toBe('batch')
-  expect(v.writes).toBe(4) // the reply, its status, the comment
+  expect(v.writes).toBe(4) // the reply, its status
   expect(v.text.indexOf('1/3 ')).toBeLessThan(v.text.indexOf('2/3 '))
   expect(v.text.indexOf('2/3 ')).toBeLessThan(v.text.indexOf('3/3 '))
   expect(v.text).toContain('Fixed in the next commit.\n\nthen set the thread to fixed')
@@ -214,7 +211,7 @@ test('a batch is one request: every item numbered in the question, in order, one
   expect(w.map(c => c.argv.at(-1)!.replace(/^.*pullRequests\/42/, '').replace(/\?.*/, ''))).toEqual(['/threads/7/comments', '/threads/7', '/threads', '/threads/9'])
   expect(w.map(c => c.argv[c.argv.indexOf('-X') + 1])).toEqual(['POST', 'PATCH', 'POST', 'PATCH'])
   for (const t of ['1 reply: done', '1 status: done', '2: done', '3: done']) expect(o.text).toContain(t)
-  expect(s.h.calls.filter(c => c.argv[0] === 'az')).toHaveLength(4) // a token each write, never in argv
+  expect(s.h.calls.filter(c => c.argv[0] === 'az')).toHaveLength(4) // a token each write
   for (const c of s.h.calls) expect(c.argv.join(' ')).not.toContain(TOKEN)
   expect(s.told.some(t => t.thread === 't5' && t.text.includes('Carry on'))).toBe(true)
   expect((await approveAction(s.h.host, v.id, s.tell)).text).toContain('already used') // one approval covers exactly this list

@@ -59,7 +59,6 @@ const human = (s: S, v: Parameters<typeof questionOf>[0], label: string) => {
   return bindAnswers(s.h.host, a.questions, a.answers, s.tell)
 }
 
-// ---- the table
 test('the table has exactly twenty-five kinds (the worktree-setup of 1.0.56, the work item', () => {
   expect(Object.keys(ACTION_KINDS).sort()).toEqual(['ado-pipeline-run', 'ado-pr-comment', 'ado-pr-label', 'ado-pr-policy-queue', 'ado-pr-reply', 'ado-pr-reviewer', 'ado-pr-thread-status', 'ado-pr-update', 'ado-pr-vote', 'ado-pr-workitem-link', 'ado-pr-workitem-unlink', 'ado-workitem-comment', 'ado-workitem-create', 'ado-workitem-relation', 'ado-workitem-update', 'batch', 'gh-issue-create', 'gh-pr-comment', 'gh-pr-review', 'gh-pr-review-comment', 'gh-pr-thread-resolve', 'gh-workflow-run', 'git-branch-at', 'schedule-confirm', 'worktree-setup'])
   const want: Record<string, [string, string, string]> = {
@@ -134,7 +133,6 @@ test('anything outside the table is refused with the list: other kinds, other pa
   expect(bad('ado-pr-comment', { repo: '' }).ok).toBe(false)
 })
 
-// ---- a thread asks
 test('lean_report with an action stores a signed request, shows it in the inbox and tells the', async () => {
   const s = setup()
   s.h.files.set(`${L}/desk.json`, JSON.stringify({ sid: 'desk-sid-1' }))
@@ -190,7 +188,6 @@ test('a report with an action (working: it does not block) carries the hint; a t
   expect((await addActionRequest(s.h.host, 't6', { kind: 'gh-pr-comment', params: { ...PARAMS['gh-pr-comment'], body: 'note 6' } })).ok).toBe(true)
 })
 
-// ---- the human's answer
 test('the human answer binds to the request: Approve from the question result, then', async () => {
   const s = setup()
   const v = await ask(s, 'ado-pr-reply')
@@ -293,7 +290,6 @@ test('the question names the request id, the check code and the exact text; Deny
   expect(s.writers()).toHaveLength(0)
 })
 
-// ---- forgeries
 test('a model-made approval is refused: no answer, a forged answer, a forged request, a', async () => {
   const s = setup()
   const v = await ask(s, 'gh-pr-comment')
@@ -352,7 +348,7 @@ test('an answer is recorded only when the question the user saw named that reque
   const unread = await bindAnswers(s.h.host, a.questions, undefined, s.tell)
   expect(unread.join(' ')).toContain('action-list')
   expect((await listActions(s.h.host)).map(x => x.state)).toEqual(['pending', 'pending'])
-  // the right question, answered: recorded
+  // the right question, answered
   expect((await human(s, v, 'Approve')).join(' ')).toContain('approved')
   // and the first answer wins
   expect(await human(s, v, 'Deny')).toEqual([`the answer to the question about ${v.id} was NOT recorded: request ${v.id} is not pending (already approved and waiting to be sent: lean_thread approve-action sends it): nothing was changed`])
@@ -439,7 +435,6 @@ test('a request expires after 24 h (actions.pendingHours): no late answer, no se
   expect(s2.told).toHaveLength(1)
 })
 
-// ---- the executor fails
 test('a failing executor (a server error: transient) leaves the request approved and unused', async () => {
   const s = setup({ curl: { exitCode: 22, stdout: '', stderr: `curl: (22) The requested URL returned error: 503 Service Unavailable (token ${TOKEN})` } })
   const v = await ask(s, 'ado-pr-reply')
@@ -462,7 +457,7 @@ test('a failing executor (a server error: transient) leaves the request approved
   expect(again.text).toContain('id 78')
   expect(s.writers()).toHaveLength(2)
 
-  // az cannot give a token: nothing is sent
+  // az cannot give a token
   const s2 = setup({ az: { exitCode: 1, stdout: '', stderr: 'Please run az login' } })
   const w = await ask(s2, 'ado-workitem-comment')
   await human(s2, w, 'Approve')
@@ -529,7 +524,7 @@ test('the used mark is written BEFORE the send (a crash mid-send never allows a 
   const o = await approveAction(s.h.host, v.id, s.tell)
   expect(o.ok, o.text).toBe(true)
   expect(typeof during).toBe('number')
-  // a definite failure (nothing sent)
+  // a definite failure
   const s2 = setup({ gh: { exitCode: 1, stdout: '', stderr: 'HTTP 502' } })
   const w = await ask(s2, 'gh-pr-comment')
   await human(s2, w, 'Approve')

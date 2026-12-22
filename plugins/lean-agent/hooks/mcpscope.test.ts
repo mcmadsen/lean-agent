@@ -37,7 +37,6 @@ function setup() {
 // the server as `claude mcp add` stores it in the LOCAL scope of /r/app (the default scope)
 const local = (def: unknown = { type: 'http', url: `${URL}?toolsets=all`, headers: { 'X-Toolsets': 'all', Authorization: 'Bearer ${ACME_TOKEN}' } }) => ({ projects: { '/r/app': { mcpServers: { 'acme-metrics': def } } } })
 
-// ---- names
 test('allow-mcp names are tolerant: case, - _ . and spaces, the tool prefix and the host all', () => {
   for (const spec of ['acme', 'Acme', 'ACME', 'acmehq', 'mcp__Acme__', 'mcp__Acme__search_acme_logs', 'acmehq.eu', 'mcp.acmehq.eu', ' Acme ']) expect([spec, nameMatches(spec, 'Acme')]).toEqual([spec, true])
   for (const spec of ['Acme-Metrics', 'acme_metrics', 'acme.metrics', 'acme metrics', 'ACMEMETRICS', 'mcp__acme-metrics__']) expect([spec, nameMatches(spec, 'acme-metrics')]).toEqual([spec, true])
@@ -71,12 +70,11 @@ test('toolPrefix, redactUrl and hostOf: the prefix Claude Code gives, no query, 
   expect(redactUrl(undefined)).toBe('')
 })
 
-// ---- the connectors switch
 test('the thread settings set ENABLE_CLAUDEAI_MCP_SERVERS false by default and true per thread that asks, the desk false', async () => {
   expect(threadSettings().env[CONNECTORS_ENV]).toBe('false') // (1.0.43: a thread that asks for a connector gets true from its start: connectors.test.ts)
   expect(deskSettings().env[CONNECTORS_ENV]).toBe('false')
   expect(deskSettings({ connectors: true }).env[CONNECTORS_ENV]).toBeUndefined()
-  // the desk's file: the "false" lean-agent wrote earlier goes when the config says true
+  // the desk's file
   const { h } = setup()
   const f = '/h/lean-agent-desk/.claude/settings.json'
   h.files.set(f, JSON.stringify({ env: { [CONNECTORS_ENV]: 'false', KEEP: '1' } }))
@@ -110,7 +108,7 @@ test('start and resume spawn the thread with the connectors switch in the settin
   const res = bg().filter(c => c.argv.includes('--resume'))
   expect(res).toHaveLength(1)
   expect(res[0]!.argv.filter(x => x.startsWith('-') && x !== '--bg' && x !== '--resume' && x !== '--')).toEqual([])
-  // a fresh session (restart) carries the switch again
+  // a fresh session
   await call({ action: 'restart', tN: 't1' })
   expect(bg().at(-1)!.argv).toContain('--settings')
 })
@@ -145,7 +143,6 @@ test('a user who switches the connectors off in their own settings is not overri
   expect((await call({ action: 'restart', tN: 't2' })).ok).toBe(true)
 })
 
-// ---- loaded / requested wording
 test('the start reply says "requested" with how to verify, never "loaded"; restart accepts needs', async () => {
   const { h, call, profile } = setup()
   profile('app', { mcp: ['db'] })
@@ -168,7 +165,6 @@ test('the start reply says "requested" with how to verify, never "loaded"; resta
   expect(JSON.parse(h.files.get(`${L}/threads/t1/thread.json`)!).needs).toEqual(['claude_ai_Acme', 'claude_ai_Other'])
 })
 
-// ---- the mirror
 test('a server configured only for the project folder (local scope) is mirrored into a thread', async () => {
   const { h, call, claude, profile, bg } = setup()
   claude(local())
@@ -181,7 +177,7 @@ test('a server configured only for the project folder (local scope) is mirrored 
   expect(m.mcpServers['acme-metrics'].headers.Authorization).toBe('Bearer ${ACME_TOKEN}') // the reference as written
   const argv = bg()[0]!.argv
   expect(argv.slice(argv.indexOf('--mcp-config'), argv.indexOf('--mcp-config') + 2)).toEqual(['--mcp-config', file])
-  expect(argv.indexOf('--mcp-config')).toBeLessThan(argv.indexOf('--')) // before the prompt, which the variadic flag must not swallow
+  expect(argv.indexOf('--mcp-config')).toBeLessThan(argv.indexOf('--')) // before the prompt
   expect(r.text).toContain('mirrored from the project\'s config: acme-metrics')
   // a restart (a fresh session) passes the file again
   await call({ action: 'restart', tN: 't1' })
@@ -217,9 +213,9 @@ test('mirror: only what was asked for, the project .mcp.json too, user-scope ser
   profile('app', { mcp: ['acme-metrics', 'user-wide'] })
   await call({ action: 'new', title: 'a', text: 'brief\nallow-mcp: Repo-Docs', project: 'app' })
   const m = JSON.parse(h.files.get(mirrorFile('/h', 't1'))!).mcpServers
-  expect(Object.keys(m).sort()).toEqual(['acme-metrics', 'repo-docs']) // not "not-asked", not the user-wide one
+  expect(Object.keys(m).sort()).toEqual(['acme-metrics', 'repo-docs']) // not "not-asked"
   expect(m['acme-metrics'].url).toBe(URL) // the definition of THIS project's folder
-  // off by config: nothing is written
+  // off by config
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { plugins: 'all', skills: 'all', mirrorMcp: false } }))
   await call({ action: 'restart', tN: 't1' })
   expect(h.files.has(mirrorFile('/h', 't1'))).toBe(false)
@@ -259,7 +255,6 @@ test('allow-mcp that matches no configured server is named in the start reply', 
   expect(parseGrants('allow-mcp: a\nallow-mcp-write: b').mcpWrite).toEqual(['b'])
 })
 
-// ---- lean_doctor mcp
 test('doctor mcp: a local-scope server is not visible to a thread, with the exact next steps', async () => {
   const { h, claude } = setup()
   claude({ ...local({ type: 'http', url: `${URL}?api_key=${SENTINEL}`, headers: { Authorization: `Bearer ${SENTINEL}` } }), mcpServers: { 'user-wide': { type: 'http', url: 'https://u.example.com/mcp' } } })
@@ -335,7 +330,6 @@ test('doctor check carries the MCP FIX rows (a listed server a thread cannot see
   expect((await check(h.host, ROOT)).some(r => r.startsWith('FIX MCP'))).toBe(false)
 })
 
-// ---- the desk's refusal
 test('the desk refuses an MCP tool with the reason and the way (not lean-agent\'s own server)', async () => {
   const { h } = setup()
   const desk = { kind: 'desk' } as const
@@ -347,7 +341,6 @@ test('the desk refuses an MCP tool with the reason and the way (not lean-agent\'
   expect(await call('Edit')).toContain('route this to a thread')
 })
 
-// ---- a server with about 1000 tools
 test('a granted server with 1000 tools: none is cut from a thread\'s pool, none is deferred by', () => {
   const tools = Array.from({ length: 1000 }, (_, i) => ({ name: `mcp__acme-metrics__${['get', 'list', 'search', 'query'][i % 4]}_thing_${i}` }))
   const pool = [...tools, { name: 'Read' }, { name: 'mcp__lean-agent__lean_report' }]

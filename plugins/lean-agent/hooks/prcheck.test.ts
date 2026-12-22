@@ -37,7 +37,7 @@ const github = (o: GH = {}): { get: Getter; asked: string[] } => {
         if (/\/pulls\/4321$/.test(path)) return { ok: true, data: { state: o.state ?? 'open', merged: o.merged ?? false, mergeable: o.mergeable ?? true, mergeable_state: o.mergeable === false ? 'dirty' : 'clean', head: { sha: 'abc123' } } }
         if (path.endsWith('/pulls/4321/comments')) return { ok: true, data: ids(o.comments ?? 0) }
         if (path.endsWith('/issues/4321/comments')) return { ok: true, data: [] }
-        if (path.endsWith('/pulls/4321/reviews')) return { ok: true, data: [{ id: 900, body: '' }] } // an approval with no text: no comment
+        if (path.endsWith('/pulls/4321/reviews')) return { ok: true, data: [{ id: 900, body: '' }] } // an approval with no text
         if (path.includes('/check-runs')) return { ok: true, data: { check_runs: o.checks ?? [{ name: 'build', status: 'completed', conclusion: 'success' }] } }
         if (path.includes('/status')) return { ok: true, data: { state: 'success', statuses: o.statuses ?? [] } }
         return { ok: false, why: `unexpected ${path}` }
@@ -182,7 +182,7 @@ test('the real getter: gh api (GET) and curl with the token on stdin, never in a
   let ghFail = true
   h.gh.handler = a => {
     expect(a[0]).toBe('api')
-    expect(a.join(' ')).not.toMatch(/-X|--method|--input|-f |-F /) // a read: no method, no body
+    expect(a.join(' ')).not.toMatch(/-X|--method|--input|-f |-F /) // a read: no method
     return ghFail ? { exitCode: 4, stdout: '', stderr: 'gh auth login' } : { exitCode: 0, stdout: JSON.stringify({ state: 'open', merged: false, mergeable: true, head: { sha: 'abc' } }) }
   }
   const failed = await runPrCheck(h.host, 't5')
@@ -300,6 +300,6 @@ test('check, GitHub: a failed legacy commit status fails the pipeline; a pending
   expect(await ghLines(green, { state: 'failure', statuses: [{ context: 'ci/legacy', state: 'failure', description: 'build broke' }] })).toEqual(expect.arrayContaining(['pipeline: failed (1 job)', '  ci/legacy: build broke']))
   expect(await ghLines(green, { state: 'pending', statuses: [{ context: 'ci/legacy', state: 'pending' }] })).toContain('pipeline: running')
   expect(await ghLines(green, { state: 'success', statuses: [{ context: 'ci/legacy', state: 'success' }] })).toContain('pipeline: passed')
-  expect(await ghLines(page([]), { state: 'pending', statuses: [{ context: 'ci/legacy', state: 'error', description: '' }] })).toContain('pipeline: failed (1 job)') // statuses alone, no check run
+  expect(await ghLines(page([]), { state: 'pending', statuses: [{ context: 'ci/legacy', state: 'error', description: '' }] })).toContain('pipeline: failed (1 job)') // statuses alone
   expect(await ghLines(page([]))).toContain('pipeline: none found')
 })

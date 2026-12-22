@@ -115,9 +115,9 @@ test('a refused or failed send falls back to the old path and moves nothing', as
   const refused = setup({ row: { status: 'busy', state: 'working' }, send: async () => ({ isDelivered: false, reason: 'no live session on this machine has id abc' }) })
   const r = await send(refused.h, 'hello')
   expect(r.text).toContain('is running')
-  expect(r.text).toContain('direct send to t1 refused (no live session on this machine has id abc)') // the reason is said, not swallowed
+  expect(r.text).toContain('direct send to t1 refused (no live session on this machine has id abc)') // the reason is said
   expect(thread(refused.h).delivered).toBe(0)
-  expect(recOf(refused.h)).toMatchObject({ sid: S1, from: 0, upTo: 1, kind: 'instruction' }) // still watched: the queued message is escalated if the thread does nothing
+  expect(recOf(refused.h)).toMatchObject({ sid: S1, from: 0, upTo: 1, kind: 'instruction' }) // still watched
   const threw = setup({ row: { status: 'busy', state: 'working' }, send: async () => { throw new Error('socket closed') } })
   expect((await send(threw.h, 'hello')).text).toContain('is running')
   expect(thread(threw.h).delivered).toBe(0)
@@ -139,7 +139,7 @@ test('kinds: a status check or FYI is never verified; an answer to a waiting thr
   const f = setup()
   await send(f.h, 'FYI the build is green')
   expect(f.sent).toHaveLength(1)
-  expect(f.h.files.get(`${T1}/delivery.json`)).toBeUndefined() // nothing to verify: nothing to escalate
+  expect(f.h.files.get(`${T1}/delivery.json`)).toBeUndefined() // nothing to verify
   const a = setup()
   waits(a.h, T0 - 60_000)
   await send(a.h, 'sqlite')

@@ -34,7 +34,7 @@ test('missing paths go to gaps.jsonl, three for one area mark it stale; remember
   expect(gaps.length).toBe(3)
   expect(gaps[0].area).toBe('billing')
   expect(JSON.parse(h.files.get('/h/.lean-agent/proj/learn.json')!).areas.billing.stale).toContain('3 gaps')
-  expect(h.files.get('/h/.lean-agent/memory/items.json')).toContain('money is cents') // a worker's remember: a fact of its thread
+  expect(h.files.get('/h/.lean-agent/memory/items.json')).toContain('money is cents') // a worker's remember
   expect(h.files.get('/h/.lean-agent/feedback.jsonl')).toContain('worker-haiku')
 })
 

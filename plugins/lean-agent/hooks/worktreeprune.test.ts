@@ -14,7 +14,7 @@ const OLD = (NOW - 10 * DAY) / 1000 // seconds: ten days ago
 const REG = '/h/.lean-agent/worktrees.json'
 const SHA = '1234567890abcdef1234567890abcdef12345678'
 
-// One fake world: project acme at /r/acme (origin on GitHub), linked worktrees as given
+// One fake world
 type W = { path: string; branch: string; head?: string; dirty?: number; unpushed?: number; merged?: boolean; track?: string; remoteMerged?: boolean; ct?: number; fail?: string[]; noUpstream?: boolean; ignored?: string[] }
 type O = {
   registry?: Record<string, unknown> | string
@@ -163,11 +163,11 @@ test('SAFE through each way a branch is done: merged, remote branch gone, remote
   expect(a.rows.map(r => [r.branch, r.verdict, r.why])).toEqual([
     ['g', 'safe', 'remote branch gone'],
     ['m', 'safe', 'merged into origin/main'], // (t404 has no folder: gone)
-    ['nt', 'safe', 'merged into origin/main'], // registered without a thread: none
+    ['nt', 'safe', 'merged into origin/main'], // registered without a thread
     ['pc', 'safe', 'PR closed'],
     ['pm', 'safe', 'PR merged'],
     ['rm', 'safe', 'remote branch merged'],
-    ['sq', 'safe', 'remote branch gone'], // 4 local commits, but the closed PR's head is this very tip
+    ['sq', 'safe', 'remote branch gone'], // 4 local commits
   ])
   // the squash-merged branch
   const w2 = world([{ path: '/w/sq', branch: 'sq', merged: false, track: '[gone]', unpushed: 4 }], { registry: { 'acme/sq': entry('/w/sq', 'sq', 't9') }, threads: { t9: 'closed' }, prs: { sq: [{ state: 'closed', merged_at: '2026-01-01', head: { sha: 'other' } }] } })
@@ -215,7 +215,7 @@ test('REVIEW, never a guess, when git or the forge did not answer; a definite KE
   // the whole repository
   const l = world([{ path: '/w/a', branch: 'a' }, { path: '/w/b', branch: 'b' }], { registry: { 'acme/a': entry('/w/a', 'a', 't9'), 'acme/b': entry('/w/b', 'b', 't9') }, threads: { t9: 'closed' }, listFails: true })
   expect((await analyseWorktrees(l.h.host)).rows.map(r => [r.branch, r.verdict])).toEqual([['a', 'review'], ['b', 'review']])
-  // no default branch, the session listing failing
+  // no default branch
   const nd = world([{ path: '/w/a', branch: 'a' }], { registry: { 'acme/a': entry('/w/a', 'a', 't9') }, threads: { t9: 'closed' }, noDefault: true })
   expect(row(await analyseWorktrees(nd.h.host), '/w/a')).toMatchObject({ verdict: 'review', why: 'default branch unknown' })
   const ns = world([{ path: '/w/a', branch: 'a' }], { registry: { 'acme/a': entry('/w/a', 'a', 't9') }, threads: { t9: 'closed' }, sessions: 'fail' })
@@ -232,7 +232,7 @@ test('a forge that is not GitHub or Azure has no pull requests to ask: an unmerg
   const w = world([{ path: '/w/a', branch: 'a', merged: false }], { registry: { 'acme/a': entry('/w/a', 'a', 't9') }, threads: { t9: 'closed' }, origin: 'git@git.example.org:acme/app.git' })
   expect(row(await analyseWorktrees(w.h.host), '/w/a')).toMatchObject({ verdict: 'keep' })
   const noForge = world([{ path: '/w/a', branch: 'a', merged: false }], { registry: { 'acme/a': entry('/w/a', 'a', 't9') }, threads: { t9: 'closed' }, prs: { a: 'fail' } })
-  expect(row(await analyseWorktrees(noForge.h.host, { forge: false }), '/w/a')).toMatchObject({ verdict: 'keep' }) // local git only: no network at all
+  expect(row(await analyseWorktrees(noForge.h.host, { forge: false }), '/w/a')).toMatchObject({ verdict: 'keep' }) // local git only
   expect(noForge.h.calls.some(c => c.argv[0] === 'gh')).toBe(false)
   expect(prFrom('[]')).toEqual({ state: 'none', heads: [] })
   expect(prFrom('[{"state":"open"}]').state).toBe('open')
@@ -385,7 +385,7 @@ test('the doctor\'s info row: "N worktrees are safe to prune (X GB): lean_doctor
   const q = await pruneInfoRow(none.h.host)
   expect(q.rows).toEqual([])
   expect((await closedOwnerRows(none.h.host, q.skip))[0]).toMatch(/^note 1 worktree is registered to a closed thread/)
-  // everything safe: only the prune row
+  // everything safe
   const all = world([{ path: '/w/a', branch: 'a' }], { registry: { 'acme/a': entry('/w/a', 'a', 't9') }, threads: { t9: 'closed' } })
   const z = await pruneInfoRow(all.h.host)
   expect(z.rows).toEqual(['note 1 worktree is safe to prune (<0.1 GB): lean_doctor prune-worktrees'])

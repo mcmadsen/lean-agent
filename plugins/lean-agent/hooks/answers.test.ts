@@ -11,13 +11,13 @@ test('the file of a subagent: <thread folder>/scratch/<job>-<short id>.md, the j
   answersReset()
   noteAgentCall(DIR, READER, 'lookup')
   noteAgentCall(DIR, 'lean-agent:reviewer', null)
-  noteAgentCall(DIR, 'other:thing', 'lookup') // not a lean-agent subagent: ignored
+  noteAgentCall(DIR, 'other:thing', 'lookup') // not a lean-agent subagent
   const line = startAgent(DIR, 'agent-ABC123xyz', READER)!
   expect(line).toContain(`${DIR}/scratch/lookup-123xyz.md`)
   expect(line).toContain('at most 5 lines')
   expect(startAgent(DIR, 'rv0001', 'lean-agent:reviewer')).toContain(`${DIR}/scratch/review-rv0001.md`)
   expect(startAgent(DIR, 'zz', 'other:thing')).toBeNull()
-  expect(startAgent(DIR, 'q9q9q9', 'lean-agent:worker-haiku')).toContain(`${DIR}/scratch/worker-haiku-q9q9q9.md`) // no call seen: the type names it
+  expect(startAgent(DIR, 'q9q9q9', 'lean-agent:worker-haiku')).toContain(`${DIR}/scratch/worker-haiku-q9q9q9.md`) // no call seen
   expect(scratchPath(DIR, 'lookup', 'A-b_c')).toBe(`${DIR}/scratch/lookup-abc.md`)
 })
 
@@ -31,7 +31,7 @@ test('the stop event: a long answer is sent back ONCE with its size and path; th
   expect(first?.block).toBe(`your answer is 1500 characters: write the full findings to ${path} and answer again with the path and at most 5 lines`)
   expect(stopAnswer(DIR, 'w1aaaa', READER, long(1600), 1200)).toEqual({ tooLong: { chars: 1600, path } })
   expect(stopAnswer(DIR, 'w1aaaa', READER, long(10), 1200)).toBeNull() // the short answer after the request
-  expect(stopAnswer(DIR, 'w2bbbb', READER, long(1500), 1200)?.block).toContain('1500 characters') // another subagent: asked once itself
+  expect(stopAnswer(DIR, 'w2bbbb', READER, long(1500), 1200)?.block).toContain('1500 characters') // another subagent
   expect(stopAnswer(DIR, 'w3cccc', 'other:thing', long(5000), 1200)).toBeNull() // not ours
 })
 
@@ -72,7 +72,7 @@ test('through the engine: SubagentStart names the file (the call input is not ch
   expect(rows(h).filter((r: any) => r.rule === 'answer-too-long')).toEqual([])
   const b: any = await $.classic.SubagentStop({ ...stop, stop_hook_active: true })
   expect(b.block).toBeUndefined()
-  expect(rows(h).filter((r: any) => r.rule === 'answer-too-long')).toEqual([]) // let through: NOT a refusal row
+  expect(rows(h).filter((r: any) => r.rule === 'answer-too-long')).toEqual([]) // let through
   const counted = (h.files.get('/h/.lean-agent/counters.jsonl') ?? '').split('\n').filter(Boolean).map((l: string) => JSON.parse(l))
   expect(counted.length).toBe(1)
   expect(counted[0]).toMatchObject({ rule: 'answer-too-long', agent: 'reader-haiku', chars: 2000, thread: 't1' })

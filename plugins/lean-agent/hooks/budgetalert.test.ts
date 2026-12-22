@@ -25,7 +25,7 @@ test('no cap set (the default): no alert, no notice, however much is used', asyn
   const h = setup([{ in: 50_000_000 }])
   expect(await checkBudget(h.host)).toEqual([])
   expect(await readNotices(h.host)).toEqual([])
-  expect(await checkBudget(fakeHost(null).host)).toEqual([]) // no ledger at all: nothing, no error
+  expect(await checkBudget(fakeHost(null).host)).toEqual([]) // no ledger at all
 })
 
 test('budget.windowTokens: a notice at 80% and another at 100%, once per window each, with the', async () => {
@@ -83,7 +83,7 @@ test('budget.allTimeTokens: 80% and 100% since budget.since; starting again (a l
   config(h, { budget: { allTimeTokens: 1_000_000, since: new Date(NOON).toISOString() } }) // "today": nothing counts from before this moment
   expect(await checkBudget(h.host)).toEqual([])
   expect(await readNotices(h.host)).toEqual([])
-  config(h, {}) // the cap is removed: no notice stays
+  config(h, {}) // the cap is removed
   expect(await checkBudget(h.host)).toEqual([])
 })
 
@@ -104,10 +104,10 @@ test('the toasts: each alert is shown once through notifyTick, after the first r
   await checkBudget(h.host)
   expect((await notifyTick(h.host, toast, view)).some(t => t.startsWith('budget 100%'))).toBe(true)
   config(h, { budget: { windowTokens: 1_000_000 }, notify: { toast: false } })
-  window5h(h, NOON + 2 * HOUR + 1) // another window: a new alert
+  window5h(h, NOON + 2 * HOUR + 1) // another window
   add(h, { in: 2_000_000 })
   await checkBudget(h.host)
-  expect(await notifyTick(h.host, toast, view)).toEqual([]) // switched off: nothing drawn
+  expect(await notifyTick(h.host, toast, view)).toEqual([]) // switched off
 })
 
 test('the chaser runs the budget check, and asks a stale thread that is over its soft budget', async () => {
@@ -116,11 +116,11 @@ test('the chaser runs the budget check, and asks a stale thread that is over its
   h.files.set(`${L}/goals.json`, JSON.stringify({ t1: { text: 'a', ts: 1 }, t2: { text: 'b', ts: 1 } }))
   const sent: [string, string][] = []
   expect(await chase(h.host, async (id, t) => void sent.push([id, t]))).toEqual(['t1', 't2'])
-  expect(sent.find(s => s[0] === 't2')![1]).toBe(CHASE_TEXT) // an ordinary thread: the usual text
+  expect(sent.find(s => s[0] === 't2')![1]).toBe(CHASE_TEXT) // an ordinary thread
   const expensive = sent.find(s => s[0] === 't1')![1]
   expect(expensive.startsWith(CHASE_TEXT)).toBe(true)
   expect(expensive).toContain('You have used 2.1M usage tokens, over your soft budget of 2M')
   expect(await expensiveNote(h.host, 't2')).toBe('')
-  config(h, {}) // no soft budget (the default)
+  config(h, {}) // no soft budget
   expect(await expensiveNote(h.host, 't1')).toBe('')
 })

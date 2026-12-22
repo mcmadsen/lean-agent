@@ -64,7 +64,7 @@ test('an item with a tag fragment or app text is refused for an automatic captur
   expect(b.ok).toBe(false)
   const c = await addItem(h.host, '/h', { text: 'wrap output in <bash-stdout> tags', source: 'desk', scope: 'global' }, ctx)
   expect(c.ok).toBe(false)
-  const d = await addItem(h.host, '/h', { text: 'use read_terminal for tab output', source: 'desk', scope: 'global' }, ctx) // a person's own mention, not auto: allowed
+  const d = await addItem(h.host, '/h', { text: 'use read_terminal for tab output', source: 'desk', scope: 'global' }, ctx) // a person's own mention
   expect(d.ok).toBe(true)
   expect(harnessProblem('plain rule')).toBeNull()
 })

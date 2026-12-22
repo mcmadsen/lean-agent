@@ -112,7 +112,7 @@ test('the thread settings fragment carries the allow list next to the deny list;
   expect(deskSettings().permissions.allow).toBeUndefined()
   const base = { permissions: { allow: ['Bash(make test)', 'Bash(rg:*)'], deny: ['Read(./secret)'] }, env: { A: '1' } }
   const m = mergeSettings(base, s)
-  expect(m.permissions.allow.slice(0, 2)).toEqual(['Bash(make test)', 'Bash(rg:*)']) // the user's entries first, kept, once
+  expect(m.permissions.allow.slice(0, 2)).toEqual(['Bash(make test)', 'Bash(rg:*)']) // the user's entries first
   expect(m.permissions.allow.filter((r: string) => r === 'Bash(rg:*)')).toHaveLength(1)
   for (const r of ALLOW_RULES) expect(m.permissions.allow).toContain(r)
   expect(m.permissions.deny).toContain('Read(./secret)')
@@ -127,7 +127,7 @@ test('applyThreadRules: adds what is missing, records what is ours, removes only
   expect(a.next.model).toBe('sonnet')
   expect(a.next.permissions.additionalDirectories).toEqual(['/x'])
   expect(a.next.permissions.allow.slice(0, 3)).toEqual(['Bash', 'Bash(make test)', 'Bash(rg:*)']) // order kept, the user's `Bash(rg:*)` is NOT added twice
-  expect(a.ours.allow).not.toContain('Bash(rg:*)') // already there: not ours, so never removed
+  expect(a.ours.allow).not.toContain('Bash(rg:*)') // already there
   expect(a.ours.allow).toContain('Bash(grep:*)')
   expect(a.next.permissions.deny[0]).toBe('Read(./secret)')
   for (const r of DENY_RULES) expect(a.next.permissions.deny).toContain(r)
@@ -147,7 +147,7 @@ test('applyThreadRules: adds what is missing, records what is ours, removes only
   // a rule the user wrote that happens to equal one that left the table is not removed (it was never ours)
   const own2 = applyThreadRules({ permissions: { allow: ['Bash(find:*)'] } }, small, none(), small)!
   expect(own2.next.permissions.allow).toContain('Bash(find:*)')
-  // not an object, nothing to merge into
+  // not an object
   expect(applyThreadRules('garbage')).toBeNull()
   expect(applyThreadRules([])).toBeNull()
   // a settings object with no permissions at all gets the lists

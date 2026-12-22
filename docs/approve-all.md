@@ -45,7 +45,7 @@ A write that could not be sent (no network) is not tried again by itself: it wai
 
 ## The risk
 
-A thread reads text other people wrote: PR comments, work items, build logs. Such text can try to steer it. Normally you see the exact text of each write before it goes out; **during the window you do not**, so a steered thread can post a comment, change a work item, start a pipeline or push a reviewed commit in your name. A pipeline run can deploy, when your pipeline does. Keep the window short, do not use it while a thread works on a PR from someone you do not trust, and read the summary.
+A thread reads text other people wrote: PR comments, work items, build logs. Such text can try to steer it. Normally you see the exact text of each write before it goes out; **during the window you do not**, so a steered thread can post a comment, change a work item, start a pipeline or push a reviewed commit in your name. A pipeline run can deploy, when your pipeline does. The same holds for the [PR check report](pane.md#the-report-to-the-desk-1067): you press Check PRs, and the desk may wake a PR's thread because of it. The report itself sends and approves nothing, and the desk's own requests are never covered; but what the woken thread then asks for on its own PR is covered like any other request. PR titles and check names in the report are quoted as data, comment texts are not in it. Keep the window short, do not use it while a thread works on a PR from someone you do not trust, and read the summary.
 
 ## Who can turn it on
 

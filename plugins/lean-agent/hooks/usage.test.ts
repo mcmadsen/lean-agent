@@ -182,7 +182,7 @@ test('a reached token cap holds new work like window.capFiveHourPct: the guard, 
   cfg(h, { budget: { windowTokens: 700_000 } })
   expect((await windowState(h.host)).level).toBe('ok')
   expect(await agentWindowDenial(h.host, 'sonnet', false)).toBeNull()
-  // the all-time cap: held until it is raised or the start moves
+  // the all-time cap
   cfg(h, { budget: { allTimeTokens: 500_000 } })
   expect(await agentWindowDenial(h.host, 'haiku', true)).toContain('until you raise budget.allTimeTokens or start again (lean_config set budget.since today)')
   cfg(h, { budget: { allTimeTokens: 500_000, since: new Date(NOW).toISOString() } })

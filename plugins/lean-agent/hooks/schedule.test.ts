@@ -11,7 +11,7 @@ import { readState, resetSchedule, setScheduleRequester, scheduleApply, schedule
 import type { Deps } from './schedule'
 import { DEFAULT_PATH, DEFAULT_TIMEOUT_MIN, notFoundText, dueSlot, latestSlot, minimalEnv, nextRun, parseSpec, reportPath, runCommand, whenText, zonedTime } from '../scripts/schedule-core.mjs'
 
-// Schedules (docs/schedule.md): parsing
+// Schedules (docs/schedule.md)
 const D: Who = { kind: 'desk' }
 const T: Who = { kind: 'thread', id: 't1' }
 const SRC = '/tmp/w/audit.py'
@@ -358,7 +358,7 @@ test('a scheduled thread: one run in flight (the slot is skipped), a held window
   await scheduleTick(x.h.host, x.deps(at(1, 7, 1)))
   await scheduleTick(x.h.host, x.deps(at(2, 7, 1)))
   expect(x.ended).toContain('park t5')
-  // a hot window holds the slot: ONE notice
+  // a hot window holds the slot
   const y = await threadSetup()
   y.h.files.set('/h/.lean-agent/usage/windows.json', JSON.stringify({ at: at(1, 7), windows: [{ kind: 'five_hour', percentUsed: 97, resetsAt: at(1, 9) }] }))
   const held = await scheduleTick(y.h.host, y.deps(at(1, 7, 1)))

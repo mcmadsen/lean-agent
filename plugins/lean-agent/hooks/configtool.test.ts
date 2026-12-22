@@ -163,11 +163,11 @@ test('deprecated USD keys: validate says "no longer used: replaced by budget.win
   const s = await call(h, { action: 'set', key: 'review.maxUsd', value: '40' })
   expect(s.ok).toBe(false)
   expect(s.text).toContain('review.maxUsd is no longer used: replaced by review.maxTokens')
-  expect(JSON.stringify(file(h))).toBe(before) // no silent conversion, nothing written
+  expect(JSON.stringify(file(h))).toBe(before) // no silent conversion
   expect(file(h).review?.maxTokens).toBeUndefined()
   // the doctor row counts them
   expect((await configRow(h.host))!.ok).toBe(false)
-  // unset removes each, in any spelling
+  // unset removes each
   for (const k of ['budget.daily', 'budget.threadDaily', 'dailyCapUsd.desk', 'dailyCapUsd.thread', 'workerCapUsd', 'workerCaps', 'threads.softUsd', 'threads.hardUsd', 'review.maxUsd', 'review.askAboveUsd']) {
     const u = await call(h, { action: 'unset', key: k })
     expect(u.ok, k).toBe(true)
@@ -312,7 +312,7 @@ test('lean_config is a desk tool: registered on the desk with a short spec, and 
   const desk = await start($, on, '/h/lean-agent-desk')
   expect(desk.reg.map(x => x.name)).toContain('lean_config')
   const spec = desk.reg.find(x => x.name === 'lean_config')
-  expect(JSON.stringify(spec).length).toBeLessThan(800) // a short spec: the desk's tool budget does not grow
+  expect(JSON.stringify(spec).length).toBeLessThan(800) // a short spec
   const got: any = await $.tool.call({ ...CALL, action: 'get', key: 'desk.model' })
   expect(JSON.stringify(got)).toContain('default sonnet')
   const set: any = await $.tool.call(CALL)
@@ -339,7 +339,7 @@ test('1.0.58: a pasted question with braces and quotes binds; a mismatch says wh
   expect((await bindConfigAnswers(h.host, bad, { [bad[0]!.question]: 'Approve' }))[0]).toContain('the text differs at character 1: expected "Allow lean-agent')
   const lbl = [{ question: q.question, options: [{ label: 'Yes' }, { label: 'Not now' }] }]
   expect((await bindConfigAnswers(h.host, lbl, { [q.question]: 'Yes' }))[0]).toContain('the options were Yes / Not now, expected Approve / Not now')
-  const own = [{ question: q.question, options: [{ ...q.options[0]!, description: 'harmless, nothing changes' }, q.options[1]!] }] // the model's own description: refused
+  const own = [{ question: q.question, options: [{ ...q.options[0]!, description: 'harmless, nothing changes' }, q.options[1]!] }] // the model's own description
   expect((await bindConfigAnswers(h.host, own, { [q.question]: 'Approve' }))[0]).toContain('the description of Approve differs')
   const spaced = q.question.replace('lean-agent to', 'lean-agent  to') // strict: a double space is a difference
   expect((await bindConfigAnswers(h.host, [{ question: spaced, options: q.options }], { [spaced]: 'Approve' }))[0]).toContain('NOT recorded')

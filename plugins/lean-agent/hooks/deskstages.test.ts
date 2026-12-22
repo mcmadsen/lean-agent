@@ -52,7 +52,7 @@ test('from 80% of the limit the handover is written once (naming the desk sessio
   expect(await deskTick(h.host, a.d)).toBe('soon')
   expect(h.files.has(handoverFile('/h'))).toBe(false) // once, not at every tick
   expect(limitLineOnce()).toBeNull() // not at the limit yet
-  // down again below 80% (a restart)
+  // down again below 80%
   await deskTick(h.host, deps(10_000).d)
   expect(await deskTick(h.host, deps(90_000).d)).toBe('soon')
   expect(h.files.has(handoverFile('/h'))).toBe(true)
@@ -118,7 +118,7 @@ test('the desk handover carries open questions, pending requests, grants and wha
   expect(text).toContain('## Unanswered thread questions\n- t1: which database should the parser use?')
   expect(text).toContain('## Pending requests')
   expect(text).toContain('## Grants in force')
-  expect(text).toContain('| t1 | parser work | demo | open | writing the header spec |') // what it is doing now: its current task
+  expect(text).toContain('| t1 | parser work | demo | open | writing the header spec |') // what it is doing now
   expect(text).toContain('[working] half way through the parser')
   expect(text).toContain('make the parser accept the new header form')
   expect(text.length).toBeLessThan(HANDOVER_MAX_CHARS)

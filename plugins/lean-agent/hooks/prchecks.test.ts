@@ -89,7 +89,7 @@ test('lintPr names the exact missing parts: the title pattern, every empty requi
   expect(missing[3]).toContain('no test evidence line in the description (the last run: 412 passed)')
   const ok = '## Summary\nAdds it. AB#12\n\n## Test plan\nTested: npm test, 412 passed.\n'
   expect(lintPr(g, { title: 'feat(api): add export', body: ok }, { evidence: '412 passed' })).toEqual([])
-  expect(lintPr({ ...g, title: titleStyle([]), workitems: false, required: [] }, { title: 'whatever', body: '' })).toEqual([]) // no guideline, nothing to refuse
+  expect(lintPr({ ...g, title: titleStyle([]), workitems: false, required: [] }, { title: 'whatever', body: '' })).toEqual([]) // no guideline
   expect(lintPr(g, { title: 'feat: x', body: '## summary:\nok AB#1\n## Test plan\n- [ ]\n' }, {}).join('|')).toContain('"Test plan" is missing or empty') // a bare checkbox is empty
 })
 

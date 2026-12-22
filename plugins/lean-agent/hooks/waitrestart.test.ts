@@ -53,7 +53,7 @@ test('a restarted thread reports `waiting` once; without a report the mod writes
   h.files.set(`${T1}/activity.json`, JSON.stringify({ at: 1_290_000, kind: 'tool' }))
   const row = { sid: 's', name: '', cwd: T1, status: 'idle', state: 'idle', startedAt: 1, pid: 42, id: 'a', waitingFor: '' } as any
   const before = truthOf({ threadState: 'open', row, queued: [], now: h.clock.t, activityAt: await lastActivity(h.host, H, 't1'), waitingSince: 500 })
-  expect(before.word).not.toBe('waiting') // no hold yet: the session did something after the question
+  expect(before.word).not.toBe('waiting') // no hold yet
   expect(await holdSilentEnd(h.host, H, 't1')).toBe(true)
   expect(await holdSilentEnd(h.host, H, 't1')).toBe(false) // once
   const rows = await readJsonl<Record<string, unknown>>(h.host, INBOX)
@@ -71,7 +71,7 @@ test('a restarted thread reports `waiting` once; without a report the mod writes
   const r = await threadTool(h2.host, 't1', 'lean_report', { text: 'restarted at the context limit; still waiting on 500-t1-ask', state: 'waiting' })
   expect(r.ok).toBe(true)
   expect(await readWaiting(h2.host, H, 't1')).toMatchObject({ since: 500, held: 1_400_000, restarted: 1_000_000 })
-  expect(await holdSilentEnd(h2.host, H, 't1')).toBe(false) // it reported: the mod adds nothing
+  expect(await holdSilentEnd(h2.host, H, 't1')).toBe(false) // it reported
   const recs = await readJsonl<DeskRec>(h2.host, INBOX)
   expect(openItemOf(recs, 't1').item?.id).toBe('500-t1-ask') // the waiting report is not the open item
   expect(h2.files.get(`${HOME}/questions.jsonl`)).toContain('Use postgres') // (from the first restart)

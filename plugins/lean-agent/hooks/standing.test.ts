@@ -50,7 +50,7 @@ async function granted(s: S, params: Record<string, unknown> = STATUS) {
   expect((await approveAction(s.host, v.id, s.tell)).ok).toBe(true)
   return v
 }
-// a request made now, and whether the standing approval sent it at once
+// a request made now
 const tryNow = async (s: S, kind: string, params: Record<string, unknown>, thread = 't5') => {
   const id = (await ask(s, kind, params, thread)).id
   const r = await runStanding(s.host, id)
@@ -66,12 +66,12 @@ test('the fourth choice (1.0.28: every kind of the own-PR default and the status
   expect(STANDING_LABEL).toBe('Approve, and allow this kind on this PR for 24 h')
   expect(questionOf(await ask(s, 'ado-pr-thread-status', { ...STATUS, thread: 8, status: 'wontFix' }, 't6')).options).toHaveLength(3) // not a low-risk status
   expect(questionOf(await ask(s, 'ado-pr-reply', REPLY)).options).toHaveLength(4)
-  expect(questionOf(await ask(s, 'ado-pr-reply', { ...REPLY, thread: 9, status: 'fixed' })).options).toHaveLength(4) // a reply WITH a status: a human choice
+  expect(questionOf(await ask(s, 'ado-pr-reply', { ...REPLY, thread: 9, status: 'fixed' })).options).toHaveLength(4) // a reply WITH a status
   expect(questionOf(await ask(s, 'ado-pr-reply', { ...REPLY, thread: 10, status: 'wontFix' }, 't6')).options).toHaveLength(3) // not a low-risk status
   expect(questionOf(await ask(s, 'ado-pr-comment', { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42, body: 'hello' }, 't6')).options).toHaveLength(3) // not in the table of the choice
   expect(questionOf(await ask(s, 'gh-pr-thread-resolve', RESOLVE, 't6')).options).toHaveLength(4) // the mod reads the PR of the thread before it sends under it
   expect((await standingView(s.host)).grants).toEqual([])
-  expect((await human(s, v, 'Approve')).join(' ')).not.toContain('allowed status changes') // plain Approve: no grant
+  expect((await human(s, v, 'Approve')).join(' ')).not.toContain('allowed status changes') // plain Approve
   expect((await standingView(s.host)).grants).toEqual([])
   const v2 = await ask(s, 'ado-pr-thread-status', { ...STATUS, thread: 11 })
   expect((await human(s, v2, STANDING_LABEL)).join(' ')).toContain('allowed status changes')
@@ -146,7 +146,7 @@ test('a grant covers only its thread, its PR, its kinds and statuses; text is ne
   expect(await tryNow(s, 'ado-pr-thread-status', { ...STATUS, thread: 21, status: 'pending' })).toBeNull()
   expect(await tryNow(s, 'ado-pr-comment', { org: 'acme', project: 'Shop App', repo: 'shop-api', pr: 42, body: 'hello' })).toBeNull() // other kind
   expect(await tryNow(s, 'ado-pr-reply', { ...REPLY, thread: 22, status: 'fixed' })).toBeNull() // a reply, even with a status
-  expect(await tryNow(s, 'gh-pr-thread-resolve', RESOLVE)).toBeNull() // another kind (the grant is for Azure DevOps status changes)
+  expect(await tryNow(s, 'gh-pr-thread-resolve', RESOLVE)).toBeNull() // another kind
   expect(n()).toBe(base)
   const withReply = await addActionRequest(s.host, 't5', { kind: 'batch', items: [{ kind: 'ado-pr-thread-status', params: { ...STATUS, thread: 31 } }, { kind: 'ado-pr-reply', params: { ...REPLY, thread: 32 } }] })
   expect(withReply.ok, withReply.text).toBe(true)
@@ -184,11 +184,11 @@ test('a rule the user wrote in config.json actions.standing covers the named pro
   expect(await tryNow(s, 'ado-pr-thread-status', { ...STATUS, thread: 9, project: 'Other App' })).toBeNull() // another project
   expect(await tryNow(s, 'gh-pr-thread-resolve', RESOLVE)).toBeNull() // kind not in the rule
   expect(await tryNow(s, 'ado-pr-reply', REPLY)).toBeNull() // never text, whatever the rule says
-  expect(await tryNow(s, 'ado-pr-thread-status', { ...STATUS, thread: 9, project: 'Loose', status: 'wontFix' })).toBeNull() // only fixed, closed, active can be named
+  expect(await tryNow(s, 'ado-pr-thread-status', { ...STATUS, thread: 9, project: 'Loose', status: 'wontFix' })).toBeNull() // only fixed, closed
   expect(s.writers()).toHaveLength(2)
   expect(history(s)).toContain('your config.json rule')
   expect(await actionListText(s.host)).toContain('in config.json actions.standing')
-  expect((await standingView(s.host)).grants).toEqual([]) // a rule is not a grant: no Revoke button
+  expect((await standingView(s.host)).grants).toEqual([]) // a rule is not a grant
   // a batch of two covered statuses is covered
   s.h.files.set(`${L}/config.json`, JSON.stringify({ 'actions.standing': [{ project: 'Shop App', kinds: ['ado-pr-thread-status'], statuses: ['fixed', 'active'] }] })) // (the flat key works too)
   const ok = await addActionRequest(s.host, 't5', { kind: 'batch', items: [{ kind: 'ado-pr-thread-status', params: { ...STATUS, thread: 51 } }, { kind: 'ado-pr-thread-status', params: { ...STATUS, thread: 52, status: 'active' } }] })
@@ -229,7 +229,7 @@ test('no tool creates a grant: no action kind, no report, no forged row, no stan
   const fake = await bindAnswers(s.host, [three], { [q.question]: STANDING_LABEL }, s.tell)
   expect(fake.join(' ')).toContain('was NOT recorded')
   const free = await bindAnswers(s.host, [{ question: q.question, options: q.options }], { [q.question]: 'tell me more first' }, s.tell)
-  expect(free.join(' ')).toContain("the user typed 'tell me more first': free text is not an approval for this request") // never dropped silently (1.0.28)
+  expect(free.join(' ')).toContain("the user typed 'tell me more first': free text is not an approval for this request") // never dropped silently
   expect((await standingView(s.host)).grants).toEqual([])
 })
 

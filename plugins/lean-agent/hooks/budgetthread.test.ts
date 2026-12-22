@@ -19,7 +19,7 @@ test('limitsOf: the soft line is 80% of the default 200k; a per-thread limit mov
   expect(limitsOf(null, 90_000)).toEqual({ limit: 90_000, warn: 72_000 })
   expect(limitsOf(null, 200_000)).toEqual({ limit: 200_000, warn: 160_000 })
   expect(limitsOf(null, 40_000)).toEqual({ limit: 40_000, warn: 32_000 })
-  expect(limitsOf(null, 30_000)).toEqual({ limit: 200_000, warn: 160_000 }) // outside 40k-200k: ignored
+  expect(limitsOf(null, 30_000)).toEqual({ limit: 200_000, warn: 160_000 }) // outside 40k-200k
   expect(limitsOf({ threads: { softCheckpointTokens: 60_000 } }, 90_000)).toEqual({ limit: 90_000, warn: 27_000 }) // an explicit soft size is scaled by the own limit's share (90k of 200k)
   expect(limitsOf({ threadWarnTokens: 100_000 })).toEqual({ limit: 200_000, warn: 100_000 })
 })
@@ -44,7 +44,7 @@ test('lean_thread limit tN <tokens>: stored on the thread, survives a restart (t
   expect(r.text).toContain('checkpoint at 72k (soft)')
   expect(JSON.parse(h.files.get(`${T('t1')}/thread.json`)!).tokenLimit).toBe(90_000)
   expect(await threadLimitsFor(h.host, 't1')).toEqual({ limit: 90_000, warn: 72_000 })
-  expect(await threadLimitsFor(h.host, 't2')).toEqual({ limit: 200_000, warn: 160_000 }) // another thread: the shared limits
+  expect(await threadLimitsFor(h.host, 't2')).toEqual({ limit: 200_000, warn: 160_000 }) // another thread
   expect((await leanThread(h.host, '/plug', { action: 'limit', tN: 't1', text: '300000' })).ok).toBe(false)
   h.files.set(`${T('t1')}/context.json`, JSON.stringify({ tokens: 85_000, at: h.clock.t, sid: 's-t1' }))
   const list = await leanThread(h.host, '/plug', { action: 'list', verbose: true })
@@ -54,7 +54,7 @@ test('lean_thread limit tN <tokens>: stored on the thread, survives a restart (t
   expect(off.ok).toBe(true)
   expect(JSON.parse(h.files.get(`${T('t1')}/thread.json`)!).tokenLimit).toBeUndefined()
   const back = (await leanThread(h.host, '/plug', { action: 'list', verbose: true })).text
-  expect(back).toContain('ctx 85k/200k') // the shared limit (1.0.35: 200k)
+  expect(back).toContain('ctx 85k/200k') // the shared limit
   expect(back).not.toContain('soft limit')
 })
 
@@ -101,7 +101,7 @@ test('softCheckpointTick: an idle thread with work left over its soft size is ch
   expect(calls.map(c => `${c.action} ${c.tN}`)).toEqual(['auto-restart t1'])
   expect(calls[0]!.reason).toContain('over the soft checkpoint size 96000')
   expect(notes).toEqual(['t1: context 100k passed the soft checkpoint size 96k while idle: checkpointed and restarted as a new session by script'])
-  expect(await softCheckpointTick(h.host, deps)).toEqual([]) // once per session (and the 10 minute gap)
+  expect(await softCheckpointTick(h.host, deps)).toEqual([]) // once per session
   expect(calls).toHaveLength(1)
 })
 
@@ -122,7 +122,7 @@ test('threadTotals / budgetOf / budgetLine on the busy day: the 530-request thre
   const totals = await threadTotals(h.host)
   expect(totals.t1).toBe(530_000)
   expect((totals.t2 ?? 0) + (totals.t3 ?? 0)).toBe(636_000) // the desk's 144k is in neither
-  expect(Object.values(totals).reduce((a, b) => a + b, 0)).toBe(1_166_000) // the three threads, not the 1.31M of the whole day
+  expect(Object.values(totals).reduce((a, b) => a + b, 0)).toBe(1_166_000) // the three threads
   expect(await budgetOf(h.host, {})).toBeNull() // default: none
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { softTokens: 400_000 } }))
   expect(await budgetOf(h.host, {})).toBe(400_000)
@@ -147,16 +147,16 @@ test('a thread\'s figure is ITS OWN: two threads and a desk in one store, a thre
     ...Array.from({ length: 50 }, () => row({ ts: NOW - 86_400_000, role: 'desk', in: 1_000_000 })), // the desk used 50M today and yesterday
     ...Array.from({ length: 30 }, () => row({ ts: NOW - 3_600_000, tN: 't1', in: 100_000 })), // t1: 3M
     ...Array.from({ length: 5 }, () => row({ ts: NOW - 300_000, tN: 't2', agent: 'main', in: 4000, out: 200 })), // t2: 5 x (4000 + 5 x 200) = 25k
-    row({ ts: NOW - 200_000, tN: 't2', agentId: 'a1', agent: 'reader-haiku', in: 2000 }), // its subagent: counts for t2
+    row({ ts: NOW - 200_000, tN: 't2', agentId: 'a1', agent: 'reader-haiku', in: 2000 }), // its subagent
     row({ ts: NOW - 100_000, role: 'plain', in: 9_000_000 }), // a plain session
     row({ ts: NOW - 90_000, role: 'desk', tN: 't2', in: 7_000_000 }), // a desk row that carries a thread id by mistake
     row({ ts: NOW - 80_000, role: 'plain', tN: 't1', in: 6_000_000 }),
   ]
   h.files.set(`${L}/ledger.jsonl`, rows.join('\n') + '\n')
   const totals = await threadTotals(h.host)
-  expect(totals.t1).toBe(3_000_000) // never the desk's 50M, never t2's
+  expect(totals.t1).toBe(3_000_000) // never the desk's 50M
   expect(totals.t2).toBe(5 * (4000 + 1000) + 2000) // its own requests and its subagent's: 27k
-  expect(totals.t3 ?? 0).toBe(0) // just started: nothing (1.0.41)
+  expect(totals.t3 ?? 0).toBe(0) // just started: nothing
   expect(totals.t2!).toBeLessThan(100_000) // a thread started minutes ago cannot exceed what it used
   // the budgets read the same numbers
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { softTokens: 1_000_000, hardTokens: 2_000_000 } }))
@@ -166,7 +166,7 @@ test('a thread\'s figure is ITS OWN: two threads and a desk in one store, a thre
   expect(sent.every(s => s.tN === 't1')).toBe(true)
   const list = (await leanThread(h.host, '/plug', { action: 'list', verbose: true })).text
   expect(list).toContain('3M/1M tokens!')
-  expect(list).toMatch(/t2[^\n]*· 27k\/1M tokens\n/) // t2's own 27k, not the desk's 50M
+  expect(list).toMatch(/t2[^\n]*· 27k\/1M tokens\n/) // t2's own 27k
   expect(list).toMatch(/t3[^\n]*· 0\/1M tokens/) // just started: 0
 })
 
@@ -176,8 +176,8 @@ test('a thread number that was used before (a removed folder) does not bring the
   h.clock.t = NOW
   thread(h, 't7', { created: NOW - 1_200_000 }) // created 20 minutes ago
   h.files.set(`${L}/ledger.jsonl`, [
-    ...Array.from({ length: 40 }, (_, i) => row({ ts: NOW - 5 * 86_400_000 + i, tN: 't7', in: 100_000 })), // the old t7, days ago: 4M
-    ...Array.from({ length: 3 }, (_, i) => row({ ts: NOW - 1_300_000 + i * 1000, tN: 't7', in: 100_000 })), // the old t7 again, minutes BEFORE the new one was created
+    ...Array.from({ length: 40 }, (_, i) => row({ ts: NOW - 5 * 86_400_000 + i, tN: 't7', in: 100_000 })), // the old t7, days ago
+    ...Array.from({ length: 3 }, (_, i) => row({ ts: NOW - 1_300_000 + i * 1000, tN: 't7', in: 100_000 })), // the old t7 again
     row({ ts: NOW - 600_000, tN: 't7', in: 12_000 }), // the new t7
   ].join('\n') + '\n')
   expect((await threadTotals(h.host)).t7).toBe(12_000)
@@ -210,7 +210,7 @@ test('softBudgetTick: ONE nudge at 80% and one desk notice; at 100% ONE desk not
   expect(b).toEqual(['t1: soft budget 12k/8k tokens passed: the thread goes on. Raise it (budget t1 <tokens>), park it (thread park t1), or leave it (config threads.hardTokens sets a real stop)'])
   expect(sent).toHaveLength(1) // the thread is NOT told to stop
   expect(await softBudgetTick(h.host, deps)).toEqual([]) // once
-  expect(await run(agent)).toBeNull() // over the soft budget: nothing is refused
+  expect(await run(agent)).toBeNull() // over the soft budget
   expect(await run({ tool: 'Edit', file_path: '/r/app/a.ts' })).not.toContain('budget')
   // the user raises the soft budget
   const r = await leanThread(h.host, '/plug', { action: 'budget', tN: 't1', text: '14k' })
@@ -228,7 +228,7 @@ test('threads.hardTokens is the only real stop (none by default): told to report
   const run = (e: any) => decide(h.host, { role: { kind: 'thread', id: 't1' }, cwd: '/r/app', root: '/plug' }, e)
   const agent = { tool: 'Agent', subagent_type: 'lean-agent:worker-haiku', model: 'haiku', prompt: 'x' }
   expect(await hardOf(h.host)).toBeNull() // default: none
-  await softBudgetTick(h.host, deps) // no budget, no cap: nothing
+  await softBudgetTick(h.host, deps) // no budget, no cap
   expect(sent).toHaveLength(0)
   expect(await run(agent)).toBeNull()
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { hardTokens: 12_000 } }))
@@ -263,7 +263,7 @@ test('lean_thread budget: parse (2m, 500k, 0 = none, off = the shared one); the 
   expect(parseBudget('lots')).toContain('not an amount of usage tokens')
   expect(parseBudget('')).toContain('needs the amount')
   const h = fakeHost(null)
-  thread(h, 't1', { budgetUsd: 1 }) // a 1.0.33 USD budget: not read
+  thread(h, 't1', { budgetUsd: 1 }) // a 1.0.33 USD budget
   h.files.set(`${L}/ledger.jsonl`, row({ tN: 't1', in: 6400 }) + '\n')
   h.files.set(`${L}/config.json`, JSON.stringify({ threads: { softTokens: 8000 } }))
   h.files.set(`${T('t1')}/context.json`, JSON.stringify({ tokens: 170_000, at: h.clock.t, sid: 's-t1' }))

@@ -35,7 +35,6 @@ const started = async (s: S) => {
   s.h.clock.t += 60_000
 }
 
-// ---- item 5: one continue path
 test('5: a desk send to a PARKED thread reopens and wakes it in one call and says so; an', async () => {
   const s = setup()
   await started(s)
@@ -88,7 +87,7 @@ test('5: a desk send to a thread that reported done starts a new session with th
   expect(r.ok, r.text).toBe(true)
   expect(r.text).toContain('finished earlier: a new session was started with the handover')
   expect(s.bg()).toHaveLength(2)
-  // an idle open one: a plain wake (resume)
+  // an idle open one: a plain wake
   const w = setup()
   await started(w)
   w.state.rows = [{ sessionId: SID, name: 'x', cwd: 'x', status: 'idle', startedAt: 1 }]
@@ -97,7 +96,6 @@ test('5: a desk send to a thread that reported done starts a new session with th
   expect(w.h.claudeCalls().filter(a => a.includes('--resume'))).toHaveLength(1)
 })
 
-// ---- item 6: model and effort in set
 test('6: set stores a model / effort for the next restart, the list says so, the restart applies', async () => {
   const s = setup()
   await started(s)
@@ -166,7 +164,6 @@ test('6: the desk timer restarts a thread with a stored change once its session 
   expect(restarts).toHaveLength(1)
 })
 
-// ---- item 7: repeated waiting reports
 test('7: the same "still waiting" report is recorded and not forwarded; the list says "waiting', async () => {
   const s = setup()
   await started(s)

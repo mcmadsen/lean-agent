@@ -26,7 +26,6 @@ function setup() {
   return { h, call, goals }
 }
 
-// ---- parsing (pure) ----
 test('goal derived from a goal line, else the title, else the first sentence of the brief; done', () => {
   expect(parseBrief('Some context.\ngoal: ship the login fix\nmore', 'fix login').goal).toBe('ship the login fix')
   expect(parseBrief('fix the login bug. Then tidy.', 'fix login').goal).toBe('fix login')
@@ -49,7 +48,7 @@ test('the verdict line: reached, partly, not reached; the last one wins; markdow
   expect(parseVerdict('goal: partly reached')?.verdict).toBe('partly')
   expect(parseVerdict('we reached the goal: reached it')).toBeNull()
   expect(parseVerdict('all done')).toBeNull()
-  expect(parseVerdict('goal: unverified')).toBeNull() // the mod's own word, never a thread's claim
+  expect(parseVerdict('goal: unverified')).toBeNull() // the mod's own word
 })
 
 test('goalState: no verdict is open; a reminder that was not answered is unverified once the', () => {
@@ -61,7 +60,6 @@ test('goalState: no verdict is open; a reminder that was not answered is unverif
   expect(goalLine({ text: 'a', ts: 1, verdict: 'not reached', evidence: 'no CI' })).toBe('goal not reached - no CI')
 })
 
-// ---- creation, own goal ----
 test('a new thread gets a derived goal (flagged) and its done-when; goals.json keeps its old', async () => {
   const { h, call, goals } = setup()
   h.files.set(GOALS, JSON.stringify({ t9: { text: 'other', ts: 5 } }))
@@ -159,7 +157,6 @@ test('closing a thread names the goal state', async () => {
   expect(r.text).toContain('goal cleared (goal not reached - blocked by review)')
 })
 
-// ---- the desk's attention list
 test('a done thread with goal partly / not reached / unverified is in the attention list with', () => {
   const row = (id: string, goalState: string, goalLine: string) => ({ id, title: id, goalState, goalLine, goalText: 'users can log in again', recTs: 7, lastReport: 'x' }) as any
   const needs = needsOf({ threads: [row('t1', 'partly', 'goal partly - docs missing'), row('t2', 'reached', 'goal reached'), row('t3', 'open', 'goal open'), row('t4', 'unverified', 'goal unverified')], openQuestions: [], scripts: { candidates: 0, adopted: 0, needsUpdate: 0, waiting: [] }, desk: {} as any })

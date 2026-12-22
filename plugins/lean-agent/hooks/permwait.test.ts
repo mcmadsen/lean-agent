@@ -88,9 +88,9 @@ test('the desk: a thread that waits on a prompt shows the command on its card an
   const seen = await tick()
   expect(seen).toHaveLength(1)
   expect(seen[0]!.startsWith('blocked: t1 waits for your permission: rg -n -A14 -M 300')).toBe(true) // (the notice is cut to one line)
-  expect(await tick()).toEqual([]) // the same wait: one notice
+  expect(await tick()).toEqual([]) // the same wait
   expect(toasts).toHaveLength(1)
-  // a wait with no record (the classifier)
+  // a wait with no record
   agents[0] = row(false)
   await tick()
   h.files.set(permFile(H, 't1'), '{}\n')

@@ -195,7 +195,7 @@ const REFUSED = [
   'az artifacts universal publish --feed f --name n --version 1.0.0 --path /tmp/x',
   `az rest --method patch --url "${WI}" --body '{}'`,
   `az rest --method delete --url "${WI}"`,
-  // variants: chained, quoted, env-prefixed
+  // variants: chained, quoted
   'FOO=1 az repos pr work-item add --id 4321 --work-items 4210',
   'az --output json repos pr work-item add --id 4321 --work-items 4210',
   'az --only-show-errors repos pr work-item add --id 4321 --work-items 4210',

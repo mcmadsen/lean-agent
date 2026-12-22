@@ -36,7 +36,7 @@ test('sync COPIES rules as real files, excludes them in git, removes stale copie
   const b = await syncRules(h.host, 'proj', '/repo')
   expect(b.copied).toEqual([])
   expect((h.files.get('/repo/.git/info/exclude')!.match(/rules\/lean-agent/g) ?? []).length).toBe(1)
-  h.files.set(`${SRC}/rules/billing.md`, rule(4)) // the source changed: the next sync copies again
+  h.files.set(`${SRC}/rules/billing.md`, rule(4)) // the source changed
   expect((await syncRules(h.host, 'proj', '/repo')).copied.length).toBe(1)
 })
 
@@ -53,7 +53,7 @@ test('rules far over their line cap (3x) or past 40 files are skipped and report
   const h = setup()
   h.files.set(`${SRC}/rules/big.md`, rule(80))
   h.files.set(`${SRC}/rules/_project.md`, '# p\n' + Array.from({ length: 40 }, (_, i) => `- ${i}`).join('\n'))
-  h.files.set(`${SRC}/rules/near.md`, rule(26)) // 27 lines against 25: grandfathered
+  h.files.set(`${SRC}/rules/near.md`, rule(26)) // 27 lines against 25
   h.files.set('/repo/.claude/rules/lean-agent/big.md', 'old good copy')
   for (let i = 0; i < 41; i++) h.files.set(`${SRC}/rules/r${String(i).padStart(2, '0')}.md`, rule(2))
   const a = await syncRules(h.host, 'proj', '/repo')
@@ -195,7 +195,7 @@ test('always-loaded files: the repo CLAUDE.md (tracked or not), .claude/CLAUDE.m
   h.files.set('/repo/CLAUDE.local.md', 'My local scratch note about the staging database.')
   h.files.set('/h/.claude/CLAUDE.md', '- Answer in plain words, no filler sentences.')
   expect((await alwaysLoaded(h.host, '/h', 'proj')).map(f => f.name)).toEqual(['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md', '~/.claude/CLAUDE.md (user memory)'])
-  expect((await alwaysLoaded(h.host, '/h', 'nope')).map(f => f.name)).toEqual(['~/.claude/CLAUDE.md (user memory)']) // an unregistered project: only the user's
+  expect((await alwaysLoaded(h.host, '/h', 'nope')).map(f => f.name)).toEqual(['~/.claude/CLAUDE.md (user memory)']) // an unregistered project
   const files = await alwaysLoaded(h.host, '/h', 'proj')
   const d = dupLines(ruleOf('- Run `yarn test` before every commit, from the repo root.', '* never edit the GENERATED files under src/gen by hand', '1. Use pnpm for installs, never npm.', '- answer in plain words, no filler sentences', '- Short line.', '- The billing service rounds half up.'), files)
   expect(d.map(x => `${x.file}: ${x.line}`)).toEqual([
@@ -217,16 +217,16 @@ test('record refuses a rule that repeats an always-loaded file (nothing is recor
   expect(r).toContain('"- Run `yarn test` before every commit, from the repo root."')
   expect(r).toContain('A tracked CLAUDE.md is the team\'s: trimming it needs a PR in the repo')
   expect(h.files.has(`${SRC}/learn.json`)).toBe(false) // not recorded
-  // through the tool: a refusal is not ok
+  // through the tool
   const t = await threadTool(h.host, 't1', 'lean_rules', { action: 'record', area: 'billing', globs: ['services/billing/**'], sha: 's' })
   expect(t.ok).toBe(false)
   expect(t.text).toContain('NOT recorded billing')
-  // the thread removes the line: recorded
+  // the thread removes the line
   h.files.set(`${SRC}/rules/billing.md`, ruleOf('- The billing service rounds half up, never down.'))
   const ok = await threadTool(h.host, 't1', 'lean_rules', { action: 'record', area: 'billing', globs: ['services/billing/**'], sha: 's' })
   expect(ok.ok).toBe(true)
   expect(ok.text).toContain('recorded billing: 2 lines')
-  // every line repeats: the advice is covered_by
+  // every line repeats
   h.files.set(`${SRC}/rules/all.md`, ruleOf('- Run `yarn test` before every commit, from the repo root.'))
   expect(await recordRule(h.host, 'proj', 'all', { globs: ['a/**'], sha: 's' })).toContain('record the area with covered_by')
   expect(await recordRule(h.host, 'proj', 'all', { globs: ['a/**'], sha: 's', coveredBy: 'CLAUDE.md' })).toContain('covered by CLAUDE.md')

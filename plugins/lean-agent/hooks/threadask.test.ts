@@ -83,8 +83,8 @@ test('ask: no matching line starts a FRESH small session (haiku / low) with the 
   const prompt = calls[0]![calls[0]!.length - 1]!
   expect(prompt).toContain('Question: zebra quantum entanglement')
   expect(prompt).toContain('--- handover of t1 ---')
-  expect(prompt).toContain('Resume the work now') // the handover (task first)
-  expect(h.calls.find(c => c.argv[0] === 'claude')?.cwd).toBe(`${L}/desk/ask`) // a neutral folder, never the thread's own
+  expect(prompt).toContain('Resume the work now') // the handover
+  expect(h.calls.find(c => c.argv[0] === 'claude')?.cwd).toBe(`${L}/desk/ask`) // a neutral folder
   // config ask.model / ask.effort
   h.files.set(`${L}/config.json`, JSON.stringify({ ask: { model: 'sonnet', effort: 'medium' } }))
   await askText(h.host, '/h', 't1', 'zebra quantum entanglement')
@@ -116,7 +116,7 @@ test('report: a script summary (state, sha, verdict, open questions, counts, pat
   expect(lines[3]).not.toContain('inbox.jsonl')
   expect(r.text).not.toContain('review pending') // the prose of the report is not in it
   expect(r.data).toMatchObject({ state: 'open', sha: 'abc1234567890def', open: 1, reports: 1, asks: 1 })
-  // the full text file, when the desk wrote one, is the path
+  // the full text file
   h.files.set(`${L}/desk/reports/200-t1-ask.md`, '# Question')
   expect((await reportText(h.host, '/h', 't1')).text).toContain(`full text: ${L}/desk/reports/200-t1-ask.md`)
   // no snapshot yet, no report yet

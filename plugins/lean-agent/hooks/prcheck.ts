@@ -64,6 +64,7 @@ export type PrSnap = {
   lines: string[] // at most BLOCK_MAX - 1: the news line first
   news?: string // the first line, when it says something happened ("2 new comments, pipeline failed: build / unit tests")
   x?: PrX
+  told?: true // 1.0.67: a press's check: the desk has its report (prreport.ts)
   card?: true // 1.0.65: a check from the My open PRs card read it closed: the card drops it at once
 }
 export const snapFile = async (h: Host, thread: string): Promise<string> => `${threadsDir(await homeDir(h))}/${thread}/pr-check.json`
@@ -286,7 +287,7 @@ export const failSnap = (prev: PrSnap | null, o: { at: number; pr: number; url: 
 }
 
 // The check of ONE thread's PR. Reads thread.json, refuses a PR of another project (one line), reads the forge, writes pr-check.json. Never throws.
-export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; mine?: () => Promise<boolean | undefined>; card?: boolean } = {}): Promise<{ ok: boolean; snap: PrSnap | null; text: string }> {
+export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; mine?: () => Promise<boolean | undefined>; card?: boolean; told?: boolean } = {}): Promise<{ ok: boolean; snap: PrSnap | null; text: string }> {
   const done = (snap: PrSnap | null, text: string) => ({ ok: !!snap?.ok, snap, text })
   try {
     if (!/^t\d+$/.test(thread)) return done(null, 'pr-check: tN names a thread (t5)')
@@ -300,7 +301,8 @@ export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; 
     const prev = prev0?.url === url ? prev0 : null // (a snapshot of the thread's EARLIER PR is no base for this one)
     const me = { at: now, pr: ref.n, url }
     // (the card's mark stays on every later snapshot that is not open, a failed read too)
-    const write = async (s0: PrSnap): Promise<PrSnap> => {
+    const write = async (s1: PrSnap): Promise<PrSnap> => {
+      const s0 = deps.told ? { ...s1, told: true as const } : s1
       const s = s0.state && s0.state !== 'open' && ((deps.card && s0.ok) || prev?.card) ? { ...s0, card: true as const } : s0
       await atomicWrite(h, await snapFile(h, thread), JSON.stringify(s) + '\n').catch(() => undefined)
       return s

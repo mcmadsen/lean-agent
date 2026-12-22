@@ -128,7 +128,7 @@ const plain = { verdict: 'approve', goal: 'g', findings: [], reuse: [], coverage
 
 test('a sync with nothing resolved by hand: no type check named or required, no brief note', { timeoutMs: 20_000 }, async () => {
   const h = flow([])
-  h.files.set('/r/app/tsconfig.json', '{}') // a typed project: an ordinary review would need the type check
+  h.files.set('/r/app/tsconfig.json', '{}') // a typed project
   const p = await tool(h, { action: 'prepare', level: 'full' })
   expect(p.text).toContain('start NO reviewer')
   expect(p.text).not.toContain('type check / build')

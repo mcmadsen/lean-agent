@@ -135,7 +135,7 @@ test('the cap and the Bash line squeeze save into the same folder; old files are
   // past MAX_FILES the oldest go
   const extra = MAX_FILES + 50
   for (let i = 0; i < extra; i++) put(100 * DAY - 3 * DAY + i, 'a')
-  expect((await pruneOutput(h.host, 100 * DAY)).length).toBe(extra + 2 - MAX_FILES) // + 1 (6 days old) + 1 (this cut)
+  expect((await pruneOutput(h.host, 100 * DAY)).length).toBe(extra + 2 - MAX_FILES) // + 1 (6 days old) + 1
   const left = outFiles(h).filter((k: string) => /\/\d{10,}-/.test(k))
   expect(left.length).toBe(MAX_FILES)
   expect(left.some((k: string) => k.includes(`${100 * DAY - 3 * DAY}-a`))).toBe(false) // the oldest of them went

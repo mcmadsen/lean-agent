@@ -22,7 +22,7 @@ test('a review thread defaults to sonnet / medium; an explicit effort and config
   expect(await created({}, { effort: 'high' })).toMatchObject({ effort: 'high' }) // the call names it
   expect(await created({}, { effort: 'low' })).toMatchObject({ effort: 'low' })
   expect(await created({ threads: { effort: 'high' } })).toMatchObject({ effort: 'high' }) // config threads.effort wins over the review default
-  expect(await created({ threads: { effort: 'nonsense' } })).toMatchObject({ effort: 'medium' }) // a bad value is ignored, as for any thread
+  expect(await created({ threads: { effort: 'nonsense' } })).toMatchObject({ effort: 'medium' }) // a bad value is ignored
   expect(await created({ threads: { effort: 'high' } }, { effort: 'medium' })).toMatchObject({ effort: 'medium' }) // the call beats the config
 })
 

@@ -51,7 +51,7 @@ test('threads.cwd unset: the start is exactly as before (cwd = thread folder, no
   expect(JSON.parse(c.argv[c.argv.indexOf('--settings') + 1]!).env).toBeTruthy()
   expect(JSON.parse(s.h.files.get(`${FOLDER}/thread.json`)!).wt).toBeUndefined()
   expect(s.h.calls.some(x => x.argv[0] === 'git' && x.argv.includes('add'))).toBe(false)
-  expect(s.h.claudeCalls()[0]!.at(-1)).toBe('fix the login bug') // the prompt is the brief, unchanged
+  expect(s.h.claudeCalls()[0]!.at(-1)).toBe('fix the login bug') // the prompt is the brief
 })
 
 test('threads.cwd folder (explicit) is the same start', async () => {
@@ -69,7 +69,7 @@ test('threads.cwd worktree: cwd = the worktree, --setting-sources user, --settin
   expect(c.cwd).toBe(WT)
   const a = c.argv
   expect(a.slice(a.indexOf('--setting-sources'), a.indexOf('--setting-sources') + 2)).toEqual(['--setting-sources', 'user'])
-  expect(a.filter(x => x === '--settings')).toHaveLength(1) // one settings file, not the connectors JSON as well
+  expect(a.filter(x => x === '--settings')).toHaveLength(1) // one settings file
   expect(a[a.indexOf('--settings') + 1]).toBe(`${FOLDER}/.claude/settings.json`)
   expect(a).not.toContain('--strict-mcp-config')
   expect(a[a.indexOf('--append-system-prompt') + 1]).toContain('# t1 fix login') // the guide no folder CLAUDE.md delivers
@@ -110,7 +110,7 @@ test('role: a session in the thread\'s registered worktree is that thread; any o
   const s = setup('worktree')
   await s.call(NEW)
   const role = (cwd: string, sid = 'unknown-sid') => resolveRole(s.h.host, { cwd, sid })
-  expect(await role(WT)).toEqual({ kind: 'thread', id: 't1' }) // from its first prompt, whatever its id
+  expect(await role(WT)).toEqual({ kind: 'thread', id: 't1' }) // from its first prompt
   expect(await role(`${WT}/src/deep`)).toEqual({ kind: 'thread', id: 't1' })
   expect(await role('/h/.lean-agent/worktrees/app/other')).toEqual({ kind: 'plain' }) // unregistered worktree
   expect(await role('/h/.lean-agent/worktrees/app/t1-fix-login-2')).toEqual({ kind: 'plain' }) // a sibling folder is not inside it
@@ -234,7 +234,7 @@ test('threads.worktreeBase repo: an unregistered Desktop worktree, another repo\
   expect(await role(RWT)).toEqual({ kind: 'thread', id: 't1' })
   expect(await role('/r/app/.claude/worktrees/desktop-made')).toEqual({ kind: 'plain' })
   const reg = JSON.parse(s.h.files.get('/h/.lean-agent/worktrees.json')!)
-  s.h.files.set('/h/.lean-agent/worktrees.json', JSON.stringify({ 'app/t1-fix-login': { ...reg['app/t1-fix-login'], repo: '/r/other' } })) // path under /r/app, repo says /r/other
+  s.h.files.set('/h/.lean-agent/worktrees.json', JSON.stringify({ 'app/t1-fix-login': { ...reg['app/t1-fix-login'], repo: '/r/other' } })) // path under /r/app
   expect(await role(RWT)).toEqual({ kind: 'plain' })
   s.h.files.set('/h/.lean-agent/worktrees.json', JSON.stringify(reg))
   const file = `${FOLDER}/thread.json`

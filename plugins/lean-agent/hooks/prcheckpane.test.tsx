@@ -52,7 +52,7 @@ test('the card: a PR link (GitHub and Azure DevOps), Check PR and the last snaps
     expect(texts(links).some(t => t.endsWith('PR 4321'))).toBe(true) // (the terminal draws the URL beside the label when it has no hyperlinks)
     expect(texts(links).some(t => t.endsWith('PR 77'))).toBe(true)
     expect(await ui.find({ type: 'Button', key: 'pr-check-t3' })).toBeTruthy()
-    expect(await ui.find({ type: 'Button', key: 'pr-check-t2' })).toBeFalsy() // t2 has no PR: no button
+    expect(await ui.find({ type: 'Button', key: 'pr-check-t2' })).toBeFalsy() // t2 has no PR
     expect((await ui.find({ type: 'Button', key: 'pr-check-t1' }))?.text).toContain('Check PR')
     expect(await ui.find({ type: 'Text', text: /checked 4 min ago/ })).toBeTruthy() // the snapshot's age
     expect(await ui.find({ type: 'Text', text: /2 new comments, pipeline failed: build \/ unit tests/ })).toBeTruthy()
@@ -73,9 +73,9 @@ test('the render never reads the forge: no process of any kind is started for th
   const jobs = () => h.calls.filter(c => c.argv[0] === 'sh' && JSON.stringify(c.argv).includes('prcheck'))
   expect(jobs()).toHaveLength(0)
   await ui.press({ key: 'pr-check-t1' })
-  expect(jobs()).toHaveLength(1) // the detached job: one process that returns at once
+  expect(jobs()).toHaveLength(1) // the detached job
   expect(h.calls.some(c => ['gh', 'az', 'curl'].includes(c.argv[0]!))).toBe(false)
-  expect(JSON.stringify(h.calls.map(c => c.argv))).toContain('prcheck')
+  expect(JSON.parse(h.files.get('/h/.lean-agent/jobs/j1.args.json')!)).toMatchObject({ thread: 't1', report: 'Check PR' })
   await ui.unmount()
 })
 
@@ -129,7 +129,7 @@ test('My open PRs: own PRs only, the last check\'s status, conflicts, comments, 
   await ui.unmount()
 })
 
-// 1.0.61: the forge's list (my-prs.json)
+// 1.0.61: the forge's list
 test('My open PRs from the forge list: thread or no thread, Fix on comments / conflicts / failed', { timeoutMs: 20_000 }, async ($, on) => {
   const h = setup(on)
   const row = (n: number, o: object) => ({ key: `app-${n}`, n, title: `T${n}`, draft: false, url: `https://github.com/acme/app/pull/${n}`, src: `f${n}`, tgt: 'main', project: 'app', host: 'github', mine: true, merge: 'no', active: null, comments: 1, checks: 'passed', ...o })
@@ -141,8 +141,11 @@ test('My open PRs from the forge list: thread or no thread, Fix on comments / co
   expect(await ui.find({ type: 'Button', key: 'prs-fix-app-4321' })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: 'prs-check-t1' })).toBeTruthy()
   await ui.press({ key: 'prs-check' })
-  expect(JSON.parse([...h.files].find(([k]) => /jobs\/j1\.args/.test(k))![1])).toMatchObject({ mine: true, threads: ['t3'] })
+  expect(JSON.parse([...h.files].find(([k]) => /jobs\/j1\.args/.test(k))![1])).toMatchObject({ mine: true, threads: ['t3'], report: 'Check PRs' })
   expect(h.calls.some(c => ['gh', 'az', 'curl'].includes(c.argv[0]!))).toBe(false)
+  h.files.delete(`${L}/jobs/j1.json`)
+  await ui.press({ key: 'prs-check-t1' })
+  expect(JSON.parse(h.files.get(`${L}/jobs/j1.args.json`)!)).toMatchObject({ thread: 't1', card: true, report: 'Check' })
   await ui.press({ key: 'prs-fix-app-9' })
   const t = [...h.files].find(([k, v]) => /threads\/t\d+\/thread\.json$/.test(k) && v.includes('Fix PR 9'))
   expect(JSON.parse(t![1])).toMatchObject({ title: 'Fix PR 9', project: 'app' })

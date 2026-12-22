@@ -28,7 +28,7 @@ test('a Read of a file in the project from a session rooted elsewhere gets the m
   expect(t).not.toContain('lean-agent: learned') // the footer comment is not injected
   expect(logRows(h).map(r => [r.rule, r.project, r.session, r.thread, r.trigger, r.src])).toEqual([['_project.md', 'proj', 'sid1', 't1', 'Read', 'loader'], ['billing.md', 'proj', 'sid1', 't1', 'Read', 'loader']])
   expect(logRows(h)[0].ts).toBe(Math.floor(h.clock.t / 1000))
-  // once per session: the same area again
+  // once per session
   expect(await ruleContext(h.host, who, 'Read', { file_path: '/repo/services/billing/b.ts' })).toBeNull()
   expect(logRows(h)).toHaveLength(2)
   // another area adds only its own rule
@@ -82,7 +82,7 @@ test('files of a worktree of the project (a plain git worktree add one too) get 
   g.files.set('/repo/.claude/rules/lean-agent/billing.md', g.files.get(`${L}/proj/rules/billing.md`)!) // the synced copy
   await markNative(g.host, '/repo/.claude/rules/lean-agent/billing.md') // InstructionsLoaded for it
   const r = await ruleContext(g.host, who, 'Read', { file_path: '/repo/services/billing/a.ts' })
-  expect(r).not.toContain('billing.md') // the engine gave it: not injected twice
+  expect(r).not.toContain('billing.md') // the engine gave it
   expect(r).toContain('_project.md')
   // a session rooted in the checkout leaves its own files to the engine
   const e = setup()
@@ -143,7 +143,7 @@ test('globs are compiled once per rule file and bounded; a pattern over the caps
   // count the regular expressions built for the globs of a read
   const Counting: any = function (this: any, ...a: any[]) { made++; return new real(a[0], a[1]) }
   Counting.prototype = real.prototype
-  await ruleContext(h.host, who, 'Read', { file_path: '/repo/services/billing/warm.ts' }) // reads the rule files (and compiles)
+  await ruleContext(h.host, who, 'Read', { file_path: '/repo/services/billing/warm.ts' }) // reads the rule files
   ;(globalThis as any).RegExp = Counting
   try {
     for (let i = 0; i < 20; i++) await ruleContext(h.host, { ...who, agent: `a${i}` }, 'Read', { file_path: `/repo/apps/web/src/${i}.ts` })
@@ -151,7 +151,7 @@ test('globs are compiled once per rule file and bounded; a pattern over the caps
     ;(globalThis as any).RegExp = real
   }
   expect(made).toBeLessThan(10) // uncached it is one per glob and call
-  // over the caps: 5 `**`, 300 characters
+  // over the caps: 5 `**`
   const bad = ['a/**/b/**/c/**/d/**/e/**/f', `x/${'y'.repeat(300)}/*.ts`, '{a,b}/{a,b}/{a,b}/{a,b}/{a,b}', 'k/{a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r}/*']
   h.files.set(`${L}/proj/rules/odd.md`, rule([...bad, 'odd/*.ts'], '# odd\n- careful'))
   h.clock.t += 60_000 // past the rules' 15 s cache
@@ -210,7 +210,7 @@ async function thread($: any, on: any, tool: (e: any) => any, more: (h: ReturnTy
 
 test('a thread session: _project.md is in its first context, a Read of a project file returns', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await thread($, on, () => ({ result: 'file text' }))
-  expect(await s.sections()).toContain('build with pnpm') // _project.md: a session section from the start
+  expect(await s.sections()).toContain('build with pnpm') // _project.md
   await s.firstPrompt() // (1.0.43: the sync into the checkout)
   expect(s.h.files.get('/repo/.claude/rules/lean-agent/billing.md')).toContain('LedgerRow') // synced into the checkout
   const r: any = await $.tool.call({ tool: 'Read', file_path: '/repo/services/billing/a.ts' } as any)
@@ -234,7 +234,6 @@ test('a thread session: a rule over the cap is named in the first context line a
   expect(s.h.files.has('/repo/.claude/rules/lean-agent/old-only.md')).toBe(false)
 })
 
-// ---- read-only git commands
 test('gitReads: -C <repo> show|grep|diff|log -p|blame with <rev>:<path>, `--` paths and bare', () => {
   const g = (c: string, cwd?: string) => gitReads(c, cwd)
   expect(g('git -C /repo show abc123:services/billing/a.ts')).toEqual({ paths: ['/repo/services/billing/a.ts'], repos: ['/repo'] })
@@ -245,7 +244,7 @@ test('gitReads: -C <repo> show|grep|diff|log -p|blame with <rev>:<path>, `--` pa
   expect(g('git -C /repo log -p -- "services/billing/a.ts"').paths).toEqual(['/repo/services/billing/a.ts'])
   expect(g('git -C /repo blame -L1,5 services/billing/a.ts').paths).toEqual(['/repo/services/billing/a.ts'])
   expect(g('git show abc123:apps/web/package.json', '/repo')).toEqual({ paths: ['/repo/apps/web/package.json'], repos: ['/repo'] })
-  expect(g('git show abc123:apps/web/package.json')).toEqual({ paths: [], repos: [] }) // no -C, no cwd: no repo to resolve against
+  expect(g('git show abc123:apps/web/package.json')).toEqual({ paths: [], repos: [] }) // no -C, no cwd
   expect(g('cd /repo && git show HEAD:services/billing/a.ts | head').paths).toEqual(['/repo/services/billing/a.ts'])
   expect(g('git -C /repo -c core.pager=cat show HEAD:a/b.ts').paths).toEqual(['/repo/a/b.ts'])
   expect(g('git -C /repo/sub show HEAD:a/b.ts').paths).toEqual(['/repo/sub/a/b.ts'])
@@ -267,7 +266,7 @@ test('a git show / grep / diff / log -p of a project file loads the rules of its
   expect(a).toContain('_project.md')
   expect(a).not.toContain('# web')
   expect(await ruleContext(h.host, who, 'Bash', { command: 'git -C /repo show def456:services/billing/b.ts' })).toBeNull() // once
-  const w = await ruleContext(h.host, who, 'Bash', { command: 'git -C /repo grep -n x -- apps/web' }) // a folder of the area (loose)
+  const w = await ruleContext(h.host, who, 'Bash', { command: 'git -C /repo grep -n x -- apps/web' }) // a folder of the area
   expect(w).toContain('rule proj/web.md')
   const h2 = setup()
   expect(await ruleContext(h2.host, who, 'Bash', { command: 'git -C /repo diff main...HEAD -- services/billing/a.ts' })).toContain('billing.md')

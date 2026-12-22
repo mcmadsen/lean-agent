@@ -37,7 +37,7 @@ const TABLE: [string, boolean][] = [
   ['git diff --stat 2>&1 | tail -5', true],
   ['sed -n 1,20p /r/app/a.ts | cat -n', true],
   ['cat -n /r/app/a.ts 2>&1 | grep -n foo | head -3', true],
-  // refused: a write, another command
+  // refused: a write
   ['cat /r/app/a.ts > /r/app/out.txt', false],
   ['cat /r/app/a.ts >> /tmp/x', false],
   ['cat /r/app/a.ts 2>/tmp/err', false],

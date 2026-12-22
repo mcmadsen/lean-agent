@@ -34,7 +34,7 @@ test('the picker: an old nvm node first on the PATH, the newest new-enough one i
   expect(versions().every(c => c.timeoutMs === 2_000)).toBe(true)
   expect(versions().some(c => c.argv[0] === '/usr/bin/node')).toBe(false) // (shadowed by the first PATH node)
   const n = versions().length
-  expect(await pickNode(h.host)).toMatchObject({ node: `${NVM}/v22.20.0/bin/node` }) // from the store: no process
+  expect(await pickNode(h.host)).toMatchObject({ node: `${NVM}/v22.20.0/bin/node` }) // from the store
   expect(versions().length).toBe(n)
   // a new-enough first node of the PATH is used as before
   const w = world({ ...OLD_FIRST, '/opt/node24/bin/node': 'v24.1.0' }, '/opt/node24/bin:/usr/bin')

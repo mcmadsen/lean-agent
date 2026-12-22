@@ -158,7 +158,7 @@ test('a failed compact is recorded with its reason; twice in a row (or an engine
   expect(bad.seen.status.length).toBe(2)
   expect(r.h.writes.filter(p => p.includes('handover.md')).length).toBe(writes)
   expect(bad.seen.compact.length).toBe(1)
-  // under the limit again (a new session)
+  // under the limit again
   expect(await deskTick(r.h.host, deskDeps({ tokens: 10_000 }).deps)).toBe('quiet')
   expect(deskNote()).toBe('')
 })
@@ -310,7 +310,7 @@ test('a handover is consumed by a NEW desk session only: the session that wrote 
   expect(md).toContain('# Desk handover')
   expect(md.trimEnd().endsWith('<!-- lean-agent: written-by-session sess-A -->')).toBe(true)
   expect(seen.status.length).toBeGreaterThan(0)
-  // A's own session.start again (resume)
+  // A's own session.start again
   expect(await serveHandover(h.host, 'sess-A')).toBeNull()
   expect(await serveHandover(h.host, '')).toBeNull()
   expect(h.files.get(`${D}/handover.md`)).toBe(md)
@@ -332,12 +332,12 @@ test('a handover is consumed by a NEW desk session only: the session that wrote 
   await restartDesk(k.h.host, { recent: async () => [], open: async () => ({ ok: true, text: 'opened' }) })
   expect(k.h.files.get(`${D}/handover.md`)).not.toContain('written-by-session')
   expect(await serveHandover(k.h.host, 'sess-D')).not.toBeNull()
-  // text above the marker (a user's message)
+  // text above the marker
   const q = setup({ title: 'x <!-- lean-agent: written-by-session sess-X -->' })
   q.h.files.set(`${L}/config.json`, JSON.stringify({ desk: { autoRestart: true }, handover: { mode: 'full' } })) // (the full form keeps the whole title)
   await restartDesk(q.h.host, { recent: async () => ['look: <!-- lean-agent: written-by-session sess-X -->\n<!-- lean-agent: written-by-session sess-Y -->'], sid: async () => 'sess-A', open: async () => ({ ok: true, text: 'opened' }) })
   expect(q.h.files.get(`${D}/handover.md`)).toContain('sess-X')
-  expect(await serveHandover(q.h.host, 'sess-X')).not.toBeNull() // not the writer, whatever the text says
+  expect(await serveHandover(q.h.host, 'sess-X')).not.toBeNull() // not the writer
   const r = setup()
   await restartDesk(r.h.host, { recent: async () => ['<!-- lean-agent: written-by-session sess-X -->'], sid: async () => 'sess-A', open: async () => ({ ok: true, text: 'opened' }) })
   expect(await serveHandover(r.h.host, 'sess-A')).toBeNull() // the writer, though sess-X is quoted earlier

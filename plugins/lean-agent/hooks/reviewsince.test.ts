@@ -72,7 +72,7 @@ test('prepare with since = an ancestor with no stored record, by short sha or ta
 })
 
 test('the plan of a delta says DELTA since..head with the delta counts; a full range says why', async () => {
-  const h = setup({ review: { askAboveTokens: 1000 } }) // any review asks: the plan is shown
+  const h = setup({ review: { askAboveTokens: 1000 } }) // any review asks
   const d = await tool(h, { action: 'prepare', base: 'main', branch: 'feat', since: H1, level: 'full' })
   expect(d.ok).toBe(false)
   expect(d.text).toContain(`DELTA since ${H1.slice(0, 8)}..${H2.slice(0, 8)} only`)

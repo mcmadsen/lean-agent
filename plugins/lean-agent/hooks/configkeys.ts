@@ -57,7 +57,7 @@ export const REGISTRY: readonly Entry[] = [
   mk('desk.model', 'enum', 'sonnet', 'desk', 'desk-restart', 'models.ts', 'Which model the desk session runs on.', { values: MODELS }),
   mk('desk.effort', 'enum', 'medium', 'desk', 'desk-restart', 'models.ts', 'How much effort the desk session puts in (medium since 1.0.47; it was high).', { values: EFFORTS }),
   mk('desk.blockAppModel', 'boolean', false, 'desk', 'now', 'register.tsx', 'Refuse the app switching the desk to another model (default: it asks you first).'),
-  mk('desk.autoRelay', 'boolean', true, 'desk', 'now', 'register.tsx', 'Hand a thread\'s report to the desk at once, without waiting for your next message.'),
+  mk('desk.autoRelay', 'boolean', true, 'desk', 'now', 'register.tsx', 'Hand a thread\'s report (and a pressed PR check\'s) to the desk at once, without waiting for your next message.'),
   mk('desk.autoResume', 'boolean', true, 'desk', 'now', 'limits.ts', 'Resume a thread blocked by the usage limit two minutes after the limit resets.'),
   mk('desk.autoRestart', 'boolean', false, 'desk', 'now', 'deskcompact.ts', 'Opt in to the old automatic desk restart (past the limit, after an update). Off (default): nothing restarts the desk by itself, however far over its limit; press Restart desk.'),
   mk('desk.baselineAsk', 'boolean', true, 'desk', 'now', 'deskbaseline.ts', 'The desk folder\'s settings ask before any shell command, even without the plugin. Off: only Edit / Write / NotebookEdit stay denied; an ask the baseline added is removed, yours stays.'),

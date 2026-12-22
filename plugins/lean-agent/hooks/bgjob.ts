@@ -8,6 +8,7 @@ import type { Job, Pointer } from '../scripts/bgjob-core.mjs'
 import { atomicWrite, homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { dropNodePick, pickNode } from './nodepick'
+import { failedReport, queueReport } from './prreport'
 
 export const JOB_NAMES: Record<string, string> = { worktrees: 'worktree analysis', prune: 'worktree prune', cleanscan: 'cleanup scan', cleanrun: 'cleanup (your answer)', cleanup: 'cleanup', selftest: 'selftest', export: 'feedback export', check: 'doctor check', fix: 'doctor fix', budget: 'usage summary', prcheck: 'PR check' }
 const name = (kind: string): string => JOB_NAMES[kind] ?? kind
@@ -123,8 +124,14 @@ export async function jobTick(h: Host): Promise<{ notices: string[]; toast?: str
   for (const x of fresh) {
     if (String(x.error ?? '').startsWith('lean-agent jobs need Node')) await dropNodePick(h) // (the next start picks again)
     if ((quiet(x) && x.state === 'done') || now - (Number(x.finished) || now) > 24 * 3_600_000) continue // (finished long ago, while no desk was up to say so: not news)
-    const own = x.state === 'done' ? (await readJob(h as any, home, x.id))?.result?.notices : null
+    const j: any = x.state === 'done' || x.kind === 'prcheck' ? await readJob(h as any, home, x.id) : null
+    const own = x.state === 'done' ? j?.result?.notices : null
     toast = jobLine(x, now)
+    // 1.0.67: a pressed PR check: its report goes to the desk instead of the notice line (a queue that cannot be written: the notice stays)
+    if (x.kind === 'prcheck' && j?.args?.report) {
+      const text = x.state === 'done' ? j.result?.report : failedReport(j.args.report, Number(x.finished) || now, String(x.error ?? x.state))
+      if (text && (await queueReport(h, { id: `${x.id}.${j.started}`, text: String(text) }).then(() => true, () => false))) continue
+    }
     notices.push(...(Array.isArray(own) && own.length ? own.map(String) : [`${toast}; ${x.state === 'done' ? `ask: show job ${x.id}` : 'ask the desk to run it again'}`]))
   }
   return { notices, ...(toast ? { toast } : {}) }

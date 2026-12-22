@@ -16,9 +16,9 @@ function project() {
   const h = fakeHost(null)
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: APP } }))
   h.files.set(`${APP}/docs/living.md`, 'a'.repeat(40_000)) //  10k tokens
-  h.files.set(`${APP}/docs/history.md`, 'b'.repeat(240_000)) // a long file: counts as a 64 KB read
-  for (let i = 1; i <= 4; i++) h.files.set(`${APP}/docs/hist/h${i}.md`, 'h'.repeat(60_000)) // a folder of four: 60k tokens together
-  h.files.set(`${APP}/reports/r1.md`, 'c'.repeat(20_000)) // a folder of three: 15k tokens together
+  h.files.set(`${APP}/docs/history.md`, 'b'.repeat(240_000)) // a long file
+  for (let i = 1; i <= 4; i++) h.files.set(`${APP}/docs/hist/h${i}.md`, 'h'.repeat(60_000)) // a folder of four
+  h.files.set(`${APP}/reports/r1.md`, 'c'.repeat(20_000)) // a folder of three
   h.files.set(`${APP}/reports/r2.md`, 'c'.repeat(20_000))
   h.files.set(`${APP}/reports/r3.md`, 'c'.repeat(20_000))
   h.files.set(`${APP}/reports/deep/x.md`, 'z'.repeat(99_000)) // not recursive
@@ -48,7 +48,7 @@ test('free context = the limit minus the FIXED base (unknown: 40k); the lint fir
   expect(await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // 25k < 45.9k
   // against a fixed base of 90k
   expect(await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 90_000 })).toBeNull()
-  h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 20_000 } })) // a lower floor: the hint comes back
+  h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 20_000 } })) // a lower floor
   expect((await briefLint(h.host, 'read docs/living.md and reports/', [APP], { limit: LIM, fixed: 90_000 }))?.line).toContain('reads about 25k tokens')
 })
 
@@ -57,8 +57,8 @@ test('no hint when the brief names no source that exists, or the estimate is und
   const at = (t: string, fixed = 28_200) => briefLint(h.host, t, [APP], { limit: LIM, fixed })
   expect(await at('audit the extension build and fix every failing check, all of them, in full')).toBeNull() // names nothing
   expect(await at('compare nothere/a.md nothere/b.md nothere/c.md nothere/d.md nothere/e.md')).toBeNull() // five names, none exists
-  expect(await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md')).toBeNull() // five small sources (1k tokens)
-  expect(await at('read all of src/a.ts and every note in reports/')).toBeNull() // fan-out words, 15k tokens
+  expect(await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md')).toBeNull() // five small sources
+  expect(await at('read all of src/a.ts and every note in reports/')).toBeNull() // fan-out words
   h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 0 } }))
   expect((await at('compare a/1.md a/2.md a/3.md a/4.md a/5.md'))?.line).toContain('(5 sources named) (counted 5 files from 5 named sources, 1 KB, bytes / 4 = 1k tokens')
   expect(await at('audit the extension build')).toBeNull() // still nothing named
@@ -94,7 +94,7 @@ test('a build folder: binaries, source maps, packages and lock files are not rea
   h.files.set(`${APP}/dist/vendor.min.js`, 'v'.repeat(900_000))
   const s = await sourceBytes(h.host, pathWords('audit dist/ and dist/main.js'), [APP], '/h')
   expect(s).toMatchObject({ bytes: 0, files: 0, found: 2, skipped: 6 }) // 1.0.44: everything below dist/ is output
-  expect(await briefLint(h.host, 'audit dist/ and dist/main.js', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // nothing counted: no split advice
+  expect(await briefLint(h.host, 'audit dist/ and dist/main.js', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // nothing counted
   // 1.0.44: one file counts at most as much as a 64 KB read (no reader reads a file whole)
   h.files.set(`${APP}/data/dump.json`, 'd'.repeat(8_800_000))
   const one = await sourceBytes(h.host, pathWords('audit data/dump.json'), [APP], '/h')
@@ -142,7 +142,7 @@ test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders 
 test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives reads no sources', async () => {
   const h = removalProject()
   const at = (t: string) => briefLint(h.host, t, [wt], { limit: LIM, fixed: 53_000 })
-  h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 1 } })) // a floor of 1 token: only the verb rule and the skips keep these quiet
+  h.files.set(`${L}/config.json`, JSON.stringify({ tasks: { splitHintTokens: 1 } })) // a floor of 1 token
   const names = `${SRC36} setup/setup-1.log setup/setup-2.log node_modules/.yarn-integrity`
   expect(await at(`Remove the worktree ${wt} and delete these files: ${names}. List what was removed and archive the logs.`)).toBeNull()
   expect(await at(`Clean up: move ${names} to the archive folder, then prune the branch.`)).toBeNull()
@@ -163,7 +163,7 @@ test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives
 
 test('1.0.44 the warning of a real 40-source refactor names the 3 biggest contributors with', async () => {
   const h = fakeHost(null)
-  for (let i = 1; i <= 40; i++) h.files.set(`${APP}/mod/m${i}.ts`, 'm'.repeat(i <= 3 ? 400_000 : 20_000 + i)) // three big modules (capped at 64 KB)
+  for (let i = 1; i <= 40; i++) h.files.set(`${APP}/mod/m${i}.ts`, 'm'.repeat(i <= 3 ? 400_000 : 20_000 + i)) // three big modules
   const names = Array.from({ length: 40 }, (_, i) => `mod/m${i + 1}.ts`).join(' ')
   const l = await briefLint(h.host, `Refactor ${names}: every module moves to the new loader.`, [APP], { limit: LIM, fixed: 28_200 })
   expect(l).not.toBeNull()
@@ -182,7 +182,7 @@ test('the count rule: five sources named, or two fan-out words with two sources,
   expect(five?.line).toContain('reads about 1k tokens of sources into a thread with 92k free: split it')
   const fan = await briefLint(h.host, 'read all of src/a.ts and every note in reports/', [APP], { limit: LIM, fixed: 28_200 })
   expect(fan?.line).toContain('(2 sources named, fan-out words: all, every)')
-  expect(await briefLint(h.host, 'fix all failing tests in src/a.ts', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // one fan word, one source
+  expect(await briefLint(h.host, 'fix all failing tests in src/a.ts', [APP], { limit: LIM, fixed: 28_200 })).toBeNull() // one fan word
 })
 
 test('the roots: the project path and the thread\'s worktree; the start reply states the free', async () => {

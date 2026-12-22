@@ -128,11 +128,11 @@ test('reset-prepare drops the stale state (records kept), says what it dropped, 
   expect(out.text).toContain('320 files')
   expect(out.text).toContain('records are kept as history')
   expect(slots(h)['PR #12']!.last).toBeNull()
-  expect(rec(h).superseded[0].areas[areas[0]!]).toBeTruthy() // the record is history, not deleted
+  expect(rec(h).superseded[0].areas[areas[0]!]).toBeTruthy() // the record is history
   const gate = await reviewReport(h.host, 't1', 'done', 'fine')
   expect(gate.ok).toBe(false)
   expect(gate.text).toContain('was reset')
-  // prepare again: no "replaces" sentence
+  // prepare again
   h.clock.t += 60_000
   right()
   expect((await tool(h, RIGHT)).text).not.toContain('replaces the earlier prepare')

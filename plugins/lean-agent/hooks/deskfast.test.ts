@@ -75,7 +75,7 @@ async function startIn(folders: number, cwd: string, sid: string, on: any) {
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   for (const k of Object.keys(ops) as (keyof Ops)[]) (ops as any)[k] = Array.isArray(ops[k]) ? [] : 0 // (the world's own setup is not the start)
   trace.length = 0
-  // the steady state: the first start of a fresh home writes the git hooks, the desk's files ...
+  // the steady state
   const go = ($: any) => $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any)
   return {
     w,
@@ -126,7 +126,7 @@ test('sidHolders: a live thread holding the id is found through the index; a clo
   expect(await sidHolders(m.host, 'sid-nobody')).toEqual([])
 })
 
-// ---- the snapshot: no handler waits for `claude agents`
+// ---- the snapshot
 const AGENTS_TIMERS = ['delivery sweep', 'checkpoint restart', 'usage-limit resume', 'continue pending', 'thread auto-restart', 'first-turn watch', 'older-version restart', 'model change', 'stall watch', 'budget parks']
 test('a `claude` that needs 2.5 s makes no timer tick slower: they read the agents snapshot and', { timeoutMs: 120_000 }, async () => {
   const fails: string[] = []
@@ -173,7 +173,6 @@ test('the agents snapshot: read from the file, never older than a minute, a fail
 })
 const NOWT = (w: any) => w.h.clock.t
 
-// ---- the pane's render
 test('the pane view (what ui.render draws) in a big desk with a slow claude: no process of its', { timeoutMs: 60_000 }, async () => {
   reset()
   const w = await bigWorld(fakeHost, 2000)
@@ -199,7 +198,7 @@ test('the doctor rows of the pane come from memory and from the file a finished 
   w.h.clock.t += 6_000 // (the render looks at the file every 5 s)
   const r = (await doctorRowsNow(slow.host))!
   expect([r.problems, r.notes, r.info, r.mcp]).toEqual([['desk folder ~/lean-agent-desk'], [], ['a thing'], ['server x needs Y']])
-  expect(slow.ops.runs).toEqual([]) // a read of the file, no process
+  expect(slow.ops.runs).toEqual([]) // a read of the file
   // a press that changed the setup drops the rows
   dropDoctorRows()
   expect((await doctorRowsNow(slow.host))!.at).toBe(r.at)
@@ -214,7 +213,6 @@ test('the doctor rows of the pane come from memory and from the file a finished 
   expect(asked).toEqual([1])
 })
 
-// ---- the slow record
 test('the phase label of a slow record names the longest step or process that overlapped it, and', async () => {
   resetPhases()
   const from = Date.now()

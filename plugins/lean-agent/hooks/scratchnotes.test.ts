@@ -30,10 +30,10 @@ test('the warn line: at the warn level ONE line per session, with the numbers an
   warnReset()
   expect(takeWarn('s1', 100_000, LIM)).toBeNull() // at the level is not over it
   expect(takeWarn('s1', 101_000, LIM)).toBe('ctx 101k of 120k (soft limit 100k): at your next natural boundary (a finished step, before a new area) write what you learned to scratch/notes.md, then call lean_run checkpoint {next: <the next step>}: the mod restarts you at once and you continue with it. Never end your turn asking the desk or the user for a restart') // 1.0.29: the line names the checkpoint call; 1.0.31
-  expect(takeWarn('s1', 107_000, LIM)).toBeNull() // under 90% of the limit (108k)
+  expect(takeWarn('s1', 107_000, LIM)).toBeNull() // under 90% of the limit
   expect(takeWarn('s1', 110_000, LIM)).toBe(warnLine(110_000, 120_000, 100_000)) // 1.0.27: and once more at 90%
   expect(takeWarn('s1', 115_000, LIM)).toBeNull()
-  expect(takeWarn('s4', 112_000, LIM)).toBe(warnLine(112_000, 120_000, 100_000)) // both levels passed at once: one line
+  expect(takeWarn('s4', 112_000, LIM)).toBe(warnLine(112_000, 120_000, 100_000)) // both levels passed at once
   expect(takeWarn('s4', 113_000, LIM)).toBeNull()
   expect(takeWarn('s2', 99_000, LIM)).toBeNull()
   expect(takeWarn('s2', 105_000, LIM)).toBe(warnLine(105_000, 120_000, 100_000))
@@ -64,7 +64,7 @@ test('the state snapshot lists the scratch files and the handover carries scratc
   expect(ho.prompt).toContain('## Your scratch notes (end of scratch/notes.md)\n## living doc')
   expect(ho.prompt).toContain('## Other notes and scratch files: read these before re-reading sources (newest first; path, size, first line)\n- scratch/lookup-a1b2c3.md (2.4 kB): # Report 7: the build order') // (scratch/notes.md has its own section)
   expect(ho.prompt.indexOf('Your earlier reading is kept')).toBeLessThan(ho.prompt.indexOf('## Your scratch notes'))
-  // no scratch folder: nothing of it in the prompt
+  // no scratch folder
   const none = fakeHost(null)
   none.files.set(`${T1}/thread.json`, JSON.stringify(THREAD))
   none.git.handler = () => ({ exitCode: 1, stdout: '' })
@@ -88,7 +88,6 @@ test('the hard stop says the same in a few words', () => {
   expect(stopLine(123_000, 120_000)).toContain('your reading stays in scratch/notes.md and the scratch files')
 })
 
-// ---- through the engine
 test('through the engine: a tool result of a thread at the warn level carries the line once', { timeoutMs: 20_000 }, async ($, on) => {
   warnReset()
   resetLocks()

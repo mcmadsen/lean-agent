@@ -73,7 +73,7 @@ test('create with no stored work item: the store\'s matches (same PR, same title
   expect(b.ok).toBe(true)
   expect(b.request!.why).toContain('a work item may be known for this task: WI 4210 (t2 has the same PR 4271): link it instead of creating one')
   expect(w.bodies).toHaveLength(0)
-  // (c) the forge: closest titles of the user's own active items
+  // (c) the forge
   const f = world({}, undefined, { items: [[4210, 'Worker restart telemetry', 'Active'], [9811, 'Update the logo', 'New'], [9700, 'Telemetry for restart of workers', 'Active']] })
   const c = await f.ask(CREATE)
   expect(c.ok).toBe(true)
@@ -132,7 +132,7 @@ test('after a PR is opened: config workitems.afterPr off, no stored work item, a
   await recordPushPr(unassigned.h.host, 't5', PRURL)
   expect(await listActions(unassigned.h.host)).toHaveLength(0)
   expect(await readNotices(unassigned.h.host)).toContainEqual(expect.stringContaining('WI 4210 is unassigned: not moving it'))
-  // the user says so: the work item is moved anyway
+  // the user says so
   const said = world({ workItem: { id: 4210, project: 'Shop App' } }, undefined, { assignee: ANN })
   said.h.store.set('desk.human.prompts', [{ text: 'move WI 4210 anyway', ts: said.h.clock.t }])
   await recordPushPr(said.h.host, 't5', PRURL)

@@ -89,7 +89,7 @@ test('it clears itself when a token works: the notice goes, each OPEN thread tha
   expect(w.sent).toEqual([{ id: 't3', text: AZ_WAKE }, { id: 't7', text: AZ_WAKE }])
   expect(AZ_WAKE).toContain('az works again: continue')
   expect(w.h.files.has(`${L}/notices/az-login.txt`)).toBe(false)
-  // nothing again, no row, no suffix
+  // nothing again, no row
   w.h.clock.t += 61_000
   expect(await azTick(w.h.host, w.deps())).toEqual([])
   expect(w.sent).toHaveLength(2)

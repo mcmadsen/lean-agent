@@ -68,7 +68,7 @@ test('the summary: line 1 is the ANSWER, top 5 threads with share and the split,
   expect(rows.find(l => l.startsWith('  desk'))).toBe('  desk (and plain sessions): 100k (10%) = main 90k, workers 0, readers 0, reviewers 10k; avg context 45k; 3 requests; 33k tokens/request')
   expect(rows.find(l => l.startsWith('  other'))).toBe('  other (60 threads): 162k (16%); 60 requests') // the tail of 58 + 2 small threads
   expect(t).not.toMatch(/\n {2}- /) // the ledger's "-" never shows
-  expect(t).not.toMatch(/\d\d:\d\dZ/) // one time zone: no UTC-suffixed clock time
+  expect(t).not.toMatch(/\d\d:\d\dZ/) // one time zone
 })
 
 test('the reviewers: the total, and who triggered them (the thread whose session spawned them', async () => {
@@ -163,7 +163,7 @@ test('the share warning: one desk notice per thread per day, no action, with the
 test('the share warning stays quiet on a thin week and with a threshold above the share', async () => {
   resetShareWarn()
   const thin = world()
-  thin.files.set(`${L}/ledger.jsonl`, row(NOW - H, { in: 100_000 })) // 100% of 100k: below SHARE_WARN_MIN_TOKENS
+  thin.files.set(`${L}/ledger.jsonl`, row(NOW - H, { in: 100_000 })) // 100% of 100k
   await syncRollup(thin.host, NOW)
   expect(await shareWarnTick(thin.host)).toEqual([])
   resetShareWarn()
@@ -185,7 +185,7 @@ test('the full dump: "window by thread" keeps its cap of 10 and says the tail as
   const h = fakeHost(null)
   h.clock.t = NOW
   let l = ''
-  for (let i = 1; i <= 12; i++) l += row(NOW - H, { tN: `t${i}`, in: 1000 * (13 - i) }) // t1 12k ... t12 1k, 78k together
+  for (let i = 1; i <= 12; i++) l += row(NOW - H, { tN: `t${i}`, in: 1000 * (13 - i) }) // t1 12k ... t12 1k
   h.files.set(`${L}/ledger.jsonl`, l)
   h.files.set(`${L}/desk/windows.json`, JSON.stringify({ at: NOW, windows: [{ kind: 'five_hour', percentUsed: 5, resetsAt: NOW + 3 * H }] }))
   const full = await statsText(h.host)
@@ -243,12 +243,12 @@ test('a rollup far behind its ledger, or a cold one, is never folded by the desk
   expect(asked).toBe(1)
   expect(await shareWarnTick(h.host)).toEqual([])
   expect(h.files.get(`${L}/rollup.json`)).toBe(before) // nothing was folded
-  // a cold rollup: no tick work either
+  // a cold rollup
   resetShareWarn()
   const cold = world({ scale: 4 })
   expect(await shareWarnTick(cold.host)).toEqual([])
   expect(cold.files.has(`${L}/rollup.json`)).toBe(false)
-  // a small gap (a few rows): folded now
+  // a small gap (a few rows)
   const small = await warm(world({ scale: 4 }))
   small.files.set(`${L}/ledger.jsonl`, small.files.get(`${L}/ledger.jsonl`)! + row(NOW - H, { tN: 't5', in: 10 }))
   expect((await summaryText(small.host, { ask: async () => 'never' })).split('\n')[0]).toContain('one thread uses 70%')
@@ -262,7 +262,7 @@ test('the share warning marks a closed thread as seen for the day (it is not rea
   const m = counting(h.host)
   const notes = await shareWarnTick(m.host)
   expect(notes.every(n => !n.startsWith('t5 '))).toBe(true)
-  expect(notes.length).toBeLessThanOrEqual(9) // ten threads at most, t5 among them
+  expect(notes.length).toBeLessThanOrEqual(9) // ten threads at most
   expect(JSON.parse(h.files.get(`${L}/budget-share-warned.json`)!).t5).toBe('2026-11-18')
   expect(m.ops.read).toBeLessThanOrEqual(25)
 })

@@ -31,7 +31,7 @@ function setup() {
   const tell = async (thread: string, text: string) => void told.push({ thread, text })
   const run = (thread: string, agentId: string, tool: string, agentType = 'lean-agent:worker-sonnet') => decide(h.host, { role: { kind: 'thread', id: thread } as const, cwd: '/r/app', agentType, agentId }, { tool })
   const brief = (thread: string, text = BRIEF, agentType = 'lean-agent:worker-sonnet') => recordGrant(h.host, { kind: 'thread', id: thread }, `c-${thread}`, agentType, parseGrants(text))
-  // the desk asks, the USER answers Allow in the dialog
+  // the desk asks
   const allow = async (thread: string, target: Record<string, unknown>, kinds?: string[], answer = 'Allow') => {
     const o = await askMcpWrite(h.host, thread, target, kinds)
     expect(o.ok, o.text).toBe(true)
@@ -49,7 +49,7 @@ test('the guard refuses a worker\'s browser write with no grant, and its text na
   expect(why).toContain("ask the desk for the user's approval: lean_report blocked with need: allow-mcp-write acme-browser")
   expect(why).toContain('the desk records it with its allow-mcp-write action after the user says yes')
   expect(why).toContain('A text relay of the yes does not count')
-  // a brief that only reads: the same step
+  // a brief that only reads
   await s.brief('t6', 'job: check\nallow-mcp: acme-browser\nlook', 'lean-agent:reader-mcp')
   expect(await s.run('t6', 'r1', TAB, 'lean-agent:reader-mcp')).toContain('looks like a write tool')
   expect(await s.run('t6', 'r1', TAB, 'lean-agent:reader-mcp')).toContain('need: allow-mcp-write acme-browser')
@@ -119,7 +119,7 @@ test('the desk action only asks: no grant without the user\'s Allow answer; a te
   expect(await s.run('t5', 'w1', TAB)).toContain('allow-mcp-write')
   const bind = (qs: unknown, a: unknown) => bindMcpAnswers(s.h.host, qs, a, s.tell)
   const same = [{ question: q.question, options: q.options }]
-  expect((await bind(same, undefined))).toEqual([]) // no answer in the tool result: nothing
+  expect((await bind(same, undefined))).toEqual([]) // no answer in the tool result
   expect((await bind(same, { [q.question]: 'yes, the user said yes' }))[0]).toContain('free text is not an Allow')
   expect((await bind(same, { [q.question]: 'allow' }))[0]).toContain('free text is not an Allow') // not even another spelling of the label
   expect((await bind([{ question: q.question.replace('t5', 't6'), options: q.options }], { [q.question.replace('t5', 't6')]: 'Allow' }))[0]).toContain('NOT recorded') // a changed question
@@ -153,7 +153,7 @@ test('a worker-brief allow-mcp-write alone stays refused and is not listed as ac
   const w = (await approvalEntries(s.h.host)).filter(e => e.kind === 'worker grant')
   expect(w).toHaveLength(1)
   expect(w[0]).toMatchObject({ thread: 't6', covers: 'allow-mcp acme-browser' })
-  // the user's Allow: listed as a USER grant with server
+  // the user's Allow
   await s.allow('t5', { mcp: 'acme-browser' })
   list = (await leanThread(s.h.host, ROOT, { action: 'action-list' })).text
   expect(list).toContain('user MCP grant (1):')
@@ -170,13 +170,13 @@ test('revoke: revoke-writes (tN or id), the user\'s typed words and revoke-all t
   await s.brief('t6', 'job: check\nallow-mcp: acme-browser\nopen a tab')
   await s.allow('t5', { mcp: 'acme-browser' })
   await s.allow('t6', { mcp: 'acme-browser' })
-  // revoke-writes tN (the /lean-agent:revoke path)
+  // revoke-writes tN
   const r = await leanThread(s.h.host, ROOT, { action: 'revoke-writes', tN: 't5' })
   expect(r.ok).toBe(true)
   expect(r.text).toContain('revoked the MCP write approval')
   expect(await s.run('t5', 'w1', TAB)).toContain('allow-mcp-write')
   expect(await s.run('t6', 'w2', TAB)).toBeNull()
-  // the typed words: a PR number only names a PR
+  // the typed words
   expect(await revokeMcpByWords(s.h.host, 'stop writes on PR 4321')).toBe(0)
   expect(await revokeMcpByWords(s.h.host, 'please stop writes')).toBe(1)
   expect(await s.run('t6', 'w2', TAB)).toContain('allow-mcp-write')
@@ -211,7 +211,7 @@ test('mcpDecision: a user grant opens only a write of its own server and tool', 
   const g = { mcp: ['acme-browser'] }
   expect(mcpDecision(g, TAB, { server: 'acme-browser', tools: [] })).toBeNull()
   expect(mcpDecision(g, TAB, { server: 'Acme-Browser', tools: [] })).toBeNull() // (case aside)
-  for (const other of ['claude_ai_acme-browser', 'acme.browser', 'acmebrowser', 'acme_browser']) expect([other, mcpDecision(g, TAB, { server: other, tools: [] })]).toEqual([other, expect.stringContaining('allow-mcp-write')]) // another server's name, however close
+  for (const other of ['claude_ai_acme-browser', 'acme.browser', 'acmebrowser', 'acme_browser']) expect([other, mcpDecision(g, TAB, { server: other, tools: [] })]).toEqual([other, expect.stringContaining('allow-mcp-write')]) // another server's name
   expect(mcpDecision(g, TAB, { server: 'browser', tools: [] })).toContain('allow-mcp-write') // a part of a name is another server
   expect(mcpDecision(g, TAB, { server: 'acme-browser', tools: ['tabs_delete_mcp'] })).toContain('allow-mcp-write')
   expect(mcpDecision({ mcp: ['acme-tracker'] }, TAB, { server: 'acme-browser', tools: [] })).toContain('not granted') // the brief still has to name the server

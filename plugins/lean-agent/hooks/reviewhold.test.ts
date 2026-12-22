@@ -22,7 +22,7 @@ test('what one pass reads: 16 calls of 5.5 KB; areas grow from 6 to what the byt
   expect(REVIEWER_STEPS * BYTES_PER_CALL).toBe(passBytes())
   expect(areaCount(10_000)).toBe(MAX_AREAS)
   expect(areaCount(passBytes() * MAX_AREAS)).toBe(MAX_AREAS)
-  expect(areaCount(BIG)).toBe(10) // 875 KB over 88 KB a pass: 10 areas
+  expect(areaCount(BIG)).toBe(10) // 875 KB over 88 KB a pass
   expect(areaCount(BIG)).toBeGreaterThan(MAX_AREAS)
   expect(areaCount(1e12)).toBe(MAX_AREAS_HARD)
 })

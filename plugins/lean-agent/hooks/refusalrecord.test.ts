@@ -57,7 +57,7 @@ test('thread orchestrate, why-sonnet, brief too long and the retry limit are rec
   await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:reader-haiku', prompt: brief(3, '\nwhy-sonnet: the first answer lacked the file') } as any) // a changed brief is a new job
   const got = (await rows(h)).filter(r => r.kind === 'refusal' && r.rule !== 'result-trimmed') // (an answer that is not in the job schema is counted too: below)
   expect(got.map(r => r.rule)).toEqual(['thread-orchestrate', 'why-sonnet-missing', 'brief-too-long', 'retry-limit'])
-  expect(got[0]).toMatchObject({ role: 'thread', src: 'guard', tool: 'Edit', thread: 't1', what: 'Edit project' }) // what was tried: the tool
+  expect(got[0]).toMatchObject({ role: 'thread', src: 'guard', tool: 'Edit', thread: 't1', what: 'Edit project' }) // what was tried
   expect(typeof got[0].version).toBe('string') // the running version
   const t = await exported(h)
   expect(t).toContain('## Guard refusals since the last export')
@@ -122,7 +122,7 @@ test('lean_run refusals and a refused action kind are recorded', { timeoutMs: 20
 
 test('a review thread that reports done without a record is recorded; a refused external review', { timeoutMs: 20_000 }, async ($, on) => {
   const h = await session($, on, `${L}/threads/t1`)
-  mstore.set('review.marker.t1', { kind: 'review', project: 'app', ref: '12', ts: 1 }) // the mod's store: a review thread's marker
+  mstore.set('review.marker.t1', { kind: 'review', project: 'app', ref: '12', ts: 1 }) // the mod's store
   const rep: any = await $.tool.call({ tool: 'mcp__lean-agent__lean_report', state: 'done', text: 'looks fine' } as any)
   expect(JSON.stringify(rep)).toContain('this is a review thread')
   const ext = await reviewTool(h.host, 'app', { action: 'prepare', ref: 'a..b', level: 'full' }, 't1')

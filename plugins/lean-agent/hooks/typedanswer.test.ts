@@ -43,7 +43,7 @@ test('a typed approval is the Approve press for exactly that request: it is sent
   const r = await type(s, 'ado-pr-reply', REPLY, 'yes, go ahead')
   expect(r.notes.join(' ')).toContain(`the user approved ${r.id}`)
   expect(r.state).toBe('approved')
-  expect((await writesView(s.host)).grants).toEqual([]) // plain approval: no grant
+  expect((await writesView(s.host)).grants).toEqual([]) // plain approval
   expect((await approveAction(s.host, r.id, s.tell)).ok).toBe(true)
   expect(s.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('"kind":"typed-approval"')
   const other = await addActionRequest(s.host, 't5', { kind: 'ado-pr-reply', params: { ...REPLY, thread: 8, body: 'Another.' }, why: 'x' })

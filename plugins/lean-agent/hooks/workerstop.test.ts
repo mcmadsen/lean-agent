@@ -57,7 +57,7 @@ test('the note is handed over once; the porcelain parser and the file cap', () =
   expect(many).toContain('14 changed files')
   expect(many).toContain('(+2 more)')
   expect(many).not.toContain('f12.ts')
-  expect(limitStop({ stop_reason: 'end_turn', last_assistant_message: 'fixed the max turns bug' }, false)).toBe(false) // a reason is given: the words do not count
+  expect(limitStop({ stop_reason: 'end_turn', last_assistant_message: 'fixed the max turns bug' }, false)).toBe(false) // a reason is given
 })
 
 test('an oversize edit brief gets a warning line; a small one and a lookup do not', () => {

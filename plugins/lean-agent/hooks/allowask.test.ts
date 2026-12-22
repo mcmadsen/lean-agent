@@ -114,7 +114,7 @@ test('allow-ask returns the canonical question; an Allow answer creates the gran
   expect(s.h.files.get(`${L}/threads/t5/history.jsonl`)).toContain('"by":"the user in a dialog"')
   const next = await addActionRequest(s.host, 't5', { kind: 'ado-pr-reply', params: { ...REPLY, thread: 8, body: 'Thanks.' }, why: 'x' })
   expect((await runGranted(s.host, next.request!.id))?.sent).toBe(true) // the grant is in force
-  // the offer was used: the same answer again records nothing
+  // the offer was used
   expect((await answer(s, q, 'Allow')).notes.join(' ')).toContain('was NOT recorded')
 })
 
@@ -147,7 +147,7 @@ test('only the canonical question counts: another text, other options, a multi-s
   for (const [what, mutate] of bad) expect([what, (await answer(s, q, 'Allow', mutate)).notes.join(' ').includes('was NOT recorded')]).toEqual([what, true])
   const multi = await bindOfferAnswers(s.host, [{ question: q.question, options: q.options, multiSelect: true }], { [q.question]: 'Allow' })
   expect(multi.notes.join(' ')).toContain('was NOT recorded')
-  expect((await bindOfferAnswers(s.host, [{ question: q.question, options: q.options }], undefined)).notes).toEqual([]) // no readable answers: nothing
+  expect((await bindOfferAnswers(s.host, [{ question: q.question, options: q.options }], undefined)).notes).toEqual([]) // no readable answers
   expect((await writesView(s.host)).grants).toEqual([])
   // a forged row in the store is no offer
   const code = /check ([0-9a-f]{12})/.exec(q.question)![1]!

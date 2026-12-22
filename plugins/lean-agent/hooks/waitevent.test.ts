@@ -19,7 +19,7 @@ const T0 = 10_000_000
 const HOUR = 3_600_000
 const row = (o: Record<string, unknown> = {}) => ({ sid: S1, name: '', cwd: T1, status: 'idle', state: 'idle', startedAt: 1, pid: 42, id: 'abcd1234', waitingFor: '', ...o }) as any
 const TASKS = [{ content: 'TODO 1', status: 'completed' }, { content: 'TODO 2', status: 'pending' }]
-// the user's second example (field report)
+// the user's second example
 const WAIT_TEXT = 'Next step: once the desk reports the push, I request one batched ado-pr-reply with status fixed for threads 50824 and 50827-50833. Each reply will say what changed, and the migration and missing-test caveats go in where they apply. No new commits go on the branch before then.'
 const READY = { ts: T0 - 5_000, from: 't1', kind: 'report', state: 'working', text: 'ready to push 1a2b3c4 (feature/x, Fix the thing)' }
 
@@ -53,7 +53,7 @@ test('W1 waitingOn: push (ready to push / approve-push newer than the desk\'s pu
   hist(h, { ts: T0 - 1_000, kind: 'push', sha: '1a2b3c4', ok: true })
   expect(await wait(h)).toBeNull() // the desk pushed
   hist(h, { ts: T0 - 1_000, kind: 'push', sha: '1a2b3c4', ok: true }, { ts: T0 - 500, kind: 'approve-push', sha: '1a2b3c4' })
-  expect((await wait(h))?.kind).toBe('push') // approved again, not pushed yet
+  expect((await wait(h))?.kind).toBe('push') // approved again
   const old = setup()
   old.clock.t = T0 + 25 * HOUR
   inbox(old, READY)
@@ -94,10 +94,10 @@ test('W1 waitingOn: an action request (pending or approved, not sent), an open q
 test('W1 the open-TODO rule and keep-going never fire for a thread that waits by record; the', async () => {
   const h = setup({ config: { threads: { keepGoing: true } } })
   inbox(h, READY)
-  expect(await end(h, WAIT_TEXT)).toBe('none') // open TODO 2, keep-going on, and still
+  expect(await end(h, WAIT_TEXT)).toBe('none') // open TODO 2
   expect(await end(h, 'Going on with the next item.')).toBe('none')
   expect(pend(h)).toEqual({})
-  // the same text, the push has happened
+  // the same text
   hist(h, { ts: T0 - 1_000, kind: 'push', sha: '1a2b3c4', ok: true })
   expect(await end(h, WAIT_TEXT)).toBe('remind')
   // the timer re-checks
@@ -132,7 +132,7 @@ test('W2 a last paragraph that is conditional on an external event is not a stal
     expect(announcedNext(text), text).toBeNull()
     expect(announcedNext(text.toLowerCase()), text).toBeNull()
   }
-  // not conditional: an announcement of the thread's own step
+  // not conditional
   expect(isConditional("I'm continuing with TODO 2 in the next step.")).toBe(false)
   expect(announcedNext('Waiting for CI.\n\nNext: run the suite')).toBe('run the suite')
 })
@@ -154,7 +154,7 @@ test('W3 a conditional last text with nothing that wakes the thread: ONE reminde
   expect(REMIND_TEXT).toBe("Nothing is pending that wakes you: if you wait for the push, request it with lean_report ('ready to push <sha>'); if you wait for the user, ask with lean_ask; otherwise do the step now.")
   expect(notes.filter(n => n.includes('nothing will deliver'))).toEqual(['t1 ends its turns waiting for something nothing will deliver (reminded 2 times): it needs a message from you'])
   expect(JSON.parse(h.files.get(`${T1}/continue-log.jsonl`)!.split('\n')[0]!).text).toBe('reminded by the mod: nothing is pending that wakes it')
-  // threads.autoContinue false: no reminder
+  // threads.autoContinue false
   expect(await end(setup({ config: { threads: { keepGoing: false, autoContinue: false } } }), WAIT_TEXT)).toBe('none')
 })
 
@@ -162,7 +162,7 @@ test('W4 the awaited event reaches a thread that ended its turn: the desk\'s pus
   const h = setup()
   const woke: string[] = []
   expect(await sweep(h.host, async id => void woke.push(id))).toEqual([])
-  // the line push.ts writes (finish)
+  // the line push.ts writes
   h.files.set(`${T1}/inbox.jsonl`, JSON.stringify({ ts: T0, text: 'the desk pushed 1a2b3c4 to origin/feature/x; no PR', from: 'desk' }) + '\n')
   expect(await sweep(h.host, async id => void woke.push(id))).toEqual(['t1'])
   expect(woke).toEqual(['t1'])
