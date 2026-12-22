@@ -60,7 +60,7 @@ test('updateView shows only changed and added sections, whole, with an unchanged
   expect(v.shown).toContain('4 sections unchanged')
   expect(v.shown).not.toContain('looked fine')
   expect(v.lead.join('\n')).toContain('as read at 2026-12-01 09:30 UTC')
-  // truncation never hides a changed section: every changed or added key's whole text is in the shown text
+  // truncation never hides a changed section
   const d = diffSections(OLD, next)
   for (const s of sectionsOf(next)) if (d.changed.some(c => c.key === s.key) || d.added.includes(s.key)) expect(v.shown).toContain(s.text)
   // the whole text: the config option, or the PR could not be read

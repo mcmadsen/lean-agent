@@ -1,4 +1,4 @@
-// Project profiles (profile.ts): name matching, what a thread is started with, the plugins switched off
+// Project profiles (profile.ts): name matching, what a thread is started with
 // profile from usage, and the thread start / list / needs / desk `profile` action built on them.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
@@ -23,7 +23,7 @@ function setup() {
   const call = (i: any) => leanThread(h.host, ROOT, i.action === 'list' ? { verbose: true, ...i } : i) // (the long list form)
   return { h, call }
 }
-// installed plugins: lean-agent itself, a skills-only one, one that brings an MCP server, one with hooks
+// installed plugins: lean-agent itself, a skills-only one, one that brings an MCP server
 // (plugin.json `modules`), one whose folder cannot be read, one with no skills folder
 function plugins(h: any) {
   h.files.set('/h/.claude/plugins/installed_plugins.json', JSON.stringify({ version: 2, plugins: { 'lean-agent@mk': [{ installPath: '/c/lean-agent' }], 'skillsonly@mk': [{ installPath: '/c/so' }], 'figma@mk': [{ installPath: '/c/figma' }], 'hooked@mk': [{ installPath: '/c/hooked' }], 'modded@mk': [{ installPath: '/c/modded' }], 'mystery@mk': [{ version: '1' }], 'nothing@mk': [{ installPath: '/c/nothing' }], 'keep@mk': [{ installPath: '/c/keep' }] } }))

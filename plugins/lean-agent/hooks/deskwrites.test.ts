@@ -314,7 +314,7 @@ test('a request from the session ("post the finding as a comment here") grants t
   own(neg)
   await neg.say("don't post a comment here")
   expect((await allowWrites(neg.host, 't5', { pr: 42 })).ok).toBe(false)
-  // only the NEWEST prompt counts: a later refusal or question leaves the older request without effect
+  // only the NEWEST prompt counts
   const later = setup()
   own(later)
   await later.say('post the finding as a comment here')

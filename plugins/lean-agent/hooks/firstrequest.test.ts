@@ -164,7 +164,7 @@ test('new: a normal thread is the template byte for byte (sonnet / high, haiku /
   }
 })
 
-// ---- tools: a lite thread finds lean_review, lean_script, lean_goal, lean_remember behind ToolSearch ----
+// ---- tools: a lite thread finds lean_review, lean_script, lean_goal
 type Spec = { name: string; description?: string; inputSchema?: unknown; isDeferred?: boolean }
 const size = (s: Spec): number => JSON.stringify({ name: s.name, description: s.description ?? '', input_schema: s.inputSchema ?? {} }).length
 async function register($: any, on: any, thread: Record<string, unknown>): Promise<Spec[]> {

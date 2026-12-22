@@ -1,4 +1,4 @@
-// 1.0.31: keep-going is ON by default for review-free work threads (config threads.keepGoing, default true)
+// 1.0.31: keep-going is ON by default for review-free work threads
 // Synthetic ids, names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

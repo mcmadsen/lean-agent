@@ -15,7 +15,7 @@ const SHA = '1234567890abcdef1234567890abcdef12345678'
 const L = '/h/.lean-agent'
 const WT = `${L}/worktrees`
 
-// a project acme at /r/acme with N linked worktrees (registered), a git that answers like a clean, merged
+// a project acme at /r/acme with N linked worktrees (registered), a git that answers like a clean
 function world(n: number, o: { orphans?: number; live?: number; recent?: string[]; du?: Record<string, number>; sessions?: unknown[] } = {}) {
   clearHeavyCache()
   const h = fakeHost(null)

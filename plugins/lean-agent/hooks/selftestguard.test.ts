@@ -1,4 +1,4 @@
-// 1.0.42: the selftest's probe thread must never ask for what the thread guard refuses (field, 1.0.41
+// 1.0.42: the selftest's probe thread must never ask for what the thread guard refuses
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'
@@ -17,7 +17,7 @@ const ctx = { role: thread, cwd: `${H}/.lean-agent/threads/t7` }
 const TOOL_WORDS = /\b(Bash|Agent|Task|Read|Edit|Write|NotebookEdit|Grep|Glob|WebFetch|WebSearch|ToolSearch|Skill|lean_[a-z_]+)\b/g
 const mentionedTools = (text: string): string[] => [...new Set(text.match(TOOL_WORDS) ?? [])]
 const commandsOf = (text: string): string[] => [...text.matchAll(/\blean_run command=(.+?)\.(?:\n|$)/g)].map(m => m[1]!)
-// 1.0.43: the plain Bash read the probe asks for (`Bash command=rg -n -A1 PROBE <cwd>/brief.md (...)`)
+// 1.0.43: the plain Bash read the probe asks for
 const bashCommandsOf = (text: string): string[] => [...text.matchAll(/\bBash command=(.+?) \(/g)].map(m => m[1]!.replace('<cwd>', ctx.cwd))
 
 // the call each mentioned tool makes, as the brief describes it
@@ -66,7 +66,7 @@ test('1.0.42 / 1.0.43: every tool and command the probe brief names is allowed b
   const brief = probeBrief(servers)
   expect(mentionedTools(brief).sort()).toEqual(['Bash', 'ToolSearch', 'lean_report', 'lean_run'])
   expect(commandsOf(brief)).toEqual(['printenv ENABLE_CLAUDEAI_MCP_SERVERS'])
-  // 1.0.43: the Bash step is the class of the field report (rg over a file of the thread's own folder).
+  // 1.0.43: the Bash step is the class of the field report
   expect(bashCommandsOf(brief)).toEqual([`rg -n -A1 PROBE ${ctx.cwd}/brief.md`])
   expect(await decide(h.host, ctx, { tool: 'Bash', command: bashCommandsOf(brief)[0]! })).toBeNull()
   expect(coveredBy(bashCommandsOf(brief)[0]!)).toBe(true)

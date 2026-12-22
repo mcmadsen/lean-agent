@@ -1,5 +1,5 @@
 // The mod as the rule loader for threads (ruleload.ts)
-// (root = its own folder, project read by absolute path) gets them from the store through the tool results.
+// (root = its own folder
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { MAX_COMPILED, MAX_INJECT_RULE, compiledCount, gitReads, markNative, pathsOfCall, projectRule, resetContext, resetRuleLoader, ruleContext } from './ruleload'

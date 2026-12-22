@@ -27,7 +27,7 @@ const row = (k: string, c: Counts) => `${k.padEnd(34)} spawns ${c.spawns.length}
 export const SURFACES = ['terminal', 'desktop'] as const
 const LEDGER_LINES = 1_800_000 // about 50 MB
 
-// the ceilings: the measured numbers of the canned desk plus a small margin (docs/timers.md, desknever.ts)
+// the ceilings: the measured numbers of the canned desk plus a small margin
 export const CEIL = {
   mount: { spawns: 0, fs: 640, lists: 10 }, // the first mount of a desk session: two cold view builds of about 300 (the first render, and the second one the engine's first mount makes); the 2000 folders are never listed
   press: { spawns: 0, fs: 330, lists: 6 }, // a render right after a state change: the cache is dropped, the view is built again (15 live threads x 11 own files is the floor)

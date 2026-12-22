@@ -1,4 +1,4 @@
-// threads.restartOlder (olderrestart.ts): ask / auto / off, each thread state, once per installed version
+// threads.restartOlder (olderrestart.ts): ask / auto / off, each thread state
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { AFTER_UPDATE_MS, modeAdvice, olderCandidates, olderRowCount, olderTick, planOf, restartLabel, restartOlderMode, restartOlderNow } from './olderrestart'

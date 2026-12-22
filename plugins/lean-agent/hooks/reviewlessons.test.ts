@@ -8,7 +8,7 @@ const L = '/h/.lean-agent'
 const STORE = `${L}/proj/review-lessons.jsonl`
 const AREAS = ['billing', 'orders', 'search', 'auth', 'export', 'inbox', 'sync', 'reports']
 
-// a synthetic store of 500 lines: 160 helpers (each in its own file of an area) and 340 checklist lines
+// a synthetic store of 500 lines: 160 helpers
 function bigStore() {
   const h = fakeHost(null)
   const rows: any[] = []
@@ -66,7 +66,7 @@ test('selection: a small budget caps the block, a topic never takes more than it
   const small = await reviewLessons(h.host, 'proj', ['src/orders/a.ts'], '', { budget: 300, log: false })
   expect(small.tokens).toBeLessThanOrEqual(300)
   expect(small.text).toContain(REUSE_RULE) // always, even when nothing else fits
-  // keywords: a goal about credentials selects the credential lines (topic security) with no path match
+  // keywords: a goal about credentials selects the credential lines
   const g = await reviewLessons(h.host, 'proj', [], '', { goal: 'rotate the credential field handling in the login flow', log: false })
   expect(g.picked.length).toBeGreaterThan(0)
   expect(g.text).toContain('### security')
@@ -102,7 +102,7 @@ test('selection: a path hit and a keyword hit lead; lines with neither join as a
     makeLesson(2, 'review-checklist', 'Check that normalizePhone is used for every phone field', { source: 't', added: '2026-01-01' }),
   ]
   rows[0]!.paths = ['src/exporter/**']
-  // eight lines that match neither the path nor a word of the diff: two topics' worth of old and new ones
+  // eight lines that match neither the path nor a word of the diff
   for (let n = 0; n < 8; n++) rows.push(makeLesson(10 + n, 'review-checklist', n % 2 ? `Never log the credential field of flow${n}` : `Add a test with a fixture for case${n}`, { source: 't', added: '2026-01-01' }))
   h.files.set(STORE, rows.map(x => JSON.stringify(x)).join('\n') + '\n')
   const diff = ['diff --git a/src/exporter/csv.ts b/src/exporter/csv.ts', '@@ -1,1 +1,2 @@', '+const p = normalizePhone(row.phone)'].join('\n')
@@ -283,7 +283,7 @@ test('an install already migrated (marker present) gets the import through the v
   expect(await tidyLegacy(h.host)).toEqual([]) // done for this version
   // forced re-run (migrate on a migrated install): nothing new
   expect((await tidyLegacy(h.host, true)).join('\n')).not.toContain('imported')
-  // a 0.45 process added one more line to the original file: the next forced run imports exactly that line
+  // a 0.45 process added one more line to the original file
   const reg = JSON.parse(h.files.get(`${L}/proj/review-learned.json`)!)
   reg._lessons.push({ id: 6, batch: 'b4', date: '2025-08-01', cid: 'review-checklist-other', line: '- Prefer the shared retry helper' })
   h.files.set(`${L}/proj/review-learned.json`, JSON.stringify(reg))

@@ -1,4 +1,4 @@
-// Window-aware throttling (throttle.ts, budgettick.ts, the guard's window rule, the desk's new/start gate)
+// Window-aware throttling
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { decide } from './guard'

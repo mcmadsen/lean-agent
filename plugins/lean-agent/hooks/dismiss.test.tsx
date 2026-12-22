@@ -1,4 +1,4 @@
-// Dismiss: every Needs-you card has a two-press Dismiss; a notice at the top hides on one press. One store
+// Dismiss: every Needs-you card has a two-press Dismiss
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, pane } from './fake'
 import { dismissAction } from './dismiss'
@@ -91,7 +91,7 @@ test('the tool: dismiss tN hides its current item, tN kind: that one, notice hid
   expect((await dismissAction(h.host, { tN: 't5', kind: 'approval' })).text).toContain('approval request')
   resetViewCache()
   expect((await loadView(h.host)).needs.map(n => n.thread)).toEqual(['t8'])
-  // newer ones of the same kind show again: a newer blocked report, a newer question, a new prompt wait
+  // newer ones of the same kind show again: a newer blocked report, a newer question
   inbox(h, { ts: 200, from: 't3', kind: 'report', text: 'blocked again on the same credential', state: 'blocked' })
   h.files.set(`${L}/questions.jsonl`, (h.files.get(`${L}/questions.jsonl`) as string) + line({ ts: 210, from: 't7', question: 'And the title?' }))
   h.claude.handler = (a: string[]) => (a[0] === 'agents' ? { exitCode: 0, stdout: JSON.stringify([{ ...WAITING[0], waitingFor: 'another prompt' }]) } : { exitCode: 0, stdout: '' })

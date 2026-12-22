@@ -1,4 +1,4 @@
-// Worker runs by tier and job (workerruns.ts): the stats section from a synthetic ledger, the saving estimate
+// Worker runs by tier and job (workerruns.ts): the stats section from a synthetic ledger
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { agentIdIn, haikuRecordText, readRuns, recordWorkerCall, runOk, tierJobLines, tierJobSection } from './workerruns'
@@ -9,7 +9,7 @@ import { decide } from './guard'
 
 const L = '/h/.lean-agent'
 type R = Norm & { agentId?: string }
-// a request row: tokens in / out / cache read / cache write (usd: the old estimate, not shown any more)
+// a request row: tokens in / out / cache read / cache write
 const req = (agent: string, agentId: string | undefined, usd: number, o: Partial<R> = {}): R => ({ ts: 1, role: 'thread', tN: 't1', agent, model: agent.endsWith('haiku') ? 'haiku' : 'sonnet', in: 1000, out: 600, cr: 24_000, cw: 0, usd, legacy: false, ...(agentId ? { agentId } : {}), ...o })
 const run = (agent: string, job: string, agentId: string | undefined, o: Partial<Run> = {}): Run => ({ ts: 1, tN: 't1', project: 'app', agent, job, ...(agentId ? { agentId } : {}), retry: false, budget: false, ok: true, ...o })
 

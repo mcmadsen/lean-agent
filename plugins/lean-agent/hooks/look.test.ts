@@ -1,4 +1,4 @@
-// The optional look (look.ts): off by default and then it sets and clears nothing; on (config pane.theme: on)
+// The optional look (look.ts): off by default and then it sets and clears nothing; on
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { LOOK, UNPAINTED, lookRows, lookStep, readLook, themeWanted } from './look'

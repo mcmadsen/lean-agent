@@ -48,7 +48,9 @@ export const pointerFile: (home: string) => string
 export const lockFile: (home: string, g?: string) => string
 export const BEAT_MS: number
 export const STALE_MS: number
-export const HOLD_MS: number
+export const cancelFile: (home: string, id: string) => string
+export const endedFile: (home: string) => string
+export function noteEnded(h: JobHost, home: string, job: Partial<Job>): Promise<void>
 export const GROUPS: Record<string, string[]>
 export const groupsOf: (kind: string) => string[]
 export const conflicts: (a: string, b: string) => boolean

@@ -1,4 +1,4 @@
-// desk-handlers-fast (1.0.43, docs/timers.md): the budgets of the desk's handlers (slowphase.ts BUDGET)
+// desk-handlers-fast (1.0.43, docs/timers.md): the budgets of the desk's handlers
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { bigWorld, L, ROWS, resetAgentsMemo, resetGitHooksSoon, resetJobTick } from './desknever'
@@ -93,7 +93,7 @@ async function startIn(folders: number, cwd: string, sid: string, on: any) {
   }
 }
 
-// 1.0.42 read every thread.json of the 2000 folders (at least 2000 reads, one scan), twice for a thread
+// 1.0.42 read every thread.json of the 2000 folders (at least 2000 reads, one scan)
 const START_FS_MAX = 150
 test('session.start of the desk in a desk of 2000 thread folders: no listing of the folders', { timeoutMs: 60_000 }, async ($, on) => {
   const big = await startIn(2000, '/h/lean-agent-desk', 'sid-desk-new', on)

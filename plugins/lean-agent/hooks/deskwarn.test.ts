@@ -1,4 +1,4 @@
-// 1.0.33: the desk is never restarted, compacted or stopped by itself (desk.autoRestart false, the default)
+// 1.0.33: the desk is never restarted, compacted or stopped by itself
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { REGISTRY, findEntry } from './configkeys'

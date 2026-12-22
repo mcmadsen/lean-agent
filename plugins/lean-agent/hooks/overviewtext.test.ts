@@ -1,4 +1,4 @@
-// 1.0.48 overview-command: the pane as plain tables, built by the mod from the pane's own view model
+// 1.0.48 overview-command: the pane as plain tables
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DEFAULT_CAP } from './cap'
@@ -38,7 +38,7 @@ test('a canned view (3 live threads, one needing the user, 2 approvals, one clos
   expect(heads).toEqual(['### Usage', '### Health', '### Standing approvals (2 active)', '### Sessions (3 · 2 need you · 3 unread)', '### Closed (1)', '### Recent threads and deliveries'])
   expect(text.split('\n')[0]).toBe('lean-agent overview 1.0.48 · the pane as tables')
   expect(text).not.toContain('nothing')
-  // the sessions table: id, title, state, running, queued, waiting, branch / review, usage, PR, last
+  // the sessions table: id, title, state, running, queued, waiting, branch / review, usage, PR
   expect(text).toContain('| id | title | state | running | queued | waiting | branch / review | usage | PR | last |')
   expect(text).toContain('| t8 | job t8 | asking | running | 2 | question | - | - | - | report of t8 |')
   expect(text).toContain('| t7 | job t7 | working | running | 1 | - | fix-a | 48k | - | report of t7 |')

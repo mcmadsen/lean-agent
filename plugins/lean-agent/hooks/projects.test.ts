@@ -161,7 +161,7 @@ test('project-add refuses a git worktree or branch folder (the project is the ma
   // a normal folder (a real .git directory) still registers
   h.files.set('/w/real/.git/HEAD', 'ref: refs/heads/main')
   expect((await call({ action: 'project-add', project: 'real', path: '/w/real' })).ok).toBe(true)
-  // doctor: an entry that is a worktree of another registered project is flagged, with the removal to offer
+  // doctor: an entry that is a worktree of another registered project is flagged
   h.files.set(`${L}/projects.json`, JSON.stringify({ app: { path: '/w/app' }, 'bugfix-login-ab12cd': { path: '/w/bugfix-login-ab12cd' }, real: { path: '/w/real' } }))
   const found = await worktreeProjects(h.host)
   expect(found.map(f => [f.name, f.of])).toEqual([['bugfix-login-ab12cd', 'app']])

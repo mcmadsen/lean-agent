@@ -347,7 +347,7 @@ test('a reset time that moves by seconds between readings is the same reset; a s
   // the mod sees the same window a few seconds off
   expect(sameReset(rec.resetAt + 7_000, rec.resetAt)).toBe(true)
   expect(sameReset(rec.resetAt + 3_600_000, rec.resetAt)).toBe(false)
-  // the resume started a copy: the thread follows another session id, the old line is still in the log
+  // the resume started a copy: the thread follows another session id
   const f = '/h/.lean-agent/threads/t1/thread.json'
   const COPY = 'aaaaaaaa-2222-3333-4444-555555555555'
   x.h.files.set(f, JSON.stringify({ ...JSON.parse(x.h.files.get(f)!), sid: COPY }))

@@ -236,7 +236,7 @@ test('the export refuses when a branch name survives; the blocked-thread lines k
   const t = read(h, r) as string
   expect(t).toContain('t1: Branch infra/<branch>: did not post the reply to <name> (asked by <name>)')
   expect(t).not.toMatch(/quebec|Zed/)
-  // a rule that regressed (the branch is no longer masked): the final check refuses and names the kind
+  // a rule that regressed (the branch is no longer masked)
   const h2 = setup()
   withRegistry(h2)
   h2.files.set(lean(h2, 'desk/inbox.jsonl'), jl([{ ts: T0 - 1000, from: 't1', kind: 'report', state: 'blocked', text: 'Branch infra/quebec-romeo is blocked' }]))
@@ -466,7 +466,7 @@ test('no network and no posting: the only processes are claude --version, uname 
   const used = new Set(h.calls.map(c => c.argv[0]))
   for (const bad of ['gh', 'curl', 'wget', 'git', 'ssh', 'nc', 'open']) expect(used.has(bad), bad).toBe(false)
   expect([...used].every(c => ['claude', 'uname', 'mkdir', 'mv', 'rm', 'tee', 'sleep', 'node'].includes(c!))).toBe(true)
-  // (the doctor check the export runs lists live sessions for 1.0.6's model check: local, read-only)
+  // (the doctor check the export runs lists live sessions for 1.0.6's model check: local
   expect(h.calls.filter(c => c.argv[0] === 'claude').every(c => c.argv[1] === '--version' || (c.argv[1] === 'agents' && c.argv.includes('--json')))).toBe(true)
 })
 

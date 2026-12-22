@@ -90,7 +90,7 @@ test('the desk: a thread that waits on a prompt shows the command on its card an
   expect(seen[0]!.startsWith('blocked: t1 waits for your permission: rg -n -A14 -M 300')).toBe(true) // (the notice is cut to one line; the card holds the whole text)
   expect(await tick()).toEqual([]) // the same wait: one notice
   expect(toasts).toHaveLength(1)
-  // a wait with no record (the classifier, a tool the event did not name): the card says what it always said
+  // a wait with no record (the classifier, a tool the event did not name)
   agents[0] = row(false)
   await tick()
   h.files.set(permFile(H, 't1'), '{}\n')

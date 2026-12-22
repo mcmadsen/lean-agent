@@ -192,7 +192,7 @@ test('doctor row: live worktrees of closed threads are listed (thread, path), an
 test('prune drops only the entries it saw stale: one replaced meanwhile (same key, another path)', async () => {
   const s = setup({ registry: { 'app/gone': { path: '/w/gone', branch: 'gone', thread: 't1' } } })
   const old = s.h.host.fs.exists
-  // between the staleness check and the write, another process replaced the entry with a live worktree
+  // between the staleness check and the write
   let swapped = false
   s.h.host.fs.exists = async (p: string) => {
     const r = await old(p)

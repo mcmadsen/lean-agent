@@ -1,4 +1,4 @@
-// Retrieval without bloat (memoryindex.ts): the index under its token budget, relevant reminders, triggers
+// Retrieval without bloat (memoryindex.ts): the index under its token budget, relevant reminders
 // Synthetic names and numbers throughout.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

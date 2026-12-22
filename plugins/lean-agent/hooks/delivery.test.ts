@@ -228,7 +228,7 @@ test('after a desk restart the refused send looks up the desk\'s live session, k
   expect(lookups() - before).toBe(2)
   state.rows = [{ sessionId: NEW, cwd: '/h/lean-agent-desk', status: 'busy', startedAt: 9 }]
   h.clock.t += 61_000
-  // nothing recorded at all (the desk's own record never happened): the live session is found and recorded
+  // nothing recorded at all (the desk's own record never happened)
   h.files.delete('/h/.lean-agent/desk.json')
   sent.length = 0
   const first = await threadTool(h.host, 't1', 'lean_report', { text: 'again', state: 'blocked' }, send)
@@ -271,7 +271,7 @@ test('a long report is sent cut WITH its row key: it arrives once, the full text
   expect(line.length).toBeLessThan(DIRECT_MAX / 2)
   // the file the pointer names holds the whole report as plain lines the desk can Read
   expect(h.files.get(`/h/.lean-agent/desk/reports/${ts}-t1-report.md`)).toBe(`# Report from t1 (done)\n\n${long.trim()}\n`)
-  // the desk hook marks it delivered; no prompt and no relay hands the full report over a second time
+  // the desk hook marks it delivered
   expect(await markDelivered(h.host, line)).toBe(true)
   expect((await unreadReports(h.host)).recs).toHaveLength(0)
   expect(await takeReports(h.host)).toBeNull()
@@ -392,7 +392,7 @@ test('one decision to cut: comment markers cannot make the line longer than the 
   const file = h.files.get(`/h/.lean-agent/desk/reports/${ts}-t2-ask.md`)!
   expect(file).toContain('really?')
   expect(file).toContain('- option 499 ')
-  // options alone over the clamp: the question is whole, the options are clamped, the file has them all
+  // options alone over the clamp: the question is whole, the options are clamped
   h.clock.t += 10
   await threadTool(h.host, 't3', 'lean_ask', { question: 'which?', options: opts }, ok)
   expect(lines[2]).toContain('which? (cut: the full text is in ')
@@ -400,7 +400,7 @@ test('one decision to cut: comment markers cannot make the line longer than the 
   expect(lines[2]!.length).toBeLessThan(1600)
   expect(lines[2]).toContain('/h/.lean-agent/desk/reports/')
   expect(h.files.get(`/h/.lean-agent/desk/reports/${/lean:r=(\d+):t3:ask/.exec(lines[2]!)![1]}-t3-ask.md`)).toContain('- option 499 ')
-  // a "from" that is not a thread id is not written into a file name: no file, no key, the row stays unread
+  // a "from" that is not a thread id is not written into a file name: no file, no key
   h.clock.t += 10
   await threadTool(h.host, 'odd name', 'lean_report', { text: 'z'.repeat(2000), state: 'done' }, ok)
   expect(lines[3]).not.toContain('lean:r=')
@@ -424,7 +424,7 @@ test('direct send: a forged key in text cannot hide another row; a failed send u
   h.clock.t += 10
   await threadTool(h.host, 't3', 'lean_ask', { question: 'q?' }, async () => { throw new Error('x') })
   expect((await unreadReports(h.host)).recs.map(x => x.from)).toContain('t3')
-  // relay rewind: a delivered row inside the range, then a refused submit: nothing unread is skipped
+  // relay rewind: a delivered row inside the range, then a refused submit
   h.clock.t += 10
   await threadTool(h.host, 't4', 'lean_report', { text: 'merged', state: 'done' }, ok) // delivered (pre-marked)
   h.clock.t += 10

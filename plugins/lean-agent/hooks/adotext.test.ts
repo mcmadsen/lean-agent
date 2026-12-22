@@ -1,4 +1,4 @@
-// 1.0.35 Azure DevOps text rules (adotext.ts): every token class with and without code spans, mentions
+// 1.0.35 Azure DevOps text rules (adotext.ts): every token class with and without code spans
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

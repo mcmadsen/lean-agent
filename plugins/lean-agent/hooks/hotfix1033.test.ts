@@ -69,7 +69,7 @@ test('the reason line says "not logged in (run claude auth login)" for the engin
   const second = await recordTurn(h2.host, 't1', { sid: S1, facts: base, now: 2 })
   expect(second!.auth).toBe('maybe')
   expect(second!.line).toBe('no model call, check claude auth login / network, 0 tool calls, 2 s')
-  // a slow turn, a turn with a model request or a tool call, the mod's own refusal: never a login verdict
+  // a slow turn, a turn with a model request or a tool call, the mod's own refusal
   for (const f of [{ ...base, ms: 90_000 }, { ...base, steps: 1, usage: true }, { ...base, calls: 2 }, { ...base, error: 'the mod refused the request: the daily budget is used' }]) {
     const r = await recordTurn(h2.host, 't1', { sid: S1, facts: f, now: 3 })
     expect([JSON.stringify(f), r!.auth]).toEqual([JSON.stringify(f), undefined])
@@ -400,7 +400,7 @@ test('the create goes out on the wire as built (curl config on stdin: the body u
   expect(post.stdin).toContain('header = "Content-Type: application/json-patch+json"')
   expect(bodyOf(post.stdin!)).toEqual(JSON.parse(checkAction(CREATE as any).ok ? (checkAction(CREATE as any) as any).plan.body : '[]'))
   expect(post.argv.join(' ')).not.toContain(TOKEN)
-  // E: shown as failed, never as approved-and-waiting; the thread is told; the same id is not sent again
+  // E: shown as failed, never as approved-and-waiting; the thread is told
   const list = await actionListText(s.h.host, s.tell)
   expect(list).toContain(`${r.request!.id} · t5 · ado-workitem-create · failed: HTTP 400: TF401320`)
   expect(list).not.toContain('call lean_thread approve-action')

@@ -1,4 +1,4 @@
-// The hard stop at the context limit (contextstop.ts, autorestart.ts hardStop, register.tsx stopCheck)
+// The hard stop at the context limit
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

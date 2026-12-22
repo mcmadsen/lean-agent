@@ -1,4 +1,4 @@
-// 1.0.36 E: deliver keeps a ledger (path, sha256, size, time, source), says "already delivered, identical"
+// 1.0.36 E: deliver keeps a ledger (path, sha256, size, time, source), says "already delivered
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { recordHumanPrompt } from './humanprompts'
@@ -91,7 +91,7 @@ test('(b) a different file: the answer says own / edited / foreign; the typed wo
   // a next deliver of the same file is identical again: no second overwrite
   const again = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })
   expect(again.text).toContain('already delivered, identical')
-  // the overwrite word is the FIRST word of a message: a sentence that only mentions it is not the word
+  // the overwrite word is the FIRST word of a message
   s.h.files.set(FILE, 'deck v3')
   await s.say('please do not overwrite anything of mine unless I say so, I will think about it for a while')
   const asked: any = await deliver(s.host, { tN: 't5', file: FILE, to: 'Downloads' })

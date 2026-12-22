@@ -27,7 +27,7 @@ function setup(config: unknown = null) {
   h.files.set('/h/Desktop/.keep', '')
   if (config) h.files.set(`${L}/config.json`, JSON.stringify(config))
   const say = (text: string) => recordHumanPrompt(h.host, { text, wait: false, origin: { kind: 'composer' } })
-  // what the desk's prompt.submit does with a typed prompt: record it, then capture a remember command
+  // what the desk's prompt.submit does with a typed prompt: record it
   const type = async (text: string) => {
     await say(text)
     return captureTyped(h.host, '/h', { text, wait: false, origin: { kind: 'composer' } }, { role: 'desk', projects: [] })
@@ -54,14 +54,14 @@ test('the 4-delivery sequence of the field report: deliver, rule, deliver passes
   expect(lines.join('\n')).toContain('applies to deliver of plan.md in Downloads when the target is your last delivery, unedited')
   const [rule] = await deliverRules(s.host, '/h')
   expect(rule).toMatchObject({ scope: 'desk', file: 'plan.md', folder: 'Downloads' })
-  // the message that holds the rule is NOT the typed word "overwrite" (it was, by accident, in the field)
+  // the message that holds the rule is NOT the typed word "overwrite"
   const three = await s.go()
   expect(three.ok, three.text).toBe(true)
   expect(three.text).toContain(`your standing rule ${rule!.id}`)
   expect(three.text).toContain("it was the mod's own earlier delivery")
   expect(s.h.files.get('/h/Downloads/plan.md')).toBe('plan v2')
   expect(s.h.files.get('/h/Downloads/plan.md.bak')).toBe('plan v1')
-  // 4. and again: the ledger holds the hash of what the mod delivered last, so the rule still applies
+  // 4. and again: the ledger holds the hash of what the mod delivered last
   s.h.files.set(PLAN, 'plan v3')
   const four = await s.go()
   expect(four.ok, four.text).toBe(true)

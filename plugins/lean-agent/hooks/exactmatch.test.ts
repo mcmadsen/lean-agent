@@ -350,3 +350,16 @@ test('1.0.66: a question about a job or the state ("job j1 status") withdraws no
   await recordHumanPrompt(s.host, { text: 'no, drop that update', origin: { kind: 'composer' } })
   expect((await withdrawAction(s.host, v.id, 'you rejected it in chat', s.tell)).ok).toBe(true)
 })
+
+test('1.0.66: the status guard holds only for the newest words: not after a dialog answer, not after 10 min', async () => {
+  const s = setup()
+  const v = await ask(s, 'ado-workitem-update', WI('Active'))
+  await recordHumanPrompt(s.host, { text: 'status', origin: { kind: 'composer' } })
+  s.h.clock.t += 1_000
+  await bindAnswers(s.host, [], {})
+  expect((await withdrawAction(s.host, v.id, 'you rejected it in the dialog', s.tell)).ok).toBe(true)
+  const w = await ask(s, 'ado-workitem-update', WI('Resolved'))
+  await recordHumanPrompt(s.host, { text: 'job j2 status', origin: { kind: 'composer' } })
+  s.h.clock.t += 11 * 60_000
+  expect((await withdrawAction(s.host, w.id, 'you rejected it in chat', s.tell)).ok).toBe(true)
+})

@@ -135,7 +135,7 @@ test('the all-time scope: from the first usage by default; budget.since (a day, 
 
 test('days past the rollup\'s 120 are folded into one total that all time still counts (the', async () => {
   const h = home()
-  // 125 days with one request of 10 tokens each: the oldest 5 are past the 120 the rollup keeps per day
+  // 125 days with one request of 10 tokens each
   ledger(h, Array.from({ length: 125 }, (_, i) => ({ ts: NOW - (124 - i) * DAY - 60_000, in: 10 })))
   const ro = await syncRollup(h.host, NOW)
   expect(ro.old).toMatchObject({ from: '2026-07-17', to: '2026-07-21' })

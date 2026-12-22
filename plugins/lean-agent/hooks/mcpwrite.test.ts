@@ -148,7 +148,7 @@ test('a worker-brief allow-mcp-write alone stays refused and is not listed as ac
   let list = (await leanThread(s.h.host, ROOT, { action: 'action-list' })).text
   expect(list).toContain('t5 · allow-mcp-write acme-browser · requested by t5, not active: needs the user\'s approval (desk: allow-mcp-write')
   expect(list).not.toContain('worker grant')
-  // a brief with a read grant stays listed as a worker grant (that one IS honoured), its write line apart
+  // a brief with a read grant stays listed as a worker grant (that one IS honoured)
   await s.brief('t6', 'job: check\nallow-mcp: acme-browser\nallow-mcp-write: acme-browser\nlook', 'lean-agent:reader-mcp')
   const w = (await approvalEntries(s.h.host)).filter(e => e.kind === 'worker grant')
   expect(w).toHaveLength(1)

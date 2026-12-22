@@ -142,7 +142,7 @@ test('the user lifts it for ONE work item with their typed words; config workite
   expect((await w.ask(STATE)).ok).toBe(false) // no "anyway"
   w.h.store.set('desk.human.prompts', [{ text: 'move WI 4210 anyway', ts: w.h.clock.t }])
   expect((await w.ask(STATE)).ok).toBe(true)
-  // the words the link refusal names ("link it anyway") lift a LINK request once, never a state change
+  // the words the link refusal names ("link it anyway") lift a LINK request once
   const lk = world(undefined, { assignee: ANN })
   lk.h.store.set('desk.human.prompts', [{ text: 'link it anyway', ts: lk.h.clock.t }])
   expect((await lk.ask(STATE)).ok).toBe(false)

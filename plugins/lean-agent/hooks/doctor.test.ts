@@ -299,7 +299,7 @@ test('guardTick (the desk\'s 30 s tick): stats only while nothing changed; a gui
   h.files.delete(`${L}/threads/CLAUDE.md`)
   await guardTick(h.host)
   expect(h.files.get(`${L}/threads/CLAUDE.md`)).toBe(GUARD_TEXT)
-  // a move that fails (or a lock held by a starting session) is tried again at the next tick, not given up on
+  // a move that fails (or a lock held by a starting session) is tried again at the next tick
   h.files.set(`${L}/worktrees/CLAUDE.md`, 'lean-agent new again')
   const run = h.host.process.run
   let failing = true

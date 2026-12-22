@@ -1,4 +1,4 @@
-// Small messages: an oversized Bash / MCP result is cut before it enters a thread's conversation (cap.ts).
+// Small messages: an oversized Bash / MCP result is cut before it enters a thread's conversation
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { resetLocks } from './threads'

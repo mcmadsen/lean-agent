@@ -125,7 +125,7 @@ test('send to an idle session whose listed status still says busy wakes it (stop
   expect(r.text).not.toContain('is running')
   expect(w.calls('stop')).toEqual([['stop', OLD.slice(0, 8)]])
   expect(w.resumes()).toHaveLength(1)
-  // the next send, moments later, queues: the reply says the session is idle and what to do, never "running"
+  // the next send, moments later, queues: the reply says the session is idle and what to do
   w.st.rows = [row({ status: 'busy', state: 'idle', pid: 42 })]
   w.h.clock.t += 10_000
   const again = await w.run({ action: 'send', tN: 't1', text: 'two' })

@@ -1,5 +1,5 @@
 // 1.0.28 the refusal says what the mod can SEE and carries a canonical question
-// written yes (read by the mod from the tool result, exactly like an action approval). Synthetic names only.
+// written yes
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, resetActions } from './deskactions'
@@ -27,7 +27,7 @@ const offer = async (s: S, target: unknown = { pr: 42 }, kinds?: unknown): Promi
   expect(o.ok, o.text).toBe(true)
   return o.ask!
 }
-// what the desk's hook passes after the user answered: the questions as asked and the tool result's answers
+// what the desk's hook passes after the user answered
 const answer = (s: S, q: Asked, text: string, mutate: (q: Asked) => void = () => undefined) => {
   const qq: Asked = { question: q.question, options: q.options.map(o => ({ ...o })) }
   mutate(qq)

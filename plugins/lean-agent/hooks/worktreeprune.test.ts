@@ -14,8 +14,8 @@ const OLD = (NOW - 10 * DAY) / 1000 // seconds: ten days ago
 const REG = '/h/.lean-agent/worktrees.json'
 const SHA = '1234567890abcdef1234567890abcdef12345678'
 
-// One fake world: project acme at /r/acme (origin on GitHub), linked worktrees as given, a scripted git
-// old one unless its spec says otherwise; `fail` lists git subcommands (by prefix) that exit 128 for it.
+// One fake world: project acme at /r/acme (origin on GitHub), linked worktrees as given
+// old one unless its spec says otherwise; `fail` lists git subcommands
 type W = { path: string; branch: string; head?: string; dirty?: number; unpushed?: number; merged?: boolean; track?: string; remoteMerged?: boolean; ct?: number; fail?: string[]; noUpstream?: boolean; ignored?: string[] }
 type O = {
   registry?: Record<string, unknown> | string

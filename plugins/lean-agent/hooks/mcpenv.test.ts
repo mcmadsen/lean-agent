@@ -36,7 +36,7 @@ function synced(j: (p: string, v: unknown) => void, mcp: unknown = DD) {
   j(`${SYNC}/16a0~g2/.dd_claude-code_mcp.json`, mcp)
 }
 
-// a user MCP server whose URL references the given variables (writing a name needs a config that uses it)
+// a user MCP server whose URL references the given variables
 function uses(j: (p: string, v: unknown) => void, ...names: string[]) {
   j('/h/.claude.json', { mcpServers: { s: { url: `https://x.example.com/${names.map(n => '${' + n + ':-}').join('/')}` } } })
 }

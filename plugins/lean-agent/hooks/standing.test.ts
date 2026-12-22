@@ -42,7 +42,7 @@ const human = (s: S, v: Parameters<typeof questionOf>[0], label: string) => {
   const qq = { question: q.question, options: q.options.map(o => ({ label: o.label, description: o.description })) }
   return bindAnswers(s.host, [qq], { [qq.question]: label }, s.tell)
 }
-// a standing grant from the card choice of a status change, then sent by approve-action like any approval
+// a standing grant from the card choice of a status change
 async function granted(s: S, params: Record<string, unknown> = STATUS) {
   const v = await ask(s, 'ado-pr-thread-status', params)
   const notes = await human(s, v, STANDING_LABEL)
@@ -103,7 +103,7 @@ test('with a grant, a status change of the same thread on the same PR is sent at
   expect(await listActions(s.host)).toEqual([]) // nothing waits for the user
   expect(await actionListText(s.host)).toContain(view.grants[0]!.id)
   expect(await actionListText(s.host)).toContain('do not ask the user again')
-  // through lean_report: the thread is told in the reply, the desk inbox row is a progress note, not a block
+  // through lean_report: the thread is told in the reply, the desk inbox row is a progress note
   const rep = await threadTool(s.host, 't5', 'lean_report', { state: 'blocked', text: 'thread 9 is fixed', action: { kind: 'ado-pr-thread-status', params: { ...STATUS, thread: 9 } } })
   expect(rep.ok).toBe(true)
   expect(rep.text).toContain('sent under your standing approval: set thread 9 of PR 42 to fixed')

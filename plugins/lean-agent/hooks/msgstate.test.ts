@@ -1,4 +1,4 @@
-// Messages to a thread: delivery states (msgstate.ts), `lean_thread messages tN`, the reply of `send`
+// Messages to a thread: delivery states (msgstate.ts), `lean_thread messages tN`
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { deliveryTick, resetUnavailable, setThreadSender } from './deliver-to-thread'

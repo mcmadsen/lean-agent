@@ -4,7 +4,7 @@ import { fakeHost } from './fake'
 import { threadTool } from './delivery'
 import { noteReviewerCall, degradedOf } from './reviewbrief'
 
-// 1.0.57: a merge of main into develop with nothing resolved by hand is recognised by git, never by a model
+// 1.0.57: a merge of main into develop with nothing resolved by hand is recognised by git
 const S = (c: string) => c.repeat(40)
 const MB = S('a'), M1 = S('b'), M2 = S('c'), DEV = S('d'), MAIN1 = S('e'), MAIN2 = S('f'), AUTO = S('1'), TREE1 = S('2')
 type R = { exitCode: number; stdout: string } | null
@@ -66,7 +66,7 @@ test('followupsOf: findings on merged lines are follow-ups; hand-resolved lines 
   expect(followupsOf(f, { changed: [], hunks: {} }, full).length).toBe(3)
 })
 
-// ---- through the tool: prepare and record of a sync (fake git: the whole range vs the head's auto-merge)
+// ---- through the tool: prepare and record of a sync
 const L = '/h/.lean-agent'
 const HEAD = S('7'), P1 = S('8'), MAIN = S('6')
 const hunk = (f: string, at: number, n: number) => [`diff --git a/${f} b/${f}`, `--- a/${f}`, `+++ b/${f}`, `@@ -${at},0 +${at},${n} @@`, ...Array.from({ length: n }, (_, i) => `+line${i}`)]
@@ -165,7 +165,7 @@ test('a sync WITH hand-resolved hunks gets the normal gates for them: the type c
   expect(noType.ok).toBe(false)
   expect(noType.text).toContain('the type check / build was not shown to pass')
   h.files.set(`${L}/config.json`, JSON.stringify({ review: { typeCheck: { app: false } } }))
-  // no reviewer pass seen: green, but degraded (the hand-resolved hunks were not reviewed as planned)
+  // no reviewer pass seen: green, but degraded
   const none = await tool(h, { sha: HEAD, level: 'full', green: true, review: plain })
   expect(none.ok).toBe(true)
   expect(none.text).toContain('DEGRADED review: no reviewer pass')

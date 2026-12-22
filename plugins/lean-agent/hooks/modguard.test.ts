@@ -29,7 +29,7 @@ import { tracked } from './slowphase'
 const L = '/h/.lean-agent'
 const LOG = MOD_ERRORS('/h')
 
-// the boundary talks to the engine's `$` only through hostOf($): a `$` made of the fake host's engine ops
+// the boundary talks to the engine's `$` only through hostOf($)
 function env(clock: { t: number }, told: string[] = []): BoundaryEnv {
   return { sid: () => 'S-1234567', version: '9.9.9', veryslow: ({ event, ms }) => void told.push(`${event} ${Math.round(ms / 1000)}`), now: () => clock.t }
 }

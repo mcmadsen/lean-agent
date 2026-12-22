@@ -1,4 +1,4 @@
-// 1.0.52: the brief lint ("this brief asks for a forge write by script") fires on a real write ask only
+// 1.0.52: the brief lint
 // that merely has words like change / update after the read command must NOT trigger it
 import { expect, test } from 'claude-code/testing'
 import { briefForgeWrite, isForgeWrite } from './forgewrite'

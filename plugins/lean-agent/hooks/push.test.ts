@@ -117,7 +117,7 @@ test('push refuses with the precise reason before anything leaves the machine, a
   const none = await setup()
   expect((await leanThread(none.h.host, '/p', { action: 'push', tN: 't9', sha: SHA })).text).toContain('no thread t9')
   expect((await leanThread(none.h.host, '/p', { action: 'push', sha: SHA })).text).toContain('needs tN')
-  // a refusal before the push leaves the approval usable: fix the cause and the same approval pushes
+  // a refusal before the push leaves the approval usable
   const s = await setup({ head: 'f'.repeat(40) })
   expect((await s.push()).ok).toBe(false)
   s.h.git.handler = ((old: any) => (a: string[], c: any) => (a.join(' ').includes('rev-parse') && !a.includes('--git-common-dir') ? { exitCode: 0, stdout: SHA + '\n' } : old(a, c)))(s.h.git.handler)
@@ -454,7 +454,7 @@ test('an unregistered linked worktree at the approved sha is adopted by the push
   const e = await setup({ registry: {}, wtList: LIST(['/w/feat', SHA, 'feat']), approve: false })
   expect((await e.push()).text).toContain('no valid approval')
   expect(registry(e)).toEqual({})
-  // the project's own guard list applies to an adopted worktree (it sits outside the project's folders)
+  // the project's own guard list applies to an adopted worktree
   const g = await setup({ registry: {}, wtList: LIST(['/w/feat', SHA, 'feat']) })
   g.h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app', guards: { 'push-deny': ['feat*'] } } }))
   expect((await g.push()).text).toContain("guard 'feat*'")
@@ -603,7 +603,7 @@ test('a GitHub remote still uses gh, whatever the host is called', async () => {
   expect(t.ghCalls[0]!.argv[0]).toBe('gh')
 })
 
-// ---- 1.0.31: the PR text follows the repo's guidelines, no secret in the diff, a draft without a green run
+// ---- 1.0.31: the PR text follows the repo's guidelines, no secret in the diff
 test('a PR text that breaks the repo template, or a diff with a secret, is refused BEFORE the', async () => {
   const s = await setup()
   s.h.files.set(`${WT}/.github/pull_request_template.md`, '## Summary\n\n## Test plan\n')
@@ -715,7 +715,7 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
   const r2 = await same.push()
   expect(r2.ok, r2.text).toBe(true)
   expect(same.pushCall()!.argv).toContain(`${SHA}:refs/heads/feat`)
-  // a merged PR, a PR of another repository or one the thread only reviews: the thread's branch as before
+  // a merged PR, a PR of another repository or one the thread only reviews
   const merged = await owner('feature/old', 'MERGED')
   await approveFor(merged)
   expect((await merged.push()).ok).toBe(true)
@@ -732,7 +732,7 @@ test('a thread that owns an open PR from another branch: the PR branch is never 
   expect(blind.pushes()).toEqual([])
 })
 
-// ---- 1.0.50 integration: the approval (remote branch, on: true) and the review chain judge different things
+// ---- 1.0.50 integration: the approval
 const MB0 = '1'.repeat(40)
 const A0 = 'a'.repeat(40)
 // git answers for the chain: every start is an ancestor
@@ -760,7 +760,7 @@ test('a chain-green record (whole range A + delta A..SHA) is accepted when pushi
   expect(r.ok, r.text).toBe(true)
   expect(ok.pushCall()!.argv).toContain(`${SHA}:refs/heads/feature/form-finder`)
   expect(r.text).not.toContain('no green review')
-  // the same push with a gap (A was never reviewed): refused with the chain reason, the approval is kept
+  // the same push with a gap (A was never reviewed): refused with the chain reason
   const gap = await owner('feature/form-finder', 'OPEN', { review: false })
   chainGit(gap)
   await chainRecords(gap, true)
@@ -788,7 +788,7 @@ test('a chain-green record (whole range A + delta A..SHA) is accepted when pushi
 
 test('a SHARED worktree at the approved sha is pushed from (only the sha counts); the registry', async () => {
   const shared = { registry: { 'app/feat': { path: '/w/feat', repo: '/r/app', branch: 'feat', thread: 't2', shared: true } }, wtList: LIST(['/w/feat', SHA, 'feat']), threads: { t2: 'open' }, live: ['/w/feat'] } as Opts
-  // another thread's branch name is not what the user saw: an approval without the remote branch is refused
+  // another thread's branch name is not what the user saw
   const u = await setup(shared)
   const ru = await u.push()
   expect(ru.ok).toBe(false)

@@ -15,7 +15,7 @@ const INBOX = `${L}/desk/inbox.jsonl`
 const rec = (o: Record<string, unknown>) => JSON.stringify({ ts: 5_000_000, from: 't1', kind: 'report', ...o }) + '\n'
 const DONE = rec({ state: 'done', text: 'branch fix-x, worktree /w, last commit abc1234, not pushed, next: open the PR' })
 
-// a thread t1 with an idle session (a process), a scripted `claude`, and a done report unless told otherwise
+// a thread t1 with an idle session (a process), a scripted `claude`
 function setup(o: { thread?: Record<string, unknown>; inbox?: string | null; row?: Record<string, unknown>; stopFails?: boolean } = {}) {
   resetLocks()
   resetFinish()

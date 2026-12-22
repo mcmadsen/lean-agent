@@ -1,9 +1,9 @@
 // The mod's side of the background jobs (docs/jobs.md, scripts/bgjob-core.mjs, scripts/job.mjs). The rule: the desk's mod does only O(milliseconds) of work per hook, tool
 // call and timer. A heavy step (worktree analysis, prune, cleanup, selftest, feedback export) is a detached node process; the mod
-//   - STARTS it (askJob: one process spawn that returns at once, one job at a time) or answers from a fresh finished one,
-//   - READS its progress from a small pointer file (jobTick: a stat, and a read of at most 4 KB when it changed) for the pane's Health and ONE notice when it finished,
+//   - STARTS it (askJob: one process spawn that returns at once; it waits only for a job that writes the same state: GROUPS) or answers from a fresh finished one,
+//   - READS its progress from a small pointer file and the ends from jobs/ended.json (jobTick) for the pane's Health and ONE notice per job,
 //   - SHOWS it (`lean_doctor job [id]`).
-import { SILENT, recentFailure, running, jobLine, jobListText, jobText, pointerFile, effective, freshJob, lastDone, POINTER_MAX, readJob, readPointer, startJob, ageText, stepText, cancelHint, cancelJob, jobsDir } from '../scripts/bgjob-core.mjs'
+import { SILENT, recentFailure, running, jobLine, jobListText, jobText, pointerFile, effective, freshJob, lastDone, POINTER_MAX, readJob, readPointer, startJob, ageText, stepText, cancelHint, cancelJob, jobsDir, endedFile, ID_RE } from '../scripts/bgjob-core.mjs'
 import type { Job, Pointer } from '../scripts/bgjob-core.mjs'
 import { atomicWrite, homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
@@ -79,53 +79,53 @@ export async function lastJob(h: Host, kind: string): Promise<Job | undefined> {
 }
 
 // ---- the timer (every 15 s, instant class)
-const seen = { mtime: -1, ptr: null as Pointer | null, told: undefined as string | undefined, health: '' }
+const seen = { mtime: -1, ptr: null as Pointer | null, emtime: -1, told: undefined as string[] | undefined, health: '' }
 export const resetJobTick = (): void => {
-  Object.assign(seen, { mtime: -1, ptr: null, told: undefined, health: '' })
+  Object.assign(seen, { mtime: -1, ptr: null, emtime: -1, told: undefined, health: '' })
 }
 export const jobHealth = (): string => seen.health // the pane's Health row: what the last tick saw ('' when no job runs)
 const TOLD = (home: string) => `${jobsDir(home)}/told.json`
+const FINAL = ['done', 'error', 'interrupted']
+const quiet = (e: any): boolean => SILENT.includes(String(e.kind)) || (e.kind === 'check' && e.key === 'pane') // (the live-thread index, the pane's own check: nobody needs to hear of them)
 
-// at most: one stat; one read of at most POINTER_MAX bytes when the pointer changed; when a job just finished: the job's file once and the told mark. Returns the notices (once per job).
+// at most: two stats; a read of at most 4 KB when the pointer or jobs/ended.json changed; for each end not told yet: its job file once (a finished one) and the told mark.
+// The ends: the pointer's when a reader judges it over (no pid, process gone), and ended.json's rows (1.0.66: two jobs run at once, and the next start replaces the pointer)
 export async function jobTick(h: Host): Promise<{ notices: string[]; toast?: string }> {
   const home = await homeDir(h)
-  const st: any = await h.fs.stat(pointerFile(home)).catch(() => null)
-  if (!st) {
-    seen.health = ''
-    return { notices: [] }
-  }
-  const mtime = Number(st.mtimeMs) || 0
   const now = Number(await h.clock.now())
-  if (mtime !== seen.mtime) {
+  const st: any = await h.fs.stat(pointerFile(home)).catch(() => null)
+  const mtime = Number(st?.mtimeMs) || 0
+  if (st && mtime !== seen.mtime) {
     seen.mtime = mtime
     seen.ptr = (Number(st.size) || 0) <= POINTER_MAX ? await readPointer(h as any, home) : null
   }
-  const p = seen.ptr
-  if (!p) {
-    seen.health = ''
-    return { notices: [] }
+  const e: any = st && seen.ptr ? effective(seen.ptr, now) : null
+  seen.health = !e || (quiet(e) && e.state === 'done') || (FINAL.includes(e.state) && now - (Number(e.finished) || now) >= 10 * 60_000) ? '' : jobLine(e, now)
+  const ends: any[] = []
+  const es: any = await h.fs.stat(endedFile(home)).catch(() => null)
+  if (es && Number(es.mtimeMs) !== seen.emtime) {
+    seen.emtime = Number(es.mtimeMs)
+    const rows = (Number(es.size) || 0) <= POINTER_MAX * 2 ? await readJson<any[] | null>(h, endedFile(home), null).catch(() => null) : null
+    if (Array.isArray(rows)) ends.push(...rows.filter(r => r && ID_RE.test(String(r.id)) && FINAL.includes(String(r.state))))
   }
-  const e = effective(p, now)
-  if (!e) return { notices: [] }
-  if ((SILENT.includes(String(e.kind)) || (e.kind === 'check' && (e as { key?: string }).key === 'pane')) && e.state === 'done') {
-    seen.health = ''
-    return { notices: [] } // (the live-thread index: nobody needs to hear about it)
+  if (e && FINAL.includes(e.state)) ends.push(e)
+  if (!ends.length) return { notices: [] }
+  if (seen.told === undefined) {
+    const t = await readJson<{ id?: string; ids?: string[] } | null>(h, TOLD(home), null).catch(() => null)
+    seen.told = Array.isArray(t?.ids) ? t!.ids.map(String) : t?.id ? [t.id] : []
   }
-  if (e.state === 'running' || e.state === 'starting') {
-    seen.health = jobLine(e as any, now)
-    return { notices: [] }
+  const fresh = ends.filter((x, i) => !seen.told!.includes(x.id) && ends.findIndex(y => y.id === x.id) === i)
+  if (!fresh.length) return { notices: [] }
+  seen.told = [...seen.told, ...fresh.map(x => String(x.id))].slice(-40)
+  await atomicWrite(h, TOLD(home), JSON.stringify({ id: seen.told[seen.told.length - 1], ids: seen.told, at: now }) + '\n').catch(() => undefined)
+  const notices: string[] = []
+  let toast: string | undefined
+  for (const x of fresh) {
+    if (String(x.error ?? '').startsWith('lean-agent jobs need Node')) await dropNodePick(h) // (the next start picks again)
+    if ((quiet(x) && x.state === 'done') || now - (Number(x.finished) || now) > 24 * 3_600_000) continue // (finished long ago, while no desk was up to say so: not news)
+    const own = x.state === 'done' ? (await readJob(h as any, home, x.id))?.result?.notices : null
+    toast = jobLine(x, now)
+    notices.push(...(Array.isArray(own) && own.length ? own.map(String) : [`${toast}; ${x.state === 'done' ? `ask: show job ${x.id}` : 'ask the desk to run it again'}`]))
   }
-  seen.health = now - (Number(e.finished) || now) < 10 * 60_000 ? jobLine(e as any, now) : ''
-  if (seen.told === undefined) seen.told = (await readJson<{ id?: string } | null>(h, TOLD(home), null))?.id ?? ''
-  if (seen.told === e.id) return { notices: [] }
-  seen.told = e.id
-  if (String(e.error ?? '').startsWith('lean-agent jobs need Node')) await dropNodePick(h) // (the next start picks again)
-  await atomicWrite(h, TOLD(home), JSON.stringify({ id: e.id, at: now }) + '\n').catch(() => undefined)
-  if (now - (Number(e.finished) || now) > 24 * 3_600_000) return { notices: [] } // finished long ago, while no desk was up to say so: not news
-  const j = e.state === 'done' ? await readJob(h as any, home, e.id) : null
-  const own = j?.result?.notices
-  const line = jobLine(e as any, now)
-  const notices = Array.isArray(own) && own.length ? own.map(String) : [`${line}; ${e.state === 'done' ? `ask: show job ${e.id}` : 'ask the desk to run it again'}`]
-  return { notices, toast: line }
+  return { notices, ...(toast ? { toast } : {}) }
 }
-

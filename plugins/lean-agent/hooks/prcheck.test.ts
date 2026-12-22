@@ -235,7 +235,7 @@ test('the typed step: no PR is refused; with a PR it starts the detached job and
   expect(started.text).toMatch(/^no check yet: started j\d+: new check/)
   expect(h.calls.filter(c => c.argv[0] === 'sh')).toHaveLength(1) // the one detached start; gh, curl and az are never run by the desk
   expect(h.calls.some(c => ['gh', 'curl', 'az'].includes(c.argv[0]!))).toBe(false)
-  // the job runs (in the specs: in process) and writes the snapshot; the step then returns the same block
+  // the job runs (in the specs: in process) and writes the snapshot
   h.gh.handler = a => {
     if (/pulls\/4321$/.test(a[a.length - 1]!)) return { exitCode: 0, stdout: JSON.stringify({ state: 'open', merged: false, mergeable: true, head: { sha: 'abc' } }) }
     if (/\/status/.test(a[a.length - 1]!)) return { exitCode: 0, stdout: JSON.stringify({ state: 'pending', statuses: [] }) }

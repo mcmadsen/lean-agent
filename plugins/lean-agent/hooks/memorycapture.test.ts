@@ -156,7 +156,7 @@ test('every mod-written prompt builder is recognised; such prompts are not captu
   h.files.set(`${L}/threads/t1/brief.md`, 'Never approve.\n') // a start brief (review, Fix), short ones too, is the mod's in its thread
   expect(await captureTyped(h.host, '/h', typed('Never approve.'), T1, true)).toEqual([])
   for (const p of [...ps, `${BOOT_PROMPT} ${LIMIT_PROMPT}`]) for (const ctx of [T1, DESK]) for (const k of ['composer', 'sdk']) expect([p.slice(0, 20), await captureTyped(h.host, '/h', typed(p, k), ctx, true)]).toEqual([p.slice(0, 20), []])
-  // a quoted mod sentence costs only itself; the remember command is the user's own, a refused one is said
+  // a quoted mod sentence costs only itself; the remember command is the user's own
   expect(await captureTyped(h.host, '/h', typed(`${line} From now on answer in short sentences.`), DESK)).toEqual([expect.stringContaining('remembered: From now on answer')])
   expect(await captureTyped(h.host, '/h', typed(`/lean-agent:remember ${line}`), T1)).toEqual([expect.stringContaining('remembered')])
   expect(await captureTyped(h.host, '/h', typed('/lean-agent:remember always keep [lean-agent] lines'), T1)).toEqual([expect.stringContaining('not remembered: the text is terminal or app text')])

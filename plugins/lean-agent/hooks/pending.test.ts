@@ -1,4 +1,4 @@
-// 1.0.28 a pending request does not block the thread: the report goes out as `working` (no red state)
+// 1.0.28 a pending request does not block the thread: the report goes out as `working`
 // Needs-you card carries the request, a later plain report does not hide it
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'

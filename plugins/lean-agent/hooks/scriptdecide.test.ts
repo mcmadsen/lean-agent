@@ -59,7 +59,7 @@ test('the auditor said adopt but the mod\'s proof fails: the script is "audited"
   expect((await scriptTool(h.host, D, { action: 'list' })).text).toContain('audited')
   // the pane's data
   expect((await loadView(h.host)).scripts.waiting.map(w => w.name)).toEqual(['count-lines'])
-  // a thread cannot adopt it again or re-audit it (it is already judged), but a revised script replaces it
+  // a thread cannot adopt it again or re-audit it (it is already judged)
   expect((await scriptTool(h.host, T, { action: 'audit', name: 'count-lines' })).text).toContain('is audited')
   expect((await prop(h, { path: SRC })).text).toContain('already proposed') // same content
   h.files.set('/tmp/w/v2.py', CLEAN)

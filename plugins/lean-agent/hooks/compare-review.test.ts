@@ -1,4 +1,4 @@
-// compare: what the review found — privacy of the saved report, per-run budgets, runs that stop early
+// compare: what the review found — privacy of the saved report, per-run budgets
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { overhead, redactor, scrub, shortName, taskMode } from './compare'

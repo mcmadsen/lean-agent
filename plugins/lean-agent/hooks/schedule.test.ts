@@ -11,7 +11,7 @@ import { readState, resetSchedule, setScheduleRequester, scheduleApply, schedule
 import type { Deps } from './schedule'
 import { DEFAULT_PATH, DEFAULT_TIMEOUT_MIN, notFoundText, dueSlot, latestSlot, minimalEnv, nextRun, parseSpec, reportPath, runCommand, whenText, zonedTime } from '../scripts/schedule-core.mjs'
 
-// Schedules (docs/schedule.md): parsing, the clock across DST, a missed run runs once, the adopted hash
+// Schedules (docs/schedule.md): parsing, the clock across DST, a missed run runs once
 const D: Who = { kind: 'desk' }
 const T: Who = { kind: 'thread', id: 't1' }
 const SRC = '/tmp/w/audit.py'
@@ -94,7 +94,7 @@ test('the environment is minimal: PATH, HOME, LANG, TZ and the schedule\'s own c
   expect(DEFAULT_PATH).toBe('/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin')
   expect(minimalEnv({ PATH: '/bin', HOME: '/h' } as any, { LD_PRELOAD: '/x.so', BASH_ENV: '/x', HOME: '/e', DYLD_INSERT_LIBRARIES: 'x' })).toEqual({ PATH: DEFAULT_PATH, HOME: '/h', LANG: 'C.UTF-8' })
   expect(Object.keys(minimalEnv({}, {}, 'Europe/Copenhagen')).sort()).toEqual(['HOME', 'LANG', 'PATH', 'TZ'])
-  // 1.0.59: own PATH replaces the default, $PATH = it; inherited dirs follow; relative / empty dropped
+  // 1.0.59: own PATH replaces the default, $PATH = it; inherited dirs follow
   const P = (parent: string | undefined, own?: string) => minimalEnv({ PATH: parent } as any, own === undefined ? {} : { PATH: own }).PATH
   expect(P('/usr/bin:.:/home/user/.nvm/bin::bin')).toBe(`${DEFAULT_PATH}:/home/user/.nvm/bin`)
   expect(P('/x', '/opt/py/bin:$PATH:rel::')).toBe(`/opt/py/bin:${DEFAULT_PATH}:/x`)
@@ -223,7 +223,7 @@ test('a failure is not retried: the slot is spent, the schedule shows failed, th
   expect(x.runs()).toHaveLength(3)
   expect((await scheduleRows(x.h.host, at(4, 9), 'UTC'))[0]).toMatchObject({ state: 'paused', why: '3 failures in a row' })
   expect((await scheduleDoctorRows(x.h.host, at(4, 9), 'UTC'))[0]).toMatchObject({ ok: false })
-  // resuming a schedule that stopped itself is a request for the user's Approve, not a tool call's decision
+  // resuming a schedule that stopped itself is a request for the user's Approve
   const r = await scriptTool(x.h.host, D, { action: 'schedule', name: 'dep-audit', at: 'resume' })
   expect(r.text).toContain("waits for the user's Approve")
   expect((await readState(x.h.host)).items[0]!.status).toBe('paused')

@@ -1,4 +1,4 @@
-// "Restart desk" leaves the old desk open: the mod records it, names it in the new desk's first notice
+// "Restart desk" leaves the old desk open: the mod records it
 // background session that is certainly idle
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
@@ -27,7 +27,7 @@ function world(rows: any[] | null, rmExit = 0, closeOld?: string) {
     if (a[0] === 'agents') return state.rows ? { exitCode: 0, stdout: JSON.stringify(state.rows) } : { exitCode: 1, stdout: '', stderr: 'no service' }
     if (a[0] === 'stop') {
       if (state.stopExit !== 0) return { exitCode: 1, stdout: '', stderr: 'cannot stop' }
-      // a stopped background session stays listed (no pid) unless the spec says the listing drops it
+      // a stopped background session stays listed
       if (state.rows) state.rows = state.dropOnStop ? state.rows.filter(r => r.sessionId !== a[1]) : state.rows.map(r => (r.sessionId === a[1] ? { ...r, pid: 0, state: 'stopped', status: 'stopped' } : r))
       return { exitCode: 0, stdout: 'stopped' }
     }
@@ -344,7 +344,7 @@ test('only the recorded old desk id is ever stopped or removed: not another row,
       expect(w.rms(), name).toEqual([])
       expect(said, name).toContain('archive it in the Claude app')
     }
-    // the new desk is never the target: a restart recorded from the very session that is now running
+    // the new desk is never the target
     const n = world([bg({ sessionId: NEW, id: NEW.slice(0, 8) })], 0, mode)
     await n.restart(NEW)
     await oldDeskStep(n.h.host, NEW, 'start')

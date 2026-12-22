@@ -1,4 +1,4 @@
-// Stats computed by the mod: the rollup of the ledger (incremental, both schemas), rotation, the stats text
+// Stats computed by the mod: the rollup of the ledger (incremental, both schemas), rotation
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { dayOf, normalizeRow, rotateLedger, syncRollup } from './ledger'
@@ -132,7 +132,7 @@ test('repair: a legacy file that already holds 1.0 rows (what 1.0.5 produced) gi
   expect(await rotateLedger(g.host)).toEqual([])
   expect(g.files.get(`${L}/ledger-legacy.jsonl`)).toContain(String(NOON - 5000))
   expect(await statsText(g.host)).toContain('WARNING: ledger.jsonl starts at')
-  // the repair was NOT marked done (it was not safe): the next start tries again, and this time it works
+  // the repair was NOT marked done (it was not safe): the next start tries again
   expect(await g.store.get('ledger-repair.v')).toBeUndefined()
   g.host.fs.stat = size
   expect((await rotateLedger(g.host)).join('\n')).toContain('ledger repaired: 1 1.0 row(s)')
@@ -374,7 +374,7 @@ test('the desk spend on another model counts only what was spent AFTER the pin: 
   h.files.set(`${L}/config.json`, JSON.stringify({ desk: { model: 'sonnet' } }))
   h.files.set(`${L}/desk/pinned.json`, JSON.stringify({ at: PIN, model: 'sonnet' }))
   h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
-  // $7.28 on opus at 08:00 and a worker's opus request after the pin (a worker's model is its own choice)
+  // $7.28 on opus at 08:00 and a worker's opus request after the pin
   h.files.set(`${L}/ledger.jsonl`, row(NOON - 4 * 3_600_000, { role: 'desk', model: 'claude-opus-5-5', usd: 7.28 }) + row(NOON, { role: 'desk', agent: 'lean-agent:worker-opus', model: 'claude-opus-5-5', usd: 3 }) + row(NOON, { role: 'desk', model: 'claude-sonnet-5-5', usd: 1 }))
   expect(await modelMismatches(h.host)).toEqual([])
   const r = await modelRows(h.host)

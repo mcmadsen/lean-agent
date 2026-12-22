@@ -1,4 +1,4 @@
-// scripts/diagnose.mjs: the check the doctor skill runs when the desk tools are missing (plain node, no mod)
+// scripts/diagnose.mjs: the check the doctor skill runs when the desk tools are missing
 import { expect, test } from 'claude-code/testing'
 import { VERDICTS, collect, decide, diagnose, hhmm, render, stamp } from '../scripts/diagnose-core.mjs'
 import type { Ctx, Io, RunResult, Verdict } from '../scripts/diagnose-core.mjs'
@@ -339,12 +339,12 @@ test('MOD-SLOW counts only this session\'s last 60 minutes: old records alone gi
   expect(now.decision.verdict).toBe('MOD-SLOW')
   expect(now.lines[0]).toMatch(/^MOD-SLOW: a lean-agent step ran for 10 s: timer 10s #10 \(first-turn watch\)\. 14 slow steps in this session \(last 60 min\); the worst: timer 10s #10 \(first-turn watch\) 14 x 10 s/)
   expect(now.lines.filter(l => l.startsWith('history: '))).toEqual([])
-  // old and current together: the verdict counts the current ones only, the old ones are the history line
+  // old and current together: the verdict counts the current ones only
   const both = diagnose(ctx(world({ files: { [LOGF]: old + OLD_TIMER(NOW - 60_000).repeat(5) } })))
   expect(both.decision.verdict).toBe('MOD-SLOW')
   expect(both.lines[0]).toContain('5 slow steps in this session (last 60 min)')
   expect(both.lines.find(l => l.startsWith('history: '))).toContain('14 slow hooks before')
-  // another session's records are neither counted nor in the history; a record without a time is old
+  // another session's records are neither counted nor in the history
   expect(diagnose(ctx(world({ files: { [LOGF]: OLD_TIMER(NOW - 60_000).replace(SID, OTHER).repeat(9) } }))).lines.filter(l => l.startsWith('history: '))).toEqual([])
   expect(first(world({ files: { [LOGF]: JSON.stringify({ kind: 'slow', sid: SID, event: 'turn.start', ms: 30_000 }) + '\n' } }))).toMatch(/^NO-CAUSE-FOUND.*1 slow hook before/)
   // errors too: an old error is history, a recent one is MOD-CRASHED
@@ -403,7 +403,7 @@ test('MOD-BUSY: a start phase or an event-loop gap over 5 s in THIS session says
   expect(diagnose(ctx(world())).lines.join('\n')).toContain('start: no record for this session in logs/startup.json')
 })
 
-// ---- the old desk through the hooks of a live session: it is a desk (by folder), keeps its desk tools
+// ---- the old desk through the hooks of a live session: it is a desk (by folder)
 test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets carries the line', { timeoutMs: 20_000 }, async ($, on) => {
   resetLocks()
   resetViewCache()
@@ -418,7 +418,7 @@ test('the old desk keeps lean_doctor and lean_thread, and each prompt it gets ca
   on('tool.register', (_: any, e: any) => { tools.push(e.name); return { value: { tool: `mcp__lean-agent__${e.name}` } } })
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any) // (a desk claims desk.json at its start)
-  // Restart desk ran and the new desk S2 took over: desk.json names it, old-desk.json records this one
+  // Restart desk ran and the new desk S2 took over: desk.json names it
   h.files.set('/h/.lean-agent/desk.json', JSON.stringify({ sid: 'S2', startedSid: 'S2', startedAt: Date.parse('2026-11-30T09:41:00Z') }))
   h.files.set('/h/.lean-agent/desk/old-desk.json', JSON.stringify({ sid: 'S1', title: 'acme desk', restartedAt: Date.parse('2026-11-30T09:40:00Z'), newSid: 'S2', handover: true }))
   expect(tools).toContain('lean_doctor')

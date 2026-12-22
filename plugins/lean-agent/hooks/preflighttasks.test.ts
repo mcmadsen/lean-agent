@@ -1,4 +1,4 @@
-// The preflight's open tasks are the thread's own (preflight.ts taskIsAbout / openTasks), not the account's
+// The preflight's open tasks are the thread's own (preflight.ts taskIsAbout / openTasks)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { preflightText, refKeys, significantWords, taskIsAbout } from './preflight'

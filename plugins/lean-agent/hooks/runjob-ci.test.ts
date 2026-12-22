@@ -1,4 +1,4 @@
-// lean_run {ci}: the read-only CI check that waits inside the tool (runjob.ts), with canned az / gh JSON
+// lean_run {ci}: the read-only CI check that waits inside the tool (runjob.ts)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { CI_IDS_MAX, ciArgvOk, runCi } from './runjob'
@@ -210,7 +210,7 @@ test('a bad request runs nothing: write-ish or unknown fields, a bad host, id, o
   await expect(runCi(s.host, { ...ADO, id: 1, waitMinutes: 30 })).resolves.toBeDefined() // 30 is the top of the range
 })
 
-// ---- through the tool: a thread (and its workers) call lean_run {ci}; a bad one is a recorded refusal
+// ---- through the tool: a thread (and its workers) call lean_run {ci}
 test('lean_run {ci} through the engine: a result, an error on a failed run, a refusal for a', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })
   resetLocks()
@@ -245,7 +245,7 @@ test('lean_run {ci} through the engine: a result, an error on a failed run, a re
   expect(h.files.get(`${L}/refusals.jsonl`) ?? '').toContain('run-refused')
 })
 
-// ---- the engine counts a tool hook's own time (10 s per dispatch) and a $.clock.sleep is that time
+// ---- the engine counts a tool hook's own time
 // hook ("the hook outran its budget"), a wait through $.process.run costs it nothing
 test('lean_run {ci} waits through the process API: a $.clock.sleep inside the tool hook would', { timeoutMs: 20_000 }, async ($, on) => {
   const h = fakeHost(on, { orchestrate: true })

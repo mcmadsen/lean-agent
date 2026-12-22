@@ -1,4 +1,4 @@
-// The fallback command for the user's own shell (actionfallback.ts, 1.0.33): built from the request's params
+// The fallback command for the user's own shell (actionfallback.ts, 1.0.33)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { WHY_NOT_THREAD, fallbackCommand, fallbackText, looksSecret, shq } from './actionfallback'

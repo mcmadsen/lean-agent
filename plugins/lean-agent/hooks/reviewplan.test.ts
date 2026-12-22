@@ -1,5 +1,5 @@
 // 1.0.50: ONE up-front review plan (reviewplan.ts) instead of three questions (cost, range
-// whole-range green at A + gap-free green deltas A..B (reviews.ts pushReview). Canned input, made-up names.
+// whole-range green at A + gap-free green deltas A..B (reviews.ts pushReview). Canned input
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'
@@ -42,7 +42,7 @@ test('the stops of one big review (cost, wrong range) still exist as limits; the
   expect(restartsFor(REVIEW_PER_SESSION + 1)).toBe(1)
   // the user's yes (confirm) covers every limit of the same plan: no second question, no restart
   expect(await planStop(h.host, 't1', plan, true)).toBeNull()
-  // ... unless the plan itself changed: a new base (other merge base) or another area count is asked again
+  // ... unless the plan itself changed: a new base
   const moved = (await planStop(h.host, 't1', { ...plan, mb: 'c'.repeat(40) }, true))!
   expect(moved).toContain('the plan changed')
   expect(await planStop(h.host, 't1', { ...plan, mb: 'c'.repeat(40) }, true)).toBeNull() // and that answer covers the new plan
@@ -95,7 +95,7 @@ test('one prepare of a big PR with a wrong range and a cost above 2M asks ONE qu
   expect(yes.text).not.toContain('NOT started')
 })
 
-// the forge's file-count stop: a bare confirm on a first prepare and a scope argument never lift it.
+// the forge's file-count stop
 const forgeLimit = 'prepare: prepared 400 files, the forge lists 40: wrong range; not starting reviewers (PR 7)'
 test('planStop: a bare confirm with no stored plan does not lift the forge file-count stop; the', async () => {
   const h = fakeHost(null)

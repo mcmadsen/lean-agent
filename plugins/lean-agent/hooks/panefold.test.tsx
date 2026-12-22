@@ -50,7 +50,7 @@ const setUp = async (ui: any) => {
 }
 const texts = async (ui: any): Promise<string[]> => (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
 const buttons = async (ui: any): Promise<Array<{ key: string; text: string }>> => (await ui.findAll({ type: 'Button' })).map((b: any) => ({ key: String(b.key), text: String(b.text) }))
-// a fixture of every state at once: waiting (t1: a question), working (t2, with something unread), done
+// a fixture of every state at once: waiting (t1: a question), working (t2, with something unread)
 function everything(w: ReturnType<typeof world>) {
   w.thr('t1', { sid: SID(1) })
   w.thr('t2', { sid: SID(2), lastWake: w.h.clock.t - 5 * 60_000 })
@@ -73,12 +73,12 @@ test('1.0.33 everything is folded on the first render (a needs-you thread and a 
   await setUp(ui)
   const top = await topLevel(ui)
   expect(top.loose).toEqual([])
-  // 1.0.35: exactly THREE cards, header, Health and Sessions, in this order, and nothing after Sessions
+  // 1.0.35: exactly THREE cards, header, Health and Sessions, in this order
   expect(top.cards.map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])
   const body = await bodyOf(ui)
   expect(kids(body).map(c => keyOf(c))).toEqual(['header', 'health', 'toolbar'])
   for (const k of ['sec-more', 'new-thread', 'feedback', 'repair', 'sessions-cap', 'card-t1', 'card-t5', 'view-t1']) expect(await ui.find({ type: 'Button', key: k }), k).toBeFalsy()
-  // nothing is unfolded: every foldable title starts with the closed arrow, and there is no open one anywhere
+  // nothing is unfolded: every foldable title starts with the closed arrow
   const folded = await buttons(ui)
   expect(folded.filter(b => b.text.startsWith('▾'))).toEqual([])
   for (const k of ['sec-header', 'sec-health', 'sec-toolbar']) expect(folded.find(b => b.key === k)?.text.startsWith('▸'), k).toBe(true)
@@ -336,7 +336,7 @@ test('1.0.35 the Sessions card: folded it is ONE line, its title (the sort is na
   await openToolbar(ui)
   expect((await toolbarTitle(ui)).startsWith('▾')).toBe(true)
   for (const k of ['sort-active', 'sort-needs', 'sort-usage', 'sort-name', 'ack-all']) expect(await ui.find({ type: 'Button', key: k }), k).toBeTruthy()
-  // in this order inside the card: the sort chips, the tools (Hide all completed, hidden chip, ack all)
+  // in this order inside the card: the sort chips, the tools
   const inside = kids((await cardByKey(ui, 'toolbar'))!).find(k => keyOf(k) === 'tb-more')!
   const order = kids(inside).map(k => (keyOf(k) === 'tb-tools' ? 'tools' : isCard(k) ? keyOf(k) : k.type))
   expect(order.indexOf('tools')).toBeGreaterThan(0)

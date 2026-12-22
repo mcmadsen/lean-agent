@@ -208,7 +208,7 @@ test('Check PRs and a row\'s Check drop a PR read closed (list and thread rows) 
   await doJob(h, 'prcheck', args)
   expect(await rows()).toEqual([['t3'], [10], [10]])
   expect(await rows()).toEqual([['t3'], [10], [10]]) // (the next render too)
-  // a merged Azure DevOps PR whose thread has a work item: the job says where its question comes from
+  // a merged Azure DevOps PR whose thread has a work item
   h.files.set(`${L}/threads/t3/thread.json`, JSON.stringify({ id: 't3', project: 'app', state: 'open', pr: ADO, workItem: { id: 55 } }))
   h.files.set(`${L}/threads/t3/pr-check.json`, JSON.stringify({ ...SNAP, pr: 77, url: ADO.url, state: 'completed', card: true }))
   expect(((await doJob(h, 'prcheck', { threads: ['t3'], card: true })) as any).result.notices[1]).toBe('PR 77 merged: press Check PR on t3 for work item 55')

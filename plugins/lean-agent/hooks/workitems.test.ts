@@ -1,4 +1,4 @@
-// Work items and PRs belong to the task (workitems.ts, 1.0.31): extraction, set / correct, list text
+// Work items and PRs belong to the task (workitems.ts, 1.0.31): extraction, set / correct
 // a follow-up to a done thread, the WI -> threads map, find. Synthetic names and numbers only.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
@@ -44,7 +44,7 @@ test('extraction: the unambiguous forms are taken, a bare #123 and ambiguous tex
   expect(extractRefs('pull request 4271').pr).toEqual({ number: 4271 })
   expect(extractRefs('https://dev.azure.com/acme-org/project-A/_git/repo-x/pullrequest/4271').pr).toEqual({ number: 4271, host: 'azure', org: 'acme-org', project: 'project-A', repo: 'repo-x' })
   expect(extractRefs('https://github.com/acme/widgets/pull/321').pr).toEqual({ number: 321, host: 'github', repo: 'acme/widgets' })
-  // rejected: a bare number, an issue-like hash, a word that only looks like it, a number in a longer word
+  // rejected: a bare number, an issue-like hash, a word that only looks like it
   for (const bad of ['fix #123 soon', 'issue #4210', 'wifi 4210', 'version 4210', 'the 5687th try', 'AB#4210 only']) expect([bad, extractRefs(bad).workItem, extractRefs(bad).pr]).toEqual([bad, undefined, undefined])
   // two different work items: none is taken, a note says so
   const two = extractRefs('WI 1111 and WI 2222')
@@ -111,7 +111,7 @@ test('set tN workitem|pr corrects what a script took; none clears; the map file 
   expect((await call({ action: 'set', tN: 't1', workitem: 'junk' })).ok).toBe(false)
   expect((await call({ action: 'set', tN: 't1' })).ok).toBe(false)
   expect((await call({ action: 'set', tN: 't9', workitem: 5 })).text).toContain('no thread t9')
-  // the task's memory item: a fact, source script, scope task:wi-4211, one item however often it is set
+  // the task's memory item: a fact, source script, scope task:wi-4211
   await call({ action: 'set', tN: 't1', workitem: 4211 })
   await call({ action: 'set', tN: 't1', workitem: 4211, pr: 4272 })
   const items = (await readItems(h.host, '/h')).filter(i => i.scope === 'task:wi-4211')
@@ -212,7 +212,7 @@ test('send to a DONE thread restarts it by script with its handover and the text
   expect(bg[0]!.at(-1)).toContain('work item: 4210')
   expect(bg[0]!.at(-1)).toContain('also check the staging data')
   expect(row('t1').finished).toBeUndefined()
-  // closed: a follow-up reopens (since 1.0.35 a thread with no work item or PR too: see the end of this spec)
+  // closed: a follow-up reopens
   await call({ action: 'close', tN: 't1' })
   expect(row('t1').state).toBe('closed')
   bg.length = 0
@@ -225,7 +225,7 @@ test('send to a DONE thread restarts it by script with its handover and the text
   await call({ action: 'close', tN: 't2' })
   const p = await call({ action: 'send', tN: 't2', text: 'hello', internal: true } as any) // (the mod's own send: stays closed)
   expect(p.text).toContain('t2 is closed: message queued, no wake')
-  // 1.0.35 one continue path: the desk's send reopens a closed thread that has no work item or PR too
+  // 1.0.35 one continue path
   const q = await call({ action: 'send', tN: 't2', text: 'hello again' })
   expect(q.text).toContain('t2 was closed: reopened as a new session')
   expect(row('t2').state).toBe('open')

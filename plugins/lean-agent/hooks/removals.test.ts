@@ -1,4 +1,4 @@
-// Removals are explicit (1.0.40). Everything the mod takes out of a session by an env switch, a deny rule
+// Removals are explicit (1.0.40). Everything the mod takes out of a session by an env switch
 import { expect, test } from 'claude-code/testing'
 import { CAPABILITIES } from './capabilitydata'
 import { BASELINE_ASK, BASELINE_DENY } from './deskbaseline'
@@ -39,7 +39,7 @@ test('removals: every deny rule of the desk and of a thread is declared; the sta
   expect(missing([...THREAD_NEVER], keysFor('thread', 'deny'))).toEqual([])
   expect(stale(keysFor('thread', 'deny'), [...THREAD_NEVER])).toEqual([])
   expect(threadSettings().permissions.deny.sort()).toEqual([...THREAD_NEVER].sort())
-  // every built-in tool is either denied on the desk or one the desk may call (DESK_TOOLS, SendMessage)
+  // every built-in tool is either denied on the desk or one the desk may call
   for (const t of BUILTIN_TOOLS) expect([t, desk.permissions.deny.includes(t) || DESK_TOOLS.includes(t) || DESK_MOD_TOOLS.includes(t)]).toEqual([t, true])
   // the baseline in deskbaseline.ts
   expect(missing([...BASELINE_DENY], keysFor('desk', 'baseline-deny'))).toEqual([])
@@ -54,7 +54,7 @@ test('removals: every deny rule of the desk and of a thread is declared; the sta
 })
 
 test('removals: a desk-only removal never reaches a thread: what a thread start receives has no', () => {
-  // what a thread's start carries: its settings env (THREAD_ENV) and the --settings flag of its spawn
+  // what a thread's start carries: its settings env
   const flag = threadSpawnArgv()
   expect(flag[0]).toBe('--settings')
   const spawnEnv: Record<string, string> = JSON.parse(String(flag[1])).env

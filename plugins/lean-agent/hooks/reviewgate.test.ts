@@ -268,7 +268,7 @@ test('lean_review re-review: the second round gets the open findings and the del
   const r2 = await tool(h, { sha: H2, base: 'main', branch: 'feat', green: true, review: { ...base, fixed: [1] } })
   expect(r2.ok).toBe(true)
   expect(await greenReview(h.host, 'app', H2)).toBe(true)
-  // a sha nobody recorded is a delta start with no earlier findings; the head itself is not a delta start
+  // a sha nobody recorded is a delta start with no earlier findings
   const odd = await tool(h, { action: 'prepare', base: 'main', branch: 'feat', since: 'd'.repeat(40), level: 'full' })
   expect(odd.text).toContain('RE-REVIEW')
   expect(odd.text).not.toContain('the cache never expires')
@@ -329,7 +329,7 @@ test('a deletion-only hunk in the delta keeps a new major about removed code; li
   expect(run({ findings: [finding({ line: 31, text: 'the removed guard was needed' }), finding({ n: 2, line: 0, text: 'no line known for this one' })] }, c).open.map(f => f.severity)).toEqual(['major', 'major'])
 })
 
-// ---- the reviewer is sonnet; a high-risk diff gets two merged runs; opus only with the user's approval
+// ---- the reviewer is sonnet; a high-risk diff gets two merged runs
 const plainDiff = newFileDiff('src/plain.ts', 'export function plain1() {}')
 const reuseOf = (...names: string[]) => names.map(symbol => ({ symbol, candidate: '', verdict: 'justified-new', why: 'there is no other helper in this module that does this job' }))
 const riskSetup = () => setup({ '*': newFileDiff('src/auth.ts', 'export function alpha1() {}', 'export function beta2() {}', 'export function gamma3() {}', 'const token = secret') }, { '*': 'A\tsrc/auth.ts\n' })
@@ -400,7 +400,7 @@ test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is
   expect(one.text).toContain('two independent reviewer passes are required')
   expect(one.text).toContain('1 is still missing')
   expect(one.text).toContain(`the WHOLE unpushed range ${MB.slice(0, 8)}..${H2.slice(0, 8)}`)
-  // with the commits of the range known, the refusal says how many and names the never-reviewed oldest one
+  // with the commits of the range known
   const git = h.git.handler
   const first = 'd'.repeat(40)
   h.git.handler = (a: string[], c: Parameters<typeof git>[1]) => (a.join(' ').includes('rev-list') ? { exitCode: 0, stdout: `${first}\n${H2}\n` } : git(a, c))
@@ -421,7 +421,7 @@ test('lean_review record: a high-risk diff needs TWO reviewer runs: one block is
   expect(two.text).toContain('merged from 2 reviewer runs')
   expect(await greenReview(h.host, 'app', H2)).toBe(true)
   expect(rec(h, H2).findings.join('\n')).toContain('[2/2]')
-  // the merge action returns one block that record accepts unchanged; edited, it is no longer the merged one
+  // the merge action returns one block that record accepts unchanged; edited
   const m = await tool(h, { action: 'merge', reviews: [runA, runB] })
   expect(m.ok).toBe(true)
   expect(m.text).toContain('1 found by both [2/2]')

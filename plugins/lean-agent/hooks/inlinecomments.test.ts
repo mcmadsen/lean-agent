@@ -15,7 +15,7 @@ const ado = (extra: Record<string, unknown> = {}) => ({ kind: 'ado-pr-comment', 
 const gh = (extra: Record<string, unknown> = {}) => ({ kind: 'gh-pr-review-comment', params: { repo: 'acme/shop', pr: 7, body: 'This leaks the handle on the error path.', file: 'src/a.ts', line: 45, ...extra } })
 const edit = (a: number, n: number, kind = 'edit') => ({ changeType: kind, modifiedLineNumberStart: a, modifiedLinesCount: n, originalLineNumberStart: a, originalLinesCount: n })
 
-// what the "forge" answers; a spec changes it between the request and the approval (a push to the PR)
+// what the "forge" answers; a spec changes it between the request and the approval
 type World = { diffs: Record<string, unknown[] | null>; changes: unknown[]; ghFiles: unknown; ghPr: unknown; posts: { url: string; body: any; stdin: string }[]; diffCalls: any[]; ghPosts: { argv: string[]; stdin: string }[]; failPost: (n: number) => boolean }
 function setup() {
   const h = fakeHost(null)

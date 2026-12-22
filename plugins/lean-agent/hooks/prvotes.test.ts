@@ -195,7 +195,7 @@ test('gh-pr-review: an APPROVE of a PR the user wrote is refused (nothing writte
   expect(bad.ok).toBe(false)
   expect(bad.text).toContain('could not read the head commit')
   expect(u.w.log).toEqual([])
-  // request-changes on the user's own PR is allowed to be sent (only an approval of own work is refused)
+  // request-changes on the user's own PR is allowed to be sent
   const w = setup()
   w.w.author = 'the-user'
   expect((await approve(w, await ask(w, ghV()))).ok).toBe(true)

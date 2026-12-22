@@ -1,4 +1,4 @@
-// 1.0.52: a requested reviewer model and effort, end to end through the existing tools (no new tool field):
+// 1.0.52: a requested reviewer model and effort, end to end through the existing tools
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { threadTool } from './delivery'

@@ -152,7 +152,7 @@ test('learn with an explicit scope: broad: true widens a live path-limited line,
   const { h, tool } = rig()
   await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', paths: ['src/vault/**'] }] })
   expect((await readLessons(h.host, 'proj'))[0]!.paths).toEqual(['src/vault/**'])
-  // the same text again with broad: true: the live line becomes broad, paths [], and the answer says so
+  // the same text again with broad: true: the live line becomes broad, paths []
   const wide = await tool({ action: 'learn', checklist: [{ text: 'Never ship a feature flag without an owner', broad: true }] })
   expect(wide.text).toContain('now broad: stored with paths [] and applies to every change (was src/vault/**)')
   expect(wide.text).not.toContain('already there')

@@ -25,7 +25,7 @@ function fresh(on: any, cwd: string) {
   h.claude.handler = (a: string[]) => ({ exitCode: 0, stdout: a[0] === '--version' ? '2.0.0' : a[0] === 'agents' ? '[]' : '' })
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('command.run', () => ({}))
-  // (1.0.43: the pane shows the rows of a doctor check JOB: the spec leaves them where the job would
+  // (1.0.43: the pane shows the rows of a doctor check JOB
   return { h, start: async ($: any) => { await $.session.start({ cwd, surface: 'desktop', isInteractive: true } as any); await seedDoctor(h, ROOT) } }
 }
 const mkdirs = (h: any) => h.calls.filter((c: any) => c.argv[0] === 'mkdir').length
@@ -226,7 +226,7 @@ test('a pgrep that fails with a code other than 1 is not "app not running": the 
   await ui.unmount()
 })
 
-// an MCP server whose config references a variable the desk does not have (a plugin synced from claude.ai
+// an MCP server whose config references a variable the desk does not have
 function withUnsetServer(h: any) {
   const b = '/h/.claude/plugins/synced/b1'
   h.files.set(`${b}/manifest.json`, JSON.stringify({ plugins: [{ name: '16a0', generation: 2 }] }))

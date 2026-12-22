@@ -1,4 +1,4 @@
-// 1.0.41 remote-write-outcome-to-thread: a thread is told the OUTCOME of every remote write that is SENT
+// 1.0.41 remote-write-outcome-to-thread
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { relaxOwnTaskForSpecs } from './owntask'

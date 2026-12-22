@@ -5,7 +5,7 @@ import type { Who } from './scripts'
 import { resetLocks } from './threads'
 
 // A script audit's verdict used to be recorded only from the auditor's own Agent reply
-// record-audit passes the LEAN-AUDIT fields on as a tool call; decide falls back to the audit thread's report
+// record-audit passes the LEAN-AUDIT fields on as a tool call
 const T: Who = { kind: 'thread', id: 't1' }
 const T9: Who = { kind: 'thread', id: 't9' }
 const D: Who = { kind: 'desk' }
@@ -110,7 +110,7 @@ test('background hand-back: the audit thread passes the LEAN-AUDIT fields on wit
   const done = await scriptTool(h.host, D, { action: 'decide', name: 'count-lines', verdict: 'adopt', reason: 'the user said so' })
   expect(done.ok).toBe(true)
   expect(meta(h, DIR).status).toBe('adopted')
-  // a relay by the thread that proposed the script (and started the auditor itself) does not adopt either
+  // a relay by the thread that proposed the script
   const self = setup()
   await prop(self)
   await markAuditStarted(self.host, 't1', await brief(self))
@@ -136,7 +136,7 @@ test('background hand-back: the audit thread passes the LEAN-AUDIT fields on wit
 test('record-audit is refused: a wrong or missing sha, no auditor started, a caller that is not', async () => {
   const h = setup()
   await prop(h)
-  // no auditor was started: the mod saw nothing to record a verdict for (a thread cannot just assert one)
+  // no auditor was started: the mod saw nothing to record a verdict for
   expect((await record(h, T)).text).toContain('saw no auditor start')
   expect((await record(h, D)).text).toContain('saw no auditor start')
   expect(h.files.has(`${DIR}/meta.json`)).toBe(false)

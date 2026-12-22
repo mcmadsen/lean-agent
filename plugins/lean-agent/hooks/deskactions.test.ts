@@ -156,7 +156,7 @@ test('lean_report with an action stores a signed request, shows it in the inbox 
   expect(row.action).toEqual({ id: list[0]!.id, kind: 'ado-pr-reply', headline: list[0]!.headline })
   expect(row.state).toBe('working')
   expect(row.approval).toBeUndefined()
-  // the desk is told: ask the USER with the question from action-list, approve-action only after Approve
+  // the desk is told: ask the USER with the question from action-list
   expect(sent.join('\n')).toContain('lean_thread action-list')
   expect(sent.join('\n')).toContain('AskUserQuestion')
   expect(sent.join('\n')).toContain(`approve-action ${list[0]!.id}`)
@@ -309,7 +309,7 @@ test('a model-made approval is refused: no answer, a forged answer, a forged req
   await s.h.host.store.set('action.requests', [{ id: 'a1-9', thread: 't5', kind: 'gh-pr-comment', params: PARAMS['gh-pr-comment'], why: '', hash: hashOf('x'), ts: 1, exp: 9e15, sig: 'a'.repeat(64) }])
   expect((await approveAction(s.h.host, 'a1-9', s.tell)).ok).toBe(false)
   expect((await listActions(s.h.host))).toHaveLength(0)
-  // text the human typed under "Other" is no choice: a mixed or unclear one is no approval, and it is SAID
+  // text the human typed under "Other" is no choice: a mixed or unclear one is no approval
   const s2 = setup()
   const v2 = await ask(s2, 'gh-pr-comment')
   for (const label of ['Approve, Deny', 'tell me more first']) {

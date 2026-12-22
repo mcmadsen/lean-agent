@@ -1,4 +1,4 @@
-// Custom work item fields (1.0.56): config ado.extraFields, the guard, the approval text, the PATCH body
+// Custom work item fields (1.0.56): config ado.extraFields, the guard, the approval text
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, answerAction, approveAction, checkAction, resetActions } from './deskactions'
@@ -86,7 +86,7 @@ test('a field that is not allow-listed is refused naming ado.extraFields; with t
   expect(r.ok).toBe(false)
   expect(r.text).toContain('ado.extraFields')
   expect(w.hits).toHaveLength(0)
-  // the guard never extends the list: the write is checked again against the config before it is sent
+  // the guard never extends the list
   const w2 = world(EXTRA)
   const q = await w2.ask(upd({ 'Custom.ProductArea': 'Web' }))
   expect(q.ok).toBe(true)

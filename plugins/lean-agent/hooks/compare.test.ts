@@ -92,7 +92,7 @@ test('overhead: clean (lean-agent switched off by settings), thread-shaped and d
   const settings = JSON.parse(clean.args[clean.args.indexOf('--settings') + 1]!)
   expect(settings).toEqual({ enabledPlugins: { 'lean-agent@mk': false } })
   expect(clean.env).toEqual({ CLAUDE_CODE_PLUGIN_DIRS: '' })
-  // the thread column: a thread-shaped folder (removed afterwards), a desk column in the desk folder
+  // the thread column: a thread-shaped folder (removed afterwards)
   const th = seen.find(s => s.cwd?.includes('/threads/t9') && s.args.includes('Reply with OK.'))!
   expect(th.args).not.toContain('--settings')
   expect(th.args).not.toContain('--plugin-dir') // installed: the plugin loads by itself

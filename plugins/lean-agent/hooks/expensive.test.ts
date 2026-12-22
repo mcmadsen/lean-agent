@@ -86,7 +86,7 @@ test('a forged, edited or copied approval does not count; closing the thread rev
   // a longer expiry with the old signature
   await h.host.store.set('model.approvals.t1', { opus: { ...blob.opus, exp: blob.opus.exp + HOUR } })
   expect(await modelAllowed(h.host, 't1', 'opus')).toBe(false)
-  // no signature, a made-up one, the record of another thread, another family under the same signature
+  // no signature, a made-up one, the record of another thread
   await h.host.store.set('model.approvals.t1', { opus: { ...blob.opus, sig: '' } })
   expect(await modelAllowed(h.host, 't1', 'opus')).toBe(false)
   await h.host.store.set('model.approvals.t1', { opus: { ...blob.opus, sig: 'f'.repeat(64) } })
@@ -515,7 +515,7 @@ test('doctor: a high opus share is a FIX only while a thread is ON opus now, and
   expect(note).toContain('no thread runs on opus now')
   expect((await check(h.host, ROOT)).some(l => l.startsWith('FIX') && l.includes('opus is'))).toBe(false)
   expect(await statsText(h.host)).toContain('on opus now: none')
-  // a thread starts on opus again: the FIX is back and names only that one (t1 is closed and no longer named)
+  // a thread starts on opus again: the FIX is back and names only that one
   h.files.set(`${L}/threads/t5/thread.json`, JSON.stringify({ id: 't5', state: 'open', model: 'opus', effort: 'high' }))
   h.files.set(`${L}/threads/t2/thread.json`, JSON.stringify({ id: 't2', state: 'open', model: 'opus', effort: 'high' }))
   const fix = (await check(h.host, ROOT)).find(l => l.includes('opus is 70% of usage tokens'))!

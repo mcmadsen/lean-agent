@@ -3,7 +3,7 @@ import { fakeHost } from './fake'
 import { threadTool } from './delivery'
 import { fetchExternal } from './reviewext'
 
-// The range of a PR ref (1.0.31): the merge commit against its FIRST PARENT, never the old branch point
+// The range of a PR ref (1.0.31): the merge commit against its FIRST PARENT
 const L = '/h/.lean-agent'
 const [S, M, P1, T] = ['5', 'a', '1', '7'].map(c => c.repeat(40))
 function origin(merge: boolean) {

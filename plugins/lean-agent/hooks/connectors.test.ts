@@ -48,7 +48,7 @@ test('connectors per thread: a thread that asks for none starts with the switch 
   expect(r.text).toContain('connectors: off (none requested)')
   expect(await readConnectors(h.host, '/h', 't1')).toMatchObject({ on: false, names: [], mode: 'auto', why: 'none-requested' })
   expect(bg()[0]!.env).toBeUndefined() // (no spawn env: the --settings layer is what was checked live)
-  // the thread tool schema budget is at its cap: the decision is made from what a thread already carries
+  // the thread tool schema budget is at its cap
   expect(THREAD_ENV[CONNECTORS_ENV]).toBe('false')
   expect(threadSettings().env[CONNECTORS_ENV]).toBe('false')
   expect(JSON.parse(threadSpawnArgv()[1]!).env[CONNECTORS_ENV]).toBe('false')
@@ -143,7 +143,7 @@ test('restart recomputes the switch from the thread\'s current needs; a resume c
   // the needs are kept: a later restart without them in the call still asks
   await call({ action: 'restart', tN: 't1' })
   expect(flag(bg().at(-1)!)).toBe('true')
-  // a resume: exactly `claude --bg --resume <sid> -- <message>`, whatever the thread's start carried
+  // a resume: exactly `claude --bg --resume <sid> -- <message>`
   state.rows = [{ sessionId: SID, name: 't1 · a', cwd: '/h/.lean-agent/threads/t1', status: 'done', startedAt: 1 }]
   h.clock.t += 60_000
   const before = bg().length

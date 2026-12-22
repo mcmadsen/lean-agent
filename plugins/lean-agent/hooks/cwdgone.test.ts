@@ -26,7 +26,7 @@ test('safeRun: no cwd means the home folder; a spawn with a given cwd that is re
   expect(seen).toEqual([['mkdir', '/h', undefined], ['tee', '/h', 'rec'], ['git', '/repo', undefined]])
   // a rejection, as the spawn error was: callers' catch blocks read it as "could not run"
   await expect(safe(['git', 'status'], { cwd: '/removed/worktree' })).rejects.toThrow('folder /removed/worktree is gone')
-  // an ENOENT that is not about the folder (the command is missing, the folder exists), or any other error
+  // an ENOENT that is not about the folder (the command is missing, the folder exists)
   const noCmd = safeRun(async () => { throw new Error("posix_spawn 'nope' ENOENT") }, async () => '/h', async () => true)
   await expect(noCmd(['nope'], { cwd: '/repo' })).rejects.toThrow("posix_spawn 'nope' ENOENT")
   const other = safeRun(async () => { throw new Error('EACCES') }, async () => '/h', async () => false)

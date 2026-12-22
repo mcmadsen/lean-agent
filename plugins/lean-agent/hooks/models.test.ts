@@ -30,7 +30,7 @@ test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix
   expect(await readModelSettings(h.host, DESK)).toEqual({ model: 'sonnet', effort: 'medium' })
   expect(JSON.parse(h.files.get(DESK)!).theme).toBe('dark')
   expect((await check(h.host, '/p')).find(x => x.includes('desk model'))!.startsWith('ok')).toBe(true)
-  // the user's own desk.model in config.json wins: a sonnet file stays sonnet, an opus file follows it
+  // the user's own desk.model in config.json wins: a sonnet file stays sonnet
   const c = fakeHost(null)
   c.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   c.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { model: 'sonnet' } }))
@@ -42,7 +42,7 @@ test('the opus pin 1.0.10 and 1.0.11 wrote is replaced by sonnet / medium by fix
   c.files.set(DESK, JSON.stringify({ model: 'opus', effortLevel: 'high' }))
   expect((await check(c.host, '/p')).find(x => x.includes('desk model'))).toContain('want sonnet / medium (config.json desk)')
   expect((await fix(c.host, '/p')).lines).toContain('desk pinned to sonnet / effort medium (was opus / high: updated, config.json desk.model)')
-  // the user chose opus for the desk in config.json: that wins, an opus pin is kept and the check is ok
+  // the user chose opus for the desk in config.json: that wins
   const u = fakeHost(null)
   u.files.set('/p/opener/open-desk.sh', '#!/bin/sh\n')
   u.files.set('/h/.lean-agent/config.json', JSON.stringify({ desk: { model: 'opus', effort: 'high' } }))

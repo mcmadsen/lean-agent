@@ -324,7 +324,7 @@ test('the desk of the screenshot: every own-PR, own-work-item and review LINE is
   expect(lines.find(e => e.id === 'row:ownpr_t22_wi9022')).toMatchObject({ cats: ['workitem'], revocable: true, row: 'ownpr_t22_wi9022' })
   expect(lines.find(e => e.id === 'row:ownpr_t24_4324')!.covers).toContain('no active default behind it now')
   expect(lines.find(e => e.id === 'row:ownpr_t11_4001')!.covers).toContain('an older PR of the thread')
-  // a desk with ONLY stale lines (every thread closed): the 1.0.46 count was 0, and the button was not drawn
+  // a desk with ONLY stale lines (every thread closed): the 1.0.46 count was 0
   const s2 = setup()
   for (let i = 40; i < 43; i++) {
     s2.th(`t${i}`, { state: 'closed', pr: { ...PR_OWN, id: PRN(i), since: 500_000, how: 'it opened the PR' } })

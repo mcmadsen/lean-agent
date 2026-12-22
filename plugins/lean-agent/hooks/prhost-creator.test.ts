@@ -15,7 +15,7 @@ const mk = (id: number, mine: boolean): Pr => ({ pullRequestId: id, title: `chan
 const OWNER_IDS = [24, 18, 12, 9, 6, 3]
 const thirty = Array.from({ length: 30 }, (_, k) => mk(30 - k, OWNER_IDS.includes(30 - k)))
 
-// one comment per PR, by a reviewer: the counts' "seen" is then the number of PRs the model was given
+// one comment per PR, by a reviewer
 const threadsOf = (id: number) => [{ id: 1, status: 'active', properties: {}, comments: [{ id: 1, author: { uniqueName: 'rev@example.org' }, content: `Reuse helper number ${id} from src/lib/x.ts`, commentType: 'text' }] }]
 
 function rig(opts: { all?: Pr[]; serverFilters?: boolean; loggedIn?: boolean; failSkip?: number } = {}) {

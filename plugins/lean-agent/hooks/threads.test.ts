@@ -244,7 +244,7 @@ test('the private list follows projects.json on every action (resume, wake, list
   await call({ action: 'resume', tN: 't1' })
   expect(h.files.get(list)).toContain('path /r/vault2')
   expect(h.files.get(list)).not.toContain('/r/vault\n')
-  // atomic: temp file -> chmod 755 (wrappers) -> mv; no temp left behind; direct writes only go to temp names
+  // atomic: temp file -> chmod 755 (wrappers) -> mv; no temp left behind
   const argvs = h.calls.map((c: any) => c.argv)
   expect(argvs.some((a: string[]) => a[0] === 'chmod' && a[1] === '755' && /githooks\/.*\.tmp-/.test(a[2]!))).toBe(true)
   expect(argvs.some((a: string[]) => a[0] === 'mv' && a[3] === list)).toBe(true)

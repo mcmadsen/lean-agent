@@ -1,5 +1,5 @@
 // A user's MCP server (here: "acme-metrics"
-// visible: scopes, the mirror into a thread, the connectors switch, tolerant names, a 1000-tool server
+// visible: scopes, the mirror into a thread, the connectors switch, tolerant names
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { leanThread, resetLocks } from './threads'
@@ -44,7 +44,7 @@ test('allow-mcp names are tolerant: case, - _ . and spaces, the tool prefix and 
   for (const spec of ['Acme-Metrics', 'acme_metrics', 'acme.metrics', 'acme metrics', 'ACMEMETRICS', 'mcp__acme-metrics__']) expect([spec, nameMatches(spec, 'acme-metrics')]).toEqual([spec, true])
   expect(nameMatches('claude.ai Acme', 'claude_ai_Acme')).toBe(true) // (as before)
   expect(nameMatches('acme', 'plugin_acme_acme')).toBe(true)
-  // a host names a server by its registrable label only (not a sub-domain, not a label of another vendor)
+  // a host names a server by its registrable label only
   expect(nameMatches('acme.co.uk', 'acme')).toBe(true)
   for (const [spec, server] of [['github.acme.example', 'github'], ['acme.co.uk', 'co'], ['api.acme.example', 'api'], ['acme.example.com', 'acme']] as const) expect([spec, nameMatches(spec, server)]).toEqual([spec, false])
   // not too loose: a part of a word, another vendor, the tld alone

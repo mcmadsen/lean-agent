@@ -34,7 +34,7 @@ const line = (o: any = {}) =>
   `LEAN-AUDIT ${JSON.stringify({ name: 'count-lines', verdict: 'adopt', reads: [], writes: [], network: false, deletes: false, secrets: false, hardcoded: [], deterministic: true, errors_handled: true, generalises: true, changes: [], reason: '', ...o })}`
 // the audit line gets the sha256 of what is stored, as a real auditor copies it from the brief
 const audited = async (host: any, by: string, text: string, prompt: string) => audited0(host, by, await withSha(host, text), prompt)
-// the prompt is exactly the brief the mod generated for the script (the candidate's, or the waiting update's)
+// the prompt is exactly the brief the mod generated for the script
 const brief = async (h: any, name = 'count-lines') => {
   const r = await scriptTool(h.host, T, { action: 'audit', name })
   return r.ok ? briefBlock(r.text) : `no brief for ${name}`

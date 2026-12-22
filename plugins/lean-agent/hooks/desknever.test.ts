@@ -25,7 +25,7 @@ export function verdict(cls: Cls, o: Ops, maxRead: number, lim: (typeof LIMITS)[
   return bad
 }
 
-// one steady-state run of a handler in a desk with `folders` thread folders (15 of them live): what it did
+// one steady-state run of a handler in a desk with `folders` thread folders (15 of them live)
 async function measure(row: (typeof ROWS)[number], folders: number): Promise<{ ops: Ops; maxRead: number; ms: number }> {
   resetLocks()
   resetAgentsMemo()
@@ -83,8 +83,8 @@ test('the table lists every timer the desk registers, in order, with its period 
 
 // ---- the desk's tool actions, through the engine (the real hook, the real tool call)
 export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; max?: Partial<(typeof LIMITS)[Cls]>; call?: ($: any) => Promise<any> }[] = [
-  // the desk's hook kinds that run on EVERY prompt and tool call (a hook that stalls here stalls the desk)
-  // light since 1.0.46: the desk table (desktable.ts) reads the live threads' ledgers on every prompt
+  // the desk's hook kinds that run on EVERY prompt and tool call
+  // light since 1.0.46: the desk table
   { tool: 'hook', input: { action: 'prompt.submit' }, cls: 'light', max: { processes: 0, fsOps: 100, lists: 2 }, call: $ => $.prompt.submit({ text: 'show me the list', origin: { kind: 'composer' } } as any) },
   { tool: 'hook', input: { action: 'tool.call (a guarded Read)' }, cls: 'instant', call: $ => $.tool.call({ tool: 'Read', file_path: '/r/x.ts' } as any) },
   { tool: 'hook', input: { action: 'tool.call (a Bash command)' }, cls: 'instant', call: $ => $.tool.call({ tool: 'Bash', command: 'ls' } as any) },
@@ -119,7 +119,7 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_thread', input: { action: 'inbox' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'inbox', text: 'notes' }, cls: 'light' },
   { tool: 'lean_thread', input: { action: 'list' }, cls: 'report', max: { processes: 5, fsOps: 1100, lists: 28 } },
-  // 1.0.48: the pane as tables: the cached view (O(live threads)), the doctor rows and the desk table
+  // 1.0.48: the pane as tables: the cached view (O(live threads))
   { tool: 'lean_thread', input: { action: 'overview' }, cls: 'light', max: { processes: 2, fsOps: 700, lists: 13 } }, // (the git hooks refresh every lean_thread call makes; the cold view build and the table)
   { tool: 'lean_thread', input: { action: 'overview (view cached)' }, cls: 'light', max: { processes: 2, fsOps: 130, lists: 2 }, call: $ => $.tool.call({ tool: 'mcp__lean-agent__lean_thread', action: 'overview' } as any) }, // (the view is cached by the row above: only the table is read)
   { tool: 'lean_thread', input: { action: 'projects' }, cls: 'report', max: { processes: 3, fsOps: 100, lists: 2 } },

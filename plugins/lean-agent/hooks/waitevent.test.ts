@@ -98,7 +98,7 @@ test('W1 the open-TODO rule and keep-going never fire for a thread that waits by
   expect(await end(h, WAIT_TEXT)).toBe('none') // open TODO 2, keep-going on, and still: it waits for the push
   expect(await end(h, 'Going on with the next item.')).toBe('none')
   expect(pend(h)).toEqual({})
-  // the same text, the push has happened: nothing waits, the conditional text gets the reminder (W3)
+  // the same text, the push has happened: nothing waits, the conditional text gets the reminder
   hist(h, { ts: T0 - 1_000, kind: 'push', sha: '1a2b3c4', ok: true })
   expect(await end(h, WAIT_TEXT)).toBe('remind')
   // the timer re-checks: a record that appeared meanwhile cancels it

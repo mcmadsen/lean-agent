@@ -1,4 +1,4 @@
-// 1.0.49: adopted scripts used through lean_run count; a script's rule line is never dropped silently
+// 1.0.49: adopted scripts used through lean_run count
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, withSha } from './fake'
 import { readJsonl } from './state'

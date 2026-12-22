@@ -166,7 +166,7 @@ test('a hung step is given up after its timeout and the rest of the setup still 
 test('a second session.start in the same process registers by name again, never twice under one', { timeoutMs: 20_000 }, async ($, on) => {
   const s = await start($, on, '/h/lean-agent-desk')
   await $.session.start({ cwd: '/h/lean-agent-desk', surface: 'desktop', isInteractive: true } as any)
-  // the engine replaces a tool registered under the same name: two registrations of a name are one tool
+  // the engine replaces a tool registered under the same name
   expect(new Set(s.reg).size).toBe(5)
   expect(s.reg.length).toBe(10)
 })

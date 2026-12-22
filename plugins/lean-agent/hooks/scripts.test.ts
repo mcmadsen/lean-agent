@@ -692,7 +692,7 @@ test('an auditor call is handed on unchanged (never a rewrite); a foreground rep
   expect(seen[0].run_in_background).toBe(false)
   expect(JSON.stringify(r.context)).toContain('cl-a: audited') // the verdict came with the reply and is recorded
   expect(meta(s.h, `${CAND.replace('count-lines', 'cl-a')}`).audit.network).toBe(true)
-  // no field / a background request: the call is NOT rewritten (the engine sees exactly what the thread sent)
+  // no field / a background request: the call is NOT rewritten
   const n1: any = await $.tool.call({ tool: 'Agent', subagent_type: 'auditor', prompt: await brief('cl-b') } as any)
   expect(n1.deny).toBeUndefined()
   expect('run_in_background' in seen[1]).toBe(false)
@@ -700,7 +700,7 @@ test('an auditor call is handed on unchanged (never a rewrite); a foreground rep
   expect(seen[2].run_in_background).toBe(true)
   await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:reader-haiku', prompt: 'x' } as any)
   expect('run_in_background' in seen[3]).toBe(false)
-  // a background launch ("Async agent launched"): no verdict, and the thread is told to use record-audit
+  // a background launch ("Async agent launched"): no verdict
   reply = () => 'Async agent launched. output_file: /x'
   const lost: any = await $.tool.call({ tool: 'Agent', subagent_type: 'lean-agent:auditor', prompt: await brief('cl-d'), run_in_background: true } as any)
   expect(JSON.stringify(lost.context)).toContain('its verdict was NOT recorded')

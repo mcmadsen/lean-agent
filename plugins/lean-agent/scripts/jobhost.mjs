@@ -2,7 +2,7 @@
 // the analysis code of the mod runs in a detached process without the mod. Store: a small JSON file under ~/.lean-agent/jobs/store.json (the mod's own
 // store is not reachable from here; the job only reads and writes keys of its own).
 import { spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, statSync, lstatSync, realpathSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, statSync, lstatSync, realpathSync, renameSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 export function nodeHost(home) {
@@ -60,7 +60,9 @@ export function nodeHost(home) {
       get: async k => loadStore()[k],
       set: async (k, v) => {
         mkdirSync(dirname(storeFile), { recursive: true })
-        writeFileSync(storeFile, JSON.stringify({ ...loadStore(), [k]: v }))
+        const tmp = `${storeFile}.${process.pid}.tmp` // (1.0.66: jobs run side by side: read again, write a temp file, rename)
+        writeFileSync(tmp, JSON.stringify({ ...loadStore(), [k]: v }))
+        renameSync(tmp, storeFile)
       },
     },
   }

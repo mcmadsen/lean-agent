@@ -40,7 +40,7 @@ function setup(opts: { thread?: Record<string, unknown>; config?: unknown; remot
 }
 type S = ReturnType<typeof setup>
 const history = (s: S) => s.h.files.get(`${L}/threads/t5/history.jsonl`) ?? ''
-// a request, then whether the default sent it at once; a request that is not covered waits for the user
+// a request, then whether the default sent it at once
 const go = async (s: S, kind: string, params: Record<string, unknown>, thread = 't5') => {
   const made = await addActionRequest(s.host, thread, kind === 'batch' ? { kind, items: params.items, why: 'the PR round' } : { kind, params, why: 'the PR round' })
   expect(made.ok, made.text).toBe(true)

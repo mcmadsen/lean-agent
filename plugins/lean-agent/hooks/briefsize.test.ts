@@ -127,7 +127,7 @@ test('1.0.44 no false alarm: logs, lock and integrity files, dependency folders 
   const c = await sourceBytes(h.host, ['data/big.txt'], [wt], '/h')
   expect(c.bytes).toBe(FILE_CAP_BYTES)
   expect(c.largest[0]).toEqual({ name: 'big.txt', bytes: FILE_CAP_BYTES, real: 6_300_000 })
-  // a project that sits in a folder called build is not a build folder: only the path below the root counts
+  // a project that sits in a folder called build is not a build folder
   h.files.set('/w/build/proj/src/a.ts', 'a'.repeat(1000))
   expect((await sourceBytes(h.host, ['src/a.ts'], ['/w/build/proj'], '/h')).files).toBe(1)
   expect((await sourceBytes(h.host, ['build/out.js'], [wt], '/h')).skipped).toBe(0) // (build/out.js does not exist: nothing found, nothing skipped)
@@ -156,7 +156,7 @@ test('1.0.44 no false alarm: a brief that only lists, deletes, moves or archives
   expect(listOnly(`Delete the stale worktree and the files ${SRC36}`)).toBe(true)
   expect(listOnly('Remove all console.log from src/**/*.ts')).toBe(false)
   expect(listOnly('Delete the legacy auth module')).toBe(false)
-  // the same files with a reading verb are estimated (36 sources, capped files): the real refactor warns
+  // the same files with a reading verb are estimated (36 sources, capped files)
   const real = await at(`Refactor ${SRC36} so that every module uses the new loader, all of them.`)
   expect(real).not.toBeNull()
 })

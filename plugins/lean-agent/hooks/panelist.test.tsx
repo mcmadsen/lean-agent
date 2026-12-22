@@ -1,4 +1,4 @@
-// The desk pane's session list and Health card as drawn (1.0.32): the order of the rows, the sort chips
+// The desk pane's session list and Health card as drawn (1.0.32): the order of the rows
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'
 import { openHeader, openSessions, openToolbar, toolbarLine, toolbarTitle } from './panetools'
@@ -19,7 +19,7 @@ function world(on: any) {
   resetViewCache()
   const h = fakeHost(on)
   h.clock.t = 1000 * HOUR
-  // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup
+  // what the setup copies from the plugin
   templates(h, ROOT, '# {{id}}', true)
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? { exitCode: 0, stdout: '[]' } : { exitCode: 0, stdout: '' })
   const kv = new Map<string, unknown>()
@@ -205,7 +205,7 @@ test('Health: folded on startup; quiet and grey ("Health: all good", no chip) wh
   expect(await bordered('error')).toBe(0)
   expect(await ui.find({ type: 'Text', text: 'Needs a fix' })).toBeFalsy()
   await ui.unmount()
-  // a heads-up that needs the user (the rules cap): amber, one finding, the chip says "1 fix"; still folded
+  // a heads-up that needs the user (the rules cap): amber, one finding, the chip says "1 fix"
   h.files.set(`${L}/notices/rules-cap.txt`, 'rules synthetic: 1 over the size cap, still loaded\n')
   resetViewCache()
   ui = await $.ui.mount(PANE as any)

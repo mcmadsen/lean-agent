@@ -1,4 +1,4 @@
-// A covered request must not send unseen or against a newer instruction (sendhold.ts): synthetic ids
+// A covered request must not send unseen or against a newer instruction (sendhold.ts)
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, listActions, resetActions, runStanding, usedOf, usedStrict } from './deskactions'
@@ -140,7 +140,7 @@ test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the
   const s = await setup()
   const a = await ask(s, REPLY)
   await s.run(a)
-  // the desk cancels (lean_thread action-cancel, text = reason): the notice says so, with the reason
+  // the desk cancels (lean_thread action-cancel, text = reason): the notice says so
   const sent: string[] = []
   const r = await leanThread(s.h.host, '/p', { action: 'action-cancel', id: a, text: 'it contradicts the PR description' })
   expect(r.ok, r.text).toBe(true)
@@ -165,7 +165,7 @@ test('1.0.35: the thread is told WHO cancelled: the desk with its reason, or the
   await cancelHeld(u.h.host, d, u.tell)
   expect(u.told.join('\n')).toContain('cancelled by the user before it was sent')
   expect(u.told.join('\n')).not.toContain('by the desk')
-  // extend once: the window grows by one hold length, a second extension is refused, then it goes out
+  // extend once: the window grows by one hold length, a second extension is refused
   const x = await setup()
   const e = await ask(x, REPLY)
   await x.run(e)

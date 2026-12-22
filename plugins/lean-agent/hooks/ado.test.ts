@@ -4,7 +4,7 @@ import { fakeHost } from './fake'
 import { ADO_HELPER, runSummary, runText } from './runjob'
 import { checkTarget, parseOrigin, run, waitMs } from '../scripts/ado-core.mjs'
 
-// The built-in Azure DevOps helpers (docs/ado-helpers.md): made-up threads and builds, a fake az + clock
+// The built-in Azure DevOps helpers (docs/ado-helpers.md): made-up threads and builds
 const T = { org: 'org-a', project: 'proj-a', repo: 'repo-a' }
 const C = (id, content, o = {}) => ({ id, content, author: { displayName: o.by ?? 'user-a' }, publishedDate: '2026-01-02T10:00:00Z', commentType: o.type ?? 'text', parentCommentId: o.parent, isDeleted: o.del })
 const fx = (file, line, side = 'right') => ({ filePath: file, [`${side}FileStart`]: { line } })
@@ -95,7 +95,7 @@ test('no token in any answer; no login ends at once', async () => {
   }
   const g = fake(() => Object.assign(new Error('no Azure DevOps login: az login'), { fatal: true }))
   expect(await g.go(['pr', '--pr', '7'])).toEqual({ code: 2, text: 'could not read from Azure DevOps: no Azure DevOps login: az login' })
-  // merged, but its builds cannot be read: never "none found"; pending, then exit 1 naming the error
+  // merged, but its builds cannot be read: never "none found"; pending
   const nb = u => (u.includes('/pullRequests/') ? PR({ status: 'completed', lastMergeCommit: { commitId: 'abc' } }) : new Error('403 no Build read'))
   expect((await fake(nb).go(['pr', '--pr', '7', '--minutes', '0'])).text).toContain('(last read: 403 no Build read)')
   expect(await fake(nb).go(['pr', '--pr', '7'])).toEqual({ code: 1, text: 'PR 7 completed (merged into main as abc); its builds could not be read (403 no Build read)' })

@@ -41,7 +41,7 @@ test('switching it off removes the ask the baseline added, never one the user wr
   h.files.delete(CFG)
   await ensureDeskBaseline(h.host)
   expect(parsed(h).permissions.ask).toEqual(['Bash'])
-  // the user's own ask: present before the baseline ran, so never recorded as ours and never removed
+  // the user's own ask: present before the baseline ran
   const u = fakeHost(null)
   u.files.set(FILE, JSON.stringify({ permissions: { ask: ['Skill', 'Bash'] } }))
   await ensureDeskBaseline(u.host)

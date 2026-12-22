@@ -1,4 +1,4 @@
-// A thread's create of a work item is checked against what the task already has (stored work item -> refused
+// A thread's create of a work item is checked against what the task already has
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, answerAction, approveAction, listActions, resetActions, rulesKinds } from './deskactions'
@@ -79,7 +79,7 @@ test('create with no stored work item: the store\'s matches (same PR, same title
   expect(c.request!.why).not.toContain('logo')
   expect(f.bodies[0]).toContain('@Me')
   expect(f.wrote).toEqual([]) // nothing was written
-  // nothing like it / no items / the read failed: said in one line, the request still goes to the user
+  // nothing like it / no items / the read failed: said in one line
   expect((await world({}, undefined, { items: [[9811, 'Update the logo', 'New']] }).ask(CREATE)).request!.why).toContain('none of your 1 active items looks like it')
   expect((await world({}, undefined, { items: [] }).ask(CREATE)).request!.why).toContain('no active work item assigned')
   expect((await world({}, undefined, { wiqlFails: true }).ask(CREATE)).request!.why).toContain('your active work items could not be read')
@@ -145,7 +145,7 @@ test('after a PR is opened (1.0.56): a User Story is never linked or moved; a Ta
   const read = world({ workItem: { id: 4210, project: 'Shop App' } }, undefined, { type: 'User Story' })
   await recordPushPr(read.h.host, 't5', PRURL)
   expect(await listActions(read.h.host)).toHaveLength(0)
-  // Reviewing is not a state of this Task: the closest review state of the type, else the link alone
+  // Reviewing is not a state of this Task: the closest review state of the type
   const task = world({ workItem: { id: 4210, project: 'Shop App', type: 'Task' } }, undefined, { states: ['To Do', 'In Progress', 'Done'] })
   await recordPushPr(task.h.host, 't5', PRURL)
   const open = await listActions(task.h.host)
@@ -240,7 +240,7 @@ test('1.0.60 after the merge: ONE update of the own Task / Bug, only what differ
   const [a] = await listActions(w.h.host)
   expect(a!.text).toBe(`area ${M} proj-a\\Team-A\niteration ${M} proj-a\\Current\nstate (from config workitems.mergedState): Resolved`)
   expect(await afterPrMerged(w.h.host, 't5', 12, Y)).toBeNull()
-  // the script default (a Task: Closed); unreadable states take the mark back; the PR check asks again
+  // the script default (a Task: Closed); unreadable states take the mark back
   const t = world(ROW, {}, { type: 'Task' })
   expect(await afterPrMerged(t.h.host, 't5', 12, { ...Y, states: async () => null })).toContain('could not be read')
   expect(row(t).afterMerge).toBeUndefined()

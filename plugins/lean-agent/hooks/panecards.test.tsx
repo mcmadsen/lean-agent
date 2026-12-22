@@ -1,4 +1,4 @@
-// The desk pane's sections: Waiting, thread cards (state, branch, review verdict, cost), the widget glance
+// The desk pane's sections: Waiting, thread cards (state, branch, review verdict, cost)
 // section empty. Everything is synthetic: thread titles, branches, shas and numbers are made up.
 import { expect, test } from 'claude-code/testing'
 import { fakeHost, ROOT, pane, templates } from './fake'
@@ -27,12 +27,12 @@ function world(on: any = null, agents: any[] = []) {
   resetLocks()
   resetViewCache()
   const h = (cur = fakeHost(on))
-  // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup
+  // what the setup copies from the plugin
   templates(h, ROOT, '# {{id}}', true)
   h.claude.handler = (a: string[]) => (a[0] === 'agents' && a[1] === '--json' ? { exitCode: 0, stdout: JSON.stringify(agents) } : { exitCode: 0, stdout: '' })
   if (on) {
     on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
-    // the mod's own store beneath the pane: the review key is the one the spec signs with (see `review`)
+    // the mod's own store beneath the pane: the review key is the one the spec signs with
     on('store.get', (_: any, e: any) => ({ value: e.key === 'review.key' ? KEY : undefined }))
     on('store.set', () => ({ value: undefined }))
     // the engine's answer to $.ui.open: placed; what a button opened is kept for the specs

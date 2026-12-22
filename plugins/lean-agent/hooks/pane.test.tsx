@@ -21,7 +21,7 @@ function setup(on: any = null, rows: any[] = []) {
   resetViewCache()
   const h = (cur = fakeHost(on))
   const f = (p: string, o: unknown) => h.files.set(`/h/.lean-agent/${p}`, typeof o === 'string' ? o : JSON.stringify(o))
-  // what the setup copies from the plugin: with these a press of "Set up lean-agent" finishes the setup
+  // what the setup copies from the plugin
   templates(h, ROOT, '# {{id}}', true)
   f('goals.json', { t1: { text: 'ship it', ts: 1_000_000 }, t2: { text: 'old goal', ts: 1 } })
   f('desk/inbox.jsonl', [{ ts: 1, from: 't1', kind: 'report', text: 'first done' }, { ts: 2, from: 't2', kind: 'ask', text: 'which db?' }].map(r => JSON.stringify(r)).join('\n') + '\n')
@@ -37,7 +37,7 @@ function setup(on: any = null, rows: any[] = []) {
   if (on) on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   return h
 }
-// 1.0.32: a card's other actions (Resume, Close, Restart, Start) and its messages are on its unfolded part
+// 1.0.32: a card's other actions
 const openMore = (ui: any, id: string) => openCard(ui, id)
 // the fake home is not set up
 const setUp = async (ui: any) => {
@@ -691,7 +691,7 @@ test('Restart desk (1.0.33): one tap, no second confirm; the handover is written
   await ui.unmount()
 })
 
-// (deskcompact.test.ts covers the compaction states; here the desk's context size comes from a request
+// (deskcompact.test.ts covers the compaction states
 test('header card: the Restart desk button is always on its line (under the limit too), folded', { timeoutMs: 20_000 }, async ($, on) => {
   const feed = deskFeed(on)
   const h = setup(on, [])
@@ -738,7 +738,7 @@ test('header card: the Restart desk button is always on its line (under the limi
   expect(await ui.find({ type: 'Text', text: /restarting the desk|opens by itself|over its limit|\/compact/ })).toBeFalsy()
   expect((await ui.findAll({ type: 'Text' })).some((t: any) => t.props?.color === 'error' || t.props?.color === 'red')).toBe(false)
   expect(await ui.find({ type: 'Button', key: 'restart-desk' })).toBeTruthy()
-  // the user's click above the limit works exactly as built: the handover is written and a new desk is opened
+  // the user's click above the limit works exactly as built
   await ui.press({ key: 'restart-desk' })
   expect(h.files.get('/h/.lean-agent/desk/handover.md')).toContain('# Desk handover')
   expect(h.calls.filter((c: any) => c.argv[0] === 'open')).toHaveLength(1)
@@ -783,7 +783,7 @@ test('a USER restart ignores the automatic guards (the 30 min gap, the per-day c
   expect(h.files.get('/h/.lean-agent/desk/handover.md')).toContain('# Desk handover')
   expect(h.calls.filter((c: any) => c.argv[0] === 'open')).toHaveLength(1)
   expect(JSON.parse(h.files.get('/h/.lean-agent/desk/auto-restarts.json')!).runs).toHaveLength(12)
-  // the floor: the button is a dim line now, the command refuses with the same words, nothing more opens
+  // the floor: the button is a dim line now, the command refuses with the same words
   expect(await ui.find({ type: 'Button', key: 'restart-desk' })).toBeFalsy()
   expect((await ui.find({ type: 'Text', text: /^restart in \d+ s$/ }))?.text).toBe('restart in 60 s')
   const r: any = await $.command.run({ command: 'lean-agent-restart-desk', surface: 'desktop' } as any)

@@ -1,5 +1,5 @@
-// The pane's session list and Health card, without an engine: the order (last activity, waiting first, cost
-// settings, what Health says when folded, and the level of the own-PR notice. Everything is synthetic.
+// The pane's session list and Health card, without an engine: the order
+// settings, what Health says when folded
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { DEFAULT_DIR, ageText, canHide, capItems, completed, effectiveDir, isHidden, itemsOf, modelChip, needsUser, paneConfig, readHidden, saveHidden, saveSort, saveSortDir, sortItems } from './panelist'

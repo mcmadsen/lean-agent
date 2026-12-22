@@ -1,4 +1,4 @@
-// Work item writes (1.0.38): more fields, one write for assignee + state, the thread's own created items
+// Work item writes (1.0.38): more fields, one write for assignee + state
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { addActionRequest, actionListText, answerAction, approveAction, checkAction, listActions, questionOf, resetActions } from './deskactions'
@@ -266,7 +266,7 @@ test('assign to me: "me" and "@me" are the signed-in Azure DevOps identity (read
   // the signed-in account itself needs no lookup
   await ok(w, upd(4212, { assignedTo: 'JOE@example.test' }))
   expect(w.reads).not.toContain('identities')
-  // a display name or an address of another identity is looked up, and the account name is what is sent
+  // a display name or an address of another identity is looked up
   const ann = await ok(w, upd(4213, { assignedTo: 'Ann Example' }))
   expect(ann.text).toContain('assignedTo: ann@example.test')
   expect(w.reads).toContain('identities')
@@ -313,7 +313,7 @@ test('review fixes: text rules run on a batch; every spelling of assignedTo is r
   const b = await ok(w, { kind: 'batch', items: [task('T', { description: 'See #123 for the background.' }), upd(4210, { acceptanceCriteria: 'Fixes #456' })] })
   expect(b.notes?.join(' ')).toContain('#123')
   expect(b.notes?.join(' ')).toContain('#456')
-  // the reference name and another case are the same field: resolved, or refused before anything is shown
+  // the reference name and another case are the same field: resolved
   const sys = await ok(w, upd(4211, { 'System.AssignedTo': 'me' }))
   expect(sys.text).toContain('assignedTo: joe@example.test')
   const w2 = world()

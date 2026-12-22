@@ -114,7 +114,7 @@ test('a hook that vetoes every time ends in the handover file and the /compact l
   expect(v.seen.status).toEqual(['desk context 250k: type /compact (or start a new desk session; it reads the handover)'])
   expect(v.seen.notes).toBe(1)
   expect(h.files.get(`${L}/notices/desk-compaction.txt`)).toContain('always no')
-  // the user compacts by hand: the context is small again, the line, the notice and the doctor row are gone
+  // the user compacts by hand: the context is small again, the line
   const low = deskDeps({ tokens: 20_000 })
   expect(await deskTick(h.host, low.deps)).toBe('quiet')
   expect(low.seen.status).toEqual([''])
@@ -226,7 +226,7 @@ test('a transient rejection is recorded and tried again at the turn end before t
   expect(h.files.has(`${L}/desk/handover.md`)).toBe(true)
   expect(n).toBe(2)
   expect(deskRetryWanted()).toBe(false)
-  // the context fell below the limit (a new session or a compaction by hand): the line is cleared, once
+  // the context fell below the limit (a new session or a compaction by hand): the line is cleared
   const low = deskDeps({ tokens: 20_000 })
   expect(await deskTick(h.host, low.deps)).toBe('quiet')
   expect(low.seen.status).toEqual([''])
@@ -310,7 +310,7 @@ test('a handover is consumed by a NEW desk session only: the session that wrote 
   expect(md).toContain('# Desk handover')
   expect(md.trimEnd().endsWith('<!-- lean-agent: written-by-session sess-A -->')).toBe(true)
   expect(seen.status.length).toBeGreaterThan(0)
-  // A's own session.start again (resume, compaction, reload): not consumed, whether or not its id is read
+  // A's own session.start again (resume, compaction, reload): not consumed
   expect(await serveHandover(h.host, 'sess-A')).toBeNull()
   expect(await serveHandover(h.host, '')).toBeNull()
   expect(h.files.get(`${D}/handover.md`)).toBe(md)

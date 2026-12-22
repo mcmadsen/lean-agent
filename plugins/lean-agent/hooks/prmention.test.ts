@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import { AB, checkMentions, checkPrMentions, expandRequired, mentionOf, mentionsIn, missingRequired, pickState, prHostOf, requiredLines } from './prmention'
 
-// (the GitHub-to-Azure-Boards prefix is built in prmention.ts: the repo's privacy grep flags the literal)
+// (the GitHub-to-Azure-Boards prefix is built in prmention.ts
 const ctx = { host: 'ado' as const, own: 12, parents: [34], types: { 34: 'User Story', 56: 'Task', 78: 'Feature' } }
 
 test('host by remote url; the mention syntax follows the host', () => {

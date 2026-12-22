@@ -1,4 +1,4 @@
-// The lean defaults of a thread's base (threadlean.ts, profile.ts): plugins, skills listing, MCP mode
+// The lean defaults of a thread's base (threadlean.ts, profile.ts): plugins, skills listing
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { disabledPlugins, loadedLine, loadedText, resolveLoaded } from './profile'

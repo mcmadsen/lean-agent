@@ -1,4 +1,4 @@
-// The skills listing a session carries on EVERY request (1.0.26): only the lean-agent skills the role uses
+// The skills listing a session carries on EVERY request (1.0.26)
 import { expect, test } from 'claude-code/testing'
 import { SKILL_ROLES, offeredTo, trimListing } from './skilltrim'
 

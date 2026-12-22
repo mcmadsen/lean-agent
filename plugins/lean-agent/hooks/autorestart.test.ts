@@ -1,5 +1,5 @@
 // Automatic restart at the context limit (autorestart.ts, threads.ts auto-restart)
-// desk's timer restarts by script once the session has been idle 20 s. Synthetic ids, names and paths only.
+// desk's timer restarts by script once the session has been idle 20 s. Synthetic ids
 import { expect, test } from 'claude-code/testing'
 import { fakeHost } from './fake'
 import { isRestarting, stopRecordText } from './contextstop'
@@ -104,7 +104,7 @@ test('a fresh session that starts over the limit stops and asks the user, once',
   // under the limit again: restarts are allowed again
   await end(h, { tokens: 10_000 })
   expect(marker(h).stopped).toBe(false)
-  // a later overflow of the same session: stopped again, but never a second record for the same session
+  // a later overflow of the same session: stopped again
   expect((await end(h)).action).toBe('none')
   expect(inbox(h)).toHaveLength(1)
 })
@@ -182,7 +182,7 @@ test('desk tick: never mid-turn, one per 10 minutes, stale checkpoints are dropp
   await autoRestartTick(d.host, { agents: rows(), restart: async () => (n++, ok) })
   expect(marker(d).pending).toBeUndefined()
   expect(n).toBe(1)
-  // a failing restart: retried at every timer tick, ONE notice (reason, offers restart) after five tries
+  // a failing restart: retried at every timer tick, ONE notice
   const e = setup().h
   await end(e)
   let tries = 0

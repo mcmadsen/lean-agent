@@ -332,7 +332,7 @@ test('a turn that ends on a tool result with no text: a short synthesised line (
   const text = (await leanThread(h.host, '/p', { action: 'list' })).text
   expect(text).toContain('lean_run: exit 0')
   expect(text).toContain('(synthesised)')
-  // not a report: the idle alert still fires after idleAlertMinutes (no record reached the desk inbox)
+  // not a report: the idle alert still fires after idleAlertMinutes
   expect(h.files.get(`${L}/desk/inbox.jsonl`)).toBeUndefined()
   h.clock.t = T0 + 12 * MIN
   expect((await stallTick(h.host, deps)).filter(n => n.text.includes('t1 idle for'))).toHaveLength(1)

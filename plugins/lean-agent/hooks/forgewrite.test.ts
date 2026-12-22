@@ -113,7 +113,7 @@ test('1.0.24: a subagent\'s forge write by curl / az rest / gh api / gh pr creat
   expect(pc).toContain('[tried: gh pr]')
 })
 
-// ---- 1.0.34: the READ allow-list for az / gh (and curl): a table of commands, each allowed or refused
+// ---- 1.0.34: the READ allow-list for az / gh (and curl): a table of commands
 const WI = 'https://dev.azure.com/acme/p1/_apis/wit/workitems/4210?api-version=7.1'
 const ALLOWED = [
   // az reads

@@ -184,7 +184,7 @@ test('review records are HMAC-signed with a key only in the mod store: forged, c
   expect(h.store.get('review.key')).toMatch(/^[0-9a-f]{64}$/)
   expect([...h.files.keys()].some(k => k.includes('review.key'))).toBe(false) // no file holds the key
   const good = JSON.parse(h.files.get(file)!)
-  // copied to another project / another sha, or turned green by hand: the signature no longer matches
+  // copied to another project / another sha, or turned green by hand
   h.files.set('/h/.lean-agent/app/reviews/' + 'f'.repeat(40) + '.json', JSON.stringify(good))
   h.files.set(file, JSON.stringify({ ...good, project: 'other' }))
   expect(await run(h, thread, push)).toBeNull() // project/sha come from the path, the sig still verifies
@@ -259,7 +259,7 @@ test('an unlexable git push fails closed, in any repo', async () => {
     for (const cwd of ['/r/app', '/elsewhere']) expect([command, cwd, await run(h, plain, { tool: 'Bash', command }, cwd)]).toEqual([command, cwd, expect.stringContaining('could not read this git push safely')])
 })
 
-// ported from 0.45 tests (test_push_guards): plain pushes to guarded branches are refused, shell level
+// ported from 0.45 tests (test_push_guards): plain pushes to guarded branches are refused
 test('guarded branches: a plain push to main/master/develop/release/* is refused; per-project', async () => {
   const h = setup()
   h.files.set('/h/.lean-agent/projects.json', JSON.stringify({ app: { path: '/r/app' }, loose: { path: '/r/loose', guards: { 'push-deny': ['prod-*'] } }, open: { path: '/r/open', guards: { 'push-deny': [] } } }))
@@ -287,7 +287,7 @@ test('guarded branches: a plain push to main/master/develop/release/* is refused
   expect(await go('git push origin main', '/r/loose')).toContain('no green review') // not guarded here: only the review gate answers
   expect(await go('git push origin prod-1', '/r/loose')).toContain('prod-1')
   expect(await go('git push origin main', '/r/open')).toContain('no green review') // not guarded here: only the review gate answers
-  // a push to a local path / file:// URL is not checked (LEAN_AGENT_PUSH_GUARD_LOCAL=1 checks it anyway)
+  // a push to a local path / file:// URL is not checked
   url = '/srv/bare.git'
   expect(['git push origin main', await go('git push origin main')]).toEqual(['git push origin main', null])
   url = 'file:///srv/bare.git'
@@ -686,7 +686,7 @@ test('readers and the reviewer: globs inside the roots, 2>/dev/null, grep/rg wit
   expect(await as('lean-agent:auditor', `${wt}/dash`)('cat *.md')).toContain('may run only')
   expect(await as('lean-agent:auditor', `${wt}/dash`)('cat y*.md')).toBeNull()
   expect(await as('lean-agent:auditor')('cat dash/*.md')).toBeNull()
-  // no path operand needs a cwd inside the roots; a cwd outside them refuses it, and so does a glob there
+  // no path operand needs a cwd inside the roots; a cwd outside them refuses it
   for (const cwd of ['/h', '/tmp', '/']) for (const c of ['rg foo', 'grep -rn foo', 'cat *.md', 'ls *', 'rg foo 2>/dev/null']) expect(await as('lean-agent:auditor', cwd)(c), `${cwd}: ${c}`).toContain('may run only')
   expect(await as('lean-agent:auditor', '/h/code/app/src')('rg foo 2>/dev/null')).toBeNull()
   expect(await as('lean-agent:auditor', '/h/code/app/lib')('cat *.ts')).toBeNull()
@@ -804,7 +804,7 @@ test('every refusal names the code that refused it (version skew); an allow stay
   expect(await decide(h.host, { role: desk, cwd: '/r/app' }, { tool: 'Edit', file_path: '/h/x' })).not.toContain('(lean-agent') // no version known (a spec, a helper): text unchanged
 })
 
-// ---- 1.0.18: workers may read and edit, readers read; a short never-list; the thread's own read-only git
+// ---- 1.0.18: workers may read and edit, readers read; a short never-list
 test('a reader runs any plain shell read (a pipe included); it writes no file outside a temp', async () => {
   const h = setup()
   const reader = (c: string, t = 'lean-agent:reader-haiku') => run(h, thread, { tool: 'Bash', command: c }, '/r', t, 'r1')
