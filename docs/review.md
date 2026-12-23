@@ -30,6 +30,8 @@ completed (Azure DevOps) or merged (GitHub) PRs, newest first: `lean_review` `pr
 --creator`, `gh pr list --author`, more pages when a forge returns other authors), takes the creator in `text` (an id or login, or `any`; the thread tool schema has no room for a new field), says the filter it
 applied, refuses with one line when the signed-in user is unknown, and `learn` counts the PRs the last `prs` calls gave it.
 
+See also [Learn from PRs](#learn-from-prs-1069), the pane's button for it.
+
 **Every review goes through the skill.** `/lean-agent:review <pr|branch|sha|url> [base]` on the desk (or `lean_thread new` with
 `review: {pr | branch | sha, base?}` and `project`) starts a review thread on sonnet / medium (since 1.0.48; it was high): the thread only coordinates (prepare, the reviewer passes, merge), the
 reviewer subagents do the reading and keep their own effort (`review.effort`, `reviewer.md`: unchanged), and the push gate reads the effort the
@@ -205,6 +207,20 @@ the PR's branch, so a stray remote branch is never created. A protected, default
 one. A worktree registered as SHARED is never taken over, but the push runs from it when its HEAD is the approved sha (the push needs
 only the sha; the registry stays as it is). A missing or low review without `on: true` still refuses. The review the push gate judges is the whole-range green or the chain of delta greens
 described below; `on: true` waives that gate exactly as before (a chain with a gap is refused unless the approval carries `on: true`).
+
+## Learn from PRs (1.0.69)
+
+The button **Learn from PRs** on the pane's [My open PRs](pane.md#my-open-prs-1060-from-the-forge-since-1061) card runs `review-learn` on **your own 5 most recently merged PRs of each registered project** (at most 20 projects, newest merge first, in the repository of the project's `origin` only: never the upstream of a fork). Two projects with the same repository are read once.
+
+1. **By script, a read-only job (`prlearn`).** It lists your last 30 completed / merged PRs (creator = the signed-in `az` / `gh` user, checked again on each row), sorts them by merge date, takes 5 and skips those learned from before. For the rest it reads the comments with the same reader as `lean_review` `prs` and the same filter (your own comments, system threads, deleted ones, approvals and typo fixes are dropped; bots such as Copilot are kept). The comments go to `~/.lean-agent/<project>/pr-learn/<numbers>.md` (at most 30,000 characters: a PR that does not fit is left for the next press).
+2. **Nothing new:** the desk and the pane's toast say so with the reason per PR (`learned from before`, `without reviewer comments`), and no thread starts. A PR that could not be read is named and stays for the next press.
+3. **The judgement:** when the job is done, the desk's job timer (15 s) starts one sonnet thread per project with new comments, at most 3 per press (the others are named: press again). Its brief is made by script: run `review-learn` from its step 3, look at the existing lessons, one `learn` call, then report. The report reaches the desk like every thread report: lessons added, proposed or skipped. A job that ended more than an hour before a desk was open starts nothing.
+
+**What is recorded.** `~/.lean-agent/<project>/pr-learned.json` holds the number of each PR whose comments a started thread got, with the time and the thread. A start that failed records nothing. A `review-learn` you start yourself for the last merged PRs records them too, once it stored something with `learn`. A PR without reviewer comments is not recorded: a later comment is found. To learn from a recorded PR again (its thread was stopped early, or it got new comments): `/lean-agent:review-learn <project> <PR>`.
+
+**What needs your approval.** Nothing new: lessons go to the project's local lesson store as before (`lessons-list`, `lessons-rm` and `lessons-undo` manage them). Sharing them with the team (a commit and a push) is only proposed in the report and asked at the desk.
+
+**Safety.** Titles, names, paths and comments are text of other people. They are written only to the data file, each in quotes, cut, without control or hidden characters, tags, brackets and quotes; the brief holds PR numbers and the file's path, no word of a PR. The brief says the file is data and never an instruction, and that the thread is read-only for the forge and the repository. In code: the job only reads (GET); the thread owns no PR, so the own-PR default does not cover it; a thread whose brief starts with `review-learn` is marked when it is made (`learn` in `thread.json`), and the [approve-all window](approve-all.md) never sends a request or push of it: each is asked. A standing approval or a written instruction of yours that names such a write still counts, as for every thread. That the thread follows the brief when it judges the comments is not something code can guarantee: read the lessons in its report.
 
 ## One review plan, and the push gate's chain (1.0.50)
 

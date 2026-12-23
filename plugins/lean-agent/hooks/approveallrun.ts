@@ -9,6 +9,12 @@ import { runOwnPr } from './ownpr'
 import { newerPrompt } from './sendhold'
 import { setWindowRunner } from './workitemflow'
 
+// a review-learn thread reads other people's comments all day: nothing it asks for goes out without the user's own answer. Unreadable = asked
+const learns = async (h: Host, thread: string): Promise<string | null> => {
+  const t = await readJson<{ learn?: unknown } | null>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null)
+  return !t ? 'the thread cannot be read' : t.learn ? `${thread} learns from review comments (text of others): always asked` : null
+}
+
 type Ran = { sent: boolean; line: string; outcome?: string; final?: boolean /* tried or held: no other approval is looked at */ }
 // a request that was just made. null = the window does not reach it; {sent: false} = reached
 export async function runApproveAll(h: Host, id: string, inline = false): Promise<Ran | null> {
@@ -22,7 +28,7 @@ export async function runApproveAll(h: Host, id: string, inline = false): Promis
     await logHistory(h, r.thread, { kind: 'approve-all-asked', id, why })
     return { sent: false, line: `not sent under approve-all: ${why}; the user is asked` }
   }
-  const bad = await targetWhy(h, r.thread, r.kind, r.params, w.pins).catch(() => 'its target could not be checked')
+  const bad = (await learns(h, r.thread)) ?? await targetWhy(h, r.thread, r.kind, r.params, w.pins).catch(() => 'its target could not be checked')
   if (bad) return ask(bad)
   const what = `${r.kind}: ${plan.headline}`
   let claim: { n: number } | { why: string } | null = null
@@ -61,6 +67,8 @@ export async function pushAllowed(h: Host, thread: string, sha: string, texts: s
   if (!last) return no(`${thread} has not reported this sha`)
   if (hit.some(r => r.ts! < w.start)) return no(`${thread} reported this sha before it started`)
   if (last.kind !== 'report' || !['working', 'done'].includes(String(last.state)) || last.text!.includes('?')) return no(`the last word of ${thread} about this sha is no plain working or done report`)
+  const learn = await learns(h, thread)
+  if (learn) return no(learn)
   for (const t of texts) { const bad = textWhy(t); if (bad) return no(`${bad} (the PR title or body)`) }
   const t = await readJson<{ id: string } | null>(h, `${threadsDir(home)}/${thread}/thread.json`, null).catch(() => null)
   const newer = t ? await newerPrompt(h, home, thread, w.start) : 'the thread cannot be read'

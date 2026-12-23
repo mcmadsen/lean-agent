@@ -12,7 +12,7 @@ import type { Host } from './state'
 import { globProblem, globRe, projectDir, slugOk } from './rules'
 import { withFolderLock } from './folderlock'
 import { readConfig } from './budget'
-import { countsLine, lastFetchCounts } from './prhost'
+import { countsLine, lastFetchCounts, markLearned } from './prhost'
 
 export type Family = 'review-checklist' | 'shared-helpers'
 export const FAMILIES: Family[] = ['review-checklist', 'shared-helpers']
@@ -733,6 +733,7 @@ async function learnTool(h: Host, project: string, i: any): Promise<{ ok: boolea
   // what the last `prs` fetch dropped before the model saw it, next to what this call did
   const seen = await lastFetchCounts(h, project)
   // (the PRs the model was given: a later last-N fetch replaces an earlier one, PRs fetched by number add up: prhost.ts recordFetch)
+  if (seen?.shown?.length) await markLearned(h, project, seen.shown, 'learn').catch(() => undefined) // (Learn from PRs skips them)
   if (seen) rows.push(`from ${seen.prs.length} PR(s) (${seen.prs.slice(0, 15).map(n => `#${n}`).join(' ')}${seen.prs.length > 15 ? ' …' : ''}${seen.filter ? `; ${seen.filter}` : ''}): ${countsLine(seen.counts)}`)
   return { ok: true, text: rows.length ? rows.join('\n') : 'nothing to add' }
 }

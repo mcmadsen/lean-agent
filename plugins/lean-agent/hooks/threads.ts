@@ -1,3 +1,4 @@
+import { learnsReviews } from './ownwrite'
 import { approvalFacts, writeApproval } from './reviews'
 import { stopWindow } from './approveall'
 import { pause } from './pause'
@@ -143,6 +144,7 @@ export type Thread = {
   wtBranch?: string
   remotes?: Remote[] // Remote Control sessions of its sessions, read before those are removed (remotesessions.ts)
   oldLeft?: string[] // what the last cleanOld left in the app's list, and why
+  learn?: true // it reads reviewers' comments (review-learn): the approve-all window never covers it (approveallrun.ts)
   oldWts?: string[] // earlier worktrees (gone): their sessions are the thread's
 }
 export type Inbox = { ts: number; text: string; from?: string; instr?: boolean /* the text of a restart / reopen / start / wake / resume: the LAST part of the first prompt (handover.ts) */ }
@@ -623,7 +625,7 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   const id = await nextId(h, home)
   const dir = tpath(home, id)
   await mkdirp(h, dir)
-  const t: Thread = { id, title, project, state: 'open', sid: '', created: await h.clock.now(), lastWake: 0, delivered: 0, ...(i.priority === 'low' || i.priority === 'urgent' ? { priority: i.priority } : {}), ...(needs?.length ? { needs } : {}), ...(i.keep === true ? { keep: true } : {}), ...(i.keepGoing === true ? { keepGoing: true } : i.keepGoing === false ? { keepGoing: false } : {}) }
+  const t: Thread = { id, title, project, state: 'open', sid: '', created: await h.clock.now(), lastWake: 0, delivered: 0, ...(i.priority === 'low' || i.priority === 'urgent' ? { priority: i.priority } : {}), ...(needs?.length ? { needs } : {}), ...(learnsReviews(i.text) ? { learn: true as const } : {}), ...(i.keep === true ? { keep: true } : {}), ...(i.keepGoing === true ? { keepGoing: true } : i.keepGoing === false ? { keepGoing: false } : {}) }
   applyRefs(t, refd.refs)
   // a small thread (haiku / low, a one-step brief that names no review, PR or work item) gets the lite first request
   const anyOf = (v: unknown) => v !== undefined && v !== null && v !== false && v !== ''

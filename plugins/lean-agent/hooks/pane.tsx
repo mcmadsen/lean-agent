@@ -18,6 +18,7 @@ import { skillStat } from './skilltrim'
 import { askJob } from './bgjob'
 import { PR_LIST_MAX, snapAge } from './prcheck'
 import { ownPrLine, prCheckAll, prCheckStep } from './prcheckstep'
+import { learnPrs } from './prlearn'
 import { checkMine, fixPr, fixable, myPrLine, readAge } from './myprs'
 import { destText, feedbackConfig } from './feedbackdest'
 import { NEXT_STEP, bounded, infoOf, missingOf, openDesk, openThreadSession, setupFix, setupText } from './setup'
@@ -50,7 +51,7 @@ import { NARROW as NARROW_BRIEF, RETRY_LABEL, selfEditLabel } from './denial'
 import type { ActionView } from './deskactions'
 
 export const PANE = 'lean-agent'
-export const VERSION = '1.0.68'
+export const VERSION = '1.0.69'
 const cleaning = new Set<string>()
 const NOTE_MS = 30_000
 const GROUP_ROWS = 20
@@ -1575,16 +1576,18 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const prOpen = isOpen(ui, 'prs', true)
     const prBad = (mrows ?? []).filter(p => p.merge === 'yes' || (p.active ?? 0) > 0).length + extra.filter(p => p.row.check?.x?.merge === 'yes' || p.row.check?.conflict || (p.row.check?.unresolved ?? 0) > 0).length
     const prSum = !prOpen && prBad ? `${prBad} with conflicts or comments` : ''
+    const canLearn = !!v?.projects.length // (it reads the merged PRs of the registered projects)
     const rowCheck = (id: string) => act(`pr-check ${id}`, () => prCheckStep(host, $.plugin.root, id, true))
     const prsCard =
       prs.length || (mine && (mrows?.length || v?.projects.length))
         ? card(
             'prs',
             <Box flexDirection="column">
-              <Box flexWrap="nowrap" columnGap={1}>
-                {foldTitle('prs', `My open PRs (${prN})`, true, 12 + (prSum ? prSum.length + 1 : 0))}
+              <Box flexWrap={narrow ? 'wrap' : 'nowrap'} columnGap={1}>
+                {foldTitle('prs', `My open PRs (${prN})`, true, 12 + (canLearn && !narrow ? 17 : 0) + (prSum ? prSum.length + 1 : 0))}
                 {prSum ? <Text dimColor>{prSum}</Text> : null}
                 <Button key="prs-check" label="Check PRs" onPress={act('check PRs', () => (mine ? checkMine(host, $.plugin.root, [...extra.map(p => p.id), ...(v?.prShut ?? [])]) : prCheckAll(host, $.plugin.root, [...prs.map(p => p.id), ...(v?.prShut ?? [])])))} />
+                {canLearn ? <Button key="prs-learn" label="Learn from PRs" onPress={act('learn from PRs', () => learnPrs(host, $.plugin.root), true)} /> : null}
               </Box>
               {prOpen && (<Box key="prs-body" flexDirection="column">
               {mrows

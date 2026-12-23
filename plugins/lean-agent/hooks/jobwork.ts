@@ -25,6 +25,7 @@ import { refreshSummary } from './budgetsummary'
 import { markTold, runPrCheck } from './prcheck'
 import { PR_LIST_MAX } from './prcheck'
 import { dropMine, leftMine, readMyPrs, refreshMyPrs } from './myprs'
+import { collectLearn } from './prlearn'
 import { mineEntry, reportText, snapEntry } from './prreport'
 import type { Entry } from './prreport'
 import { PROBE_WAIT_MS, renderItems } from '../scripts/selftest-core.mjs'
@@ -223,4 +224,7 @@ export const remotesWork: Work = async (h, ctx, args) => {
   return r
 }
 
-export const WORK: Record<string, Work> = { cleanscan: cleanscanWork, cleanrun: cleanrunWork, worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork, remotes: remotesWork }
+// 1.0.69: Learn from PRs (the pane's button): what is new in the user's last merged PRs, by script; the mod starts the threads from `data` (prlearn.ts startLearn)
+export const prlearnWork: Work = (h, ctx) => collectLearn(h, ctx.progress)
+
+export const WORK: Record<string, Work> = { prlearn: prlearnWork, cleanscan: cleanscanWork, cleanrun: cleanrunWork, worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork, remotes: remotesWork }

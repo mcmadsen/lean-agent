@@ -28,6 +28,7 @@ import { bindConfigAnswers, configTool } from './configtool'
 import { missingWhat, refusalsText, ruleOf, workerLines } from './refusals'
 import { noteCall, resetApprovals } from './approvals'
 import { clearPermission, notePermission } from './permwait'
+import { startLearn } from './prlearn'
 import { VERSION, dropSetupCheck, makeDecisions, paneRole, registerPane, resetPaneState } from './pane'
 import { lookStep } from './look'
 import { caught, hooked, setBoundaryEnv, timed } from './boundary'
@@ -938,6 +939,11 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         const r = await jobTick(host2)
         for (const text of r.notices) pending.push(text.startsWith('[lean-agent]') ? text : `[lean-agent] ${text}`)
         if (r.toast) $.ui.notify(r.toast, { key: 'lean-job' })
+        // Learn from PRs (prlearn.ts): the user pressed it, its job found new comments: one thread per project judges them
+        for (const text of r.learn ? await startLearn(host2, r.learn, i => leanThread(host2, $.plugin.root, i)) : []) {
+          $.ui.notify(text, { key: `lean-learn-${text.slice(0, 60)}` })
+          pending.push(`[lean-agent] ${text}`)
+        }
         // a pressed PR check's report (prreport.ts): one desk turn of its own, once no turn runs
         await sendReport(host2, { idle: !inTurn && !(busySince > 0 && (await host2.clock.now()) - busySince < BUSY_MAX_MS), relay: async () => (await readConfig(host2, await homeDir(host2))).desk?.autoRelay !== false, submit: text => $.prompt.submit({ text }) })
       })

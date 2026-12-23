@@ -10,7 +10,7 @@ import type { Host } from './state'
 import { dropNodePick, pickNode } from './nodepick'
 import { failedReport, queueReport } from './prreport'
 
-export const JOB_NAMES: Record<string, string> = { worktrees: 'worktree analysis', prune: 'worktree prune', cleanscan: 'cleanup scan', cleanrun: 'cleanup (your answer)', cleanup: 'cleanup', selftest: 'selftest', export: 'feedback export', check: 'doctor check', fix: 'doctor fix', budget: 'usage summary', prcheck: 'PR check', remotes: 'remote sessions list' }
+export const JOB_NAMES: Record<string, string> = { worktrees: 'worktree analysis', prune: 'worktree prune', cleanscan: 'cleanup scan', cleanrun: 'cleanup (your answer)', cleanup: 'cleanup', selftest: 'selftest', export: 'feedback export', check: 'doctor check', fix: 'doctor fix', budget: 'usage summary', prcheck: 'PR check', prlearn: 'learn from PRs', remotes: 'remote sessions list' }
 const name = (kind: string): string => JOB_NAMES[kind] ?? kind
 
 export type JobCfg = { maxMinutes: number }
@@ -91,7 +91,7 @@ const quiet = (e: any): boolean => SILENT.includes(String(e.kind)) || (e.kind ==
 
 // at most: two stats; a read of at most 4 KB when the pointer or jobs/ended.json changed; for each end not told yet
 // The ends: the pointer's when a reader judges it over (no pid, process gone), and ended.json's rows
-export async function jobTick(h: Host): Promise<{ notices: string[]; toast?: string }> {
+export async function jobTick(h: Host): Promise<{ notices: string[]; toast?: string; learn?: unknown[] /* a finished Learn from PRs: what startLearn starts */ }> {
   const home = await homeDir(h)
   const now = Number(await h.clock.now())
   const st: any = await h.fs.stat(pointerFile(home)).catch(() => null)
@@ -121,12 +121,20 @@ export async function jobTick(h: Host): Promise<{ notices: string[]; toast?: str
   await atomicWrite(h, TOLD(home), JSON.stringify({ id: seen.told[seen.told.length - 1], ids: seen.told, at: now }) + '\n').catch(() => undefined)
   const notices: string[] = []
   let toast: string | undefined
+  let learn: unknown[] | undefined
   for (const x of fresh) {
     if (String(x.error ?? '').startsWith('lean-agent jobs need Node')) await dropNodePick(h) // (the next start picks again)
     if ((quiet(x) && x.state === 'done') || now - (Number(x.finished) || now) > 24 * 3_600_000) continue // (finished long ago, while no desk was up to say so: not news)
     const j: any = x.state === 'done' || x.kind === 'prcheck' ? await readJob(h as any, home, x.id) : null
     const own = x.state === 'done' ? j?.result?.notices : null
     toast = jobLine(x, now)
+    if (x.kind === 'prlearn' && Array.isArray(j?.result?.data?.plans)) {
+      if (now - (Number(x.finished) || now) < 3_600_000) learn = j.result.data.plans
+      else if (j.result.data.plans.length) {
+        notices.push('Learn from PRs finished over an hour ago with no desk open: no thread was started, press it again')
+        continue
+      }
+    }
     // 1.0.67: a pressed PR check: its report goes to the desk instead of the notice line
     if (x.kind === 'prcheck' && j?.args?.report) {
       const text = x.state === 'done' ? j.result?.report : failedReport(j.args.report, Number(x.finished) || now, String(x.error ?? x.state))
@@ -134,5 +142,5 @@ export async function jobTick(h: Host): Promise<{ notices: string[]; toast?: str
     }
     notices.push(...(Array.isArray(own) && own.length ? own.map(String) : [`${toast}; ${x.state === 'done' ? `ask: show job ${x.id}` : 'ask the desk to run it again'}`]))
   }
-  return { notices, ...(toast ? { toast } : {}) }
+  return { notices, ...(toast ? { toast } : {}), ...(learn?.length ? { learn } : {}) }
 }

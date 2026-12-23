@@ -92,7 +92,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `adopted-scripts-visible-and-counted` | An adopted script run through lean_run is counted, its rule line is never dropped silently, a thread is told it exists, and an update with only already accepted reasons is a refresh | must | 7 specs |
 | `thread-no-leftover-remote-session` | A thread session does not register as a Remote Control session unless threads.remoteControl is on, and the ones that exist are named | must | 4 specs |
 
-#### review (10)
+#### review (11)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -104,6 +104,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `review-push-gate` | git push needs a signed green review for the pushed commit | must | 4 specs |
 | `approvals-one-path` | One approval, one path: the remote branch the user saw, one question for sha + branch + no-green-review, a shared worktree pushable, a held send never twice or reported unsent after it went out | must | 9 specs |
 | `review-report-gate` | A reviewer that ends without a report is not accepted as a review | must | 3 specs |
+| `learn-from-prs` | Learn from PRs reads the user's own 5 newest merged PRs once and asks for every write | must | 5 specs |
 | `review-prs-owner-filter` | review-learn reads the owner's own PRs and says which filter it applied | must | 5 specs |
 | `review-lessons` | Review lessons are learned and offered to the next review | should | 3 specs |
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.69
+
+### Added
+- **Learn from PRs**: a button on the pane's My open PRs card, next to Check PRs, while a project is registered. It reads your own 5 most recently merged PRs of each registered project (Azure DevOps and GitHub, the project's own repository only) and learns from the reviewers' comments ([review.md](docs/review.md#learn-from-prs-1069)).
+  - By script, in a read-only job: the PRs, their comments (yours, system threads, deleted ones, approvals and typo fixes are dropped as `review-learn` does), and which PRs were learned from before (`~/.lean-agent/<project>/pr-learned.json`): those are skipped. Nothing new: it says so and starts no thread.
+  - The judgement goes to one sonnet thread per project with new comments (at most 3 per press) with a script-made brief, which runs the existing `review-learn` rules and reports the lessons to the desk.
+  - PR text is untrusted: it stands only in a data file, quoted and without control or hidden characters; the brief holds PR numbers and the file's path. A thread that runs `review-learn` is never covered by the approve-all window (requests and pushes are asked).
+- A `review-learn` you start yourself marks the merged PRs it learned from, so the button skips them.
+
+### Changed
+- Size: source comments over 118 characters cut at a clause boundary (43 KB of the type-check limit freed, no code changed).
+
 ## 1.0.68
 
 ### Fixed
