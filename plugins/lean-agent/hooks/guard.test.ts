@@ -1024,16 +1024,19 @@ test('a thread never writes its own thread.json (Edit, Write or a shell write); 
   expect(await run(h, thread, { tool: 'Write', file_path: '/h/.lean-agent/threads/t1/scratch/n.md' }, '/h/.lean-agent/threads/t1')).toBeNull()
 })
 
-test('a thread never removes or writes its reader mark (approve-all never covers it); a worker neither', async () => {
+test('the reader marks (approve-all) are out of reach of a thread and its worker, also by relative paths after a cd', async () => {
   const h = setup()
-  const own = '/h/.lean-agent/threads/t1/reader'
+  const dir = '/h/.lean-agent/readers'
+  const cwd = '/h/.lean-agent/threads/t1'
   const allowed: string[] = []
   for (const who of [undefined, 'lean-agent:worker-haiku'] as const) {
-    const at = (e: any) => run(h, thread, e, '/h/.lean-agent/threads/t1', who, who ? 'w1' : undefined)
-    for (const tool of ['Edit', 'Write']) if ((await at({ tool, file_path: own })) === null) allowed.push(`${who ?? 'thread'} ${tool}`)
-    for (const c of [`rm ${own}`, `mv ${own} /tmp/x`]) if ((await at({ tool: 'Bash', command: c })) === null) allowed.push(`${who ?? 'thread'} ${c}`)
+    const at = (e: any) => run(h, thread, e, cwd, who, who ? 'w1' : undefined)
+    for (const tool of ['Edit', 'Write']) if ((await at({ tool, file_path: `${dir}/t1` })) === null) allowed.push(`${who ?? 'thread'} ${tool}`)
+    for (const c of [`rm ${dir}/t1`, 'rm ../../readers/t1', 'cd ../.. && rm readers/t1', 'cd ../../readers; rm t1', 'cd ~/.lean-agent && rm -rf readers', '(cd /h/.lean-agent && mv readers /tmp/x)', 'cd /h && rm -rf .lean-agent', 'rm -rf ~/.lean-agent/read*', 'cd "$D" && rm ../readers/t1', 'python3 -c "import os; os.remove(\'/h/.lean-agent/readers/t1\')"'])
+      if ((await at({ tool: 'Bash', command: c })) === null) allowed.push(`${who ?? 'thread'} ${c}`)
   }
   expect(allowed).toEqual([])
+  for (const c of [`cat ${dir}/t1`, 'rm scratch/reader', 'rm -rf /tmp/x/*', 'cd /r/app && git commit -m "docs for readers"']) expect([c, await run(h, thread, { tool: 'Bash', command: c }, cwd)]).toEqual([c, null])
 })
 
 test('thread.json guard: reads, scratch copies and a project file of that name stay allowed', async () => {

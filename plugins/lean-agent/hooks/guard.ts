@@ -1106,7 +1106,7 @@ async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?
     const rel = abs.slice(lean.length)
     if (/^\/worktrees\//.test(rel)) return null
     const th = /^\/threads\/([^/]+)\/(.*)$/.exec(rel)
-    if (th && own && th[1] === own && !/^(grants\.json$|approvals|reviews(\/|$)|brief\.md$|reader$)/.test(th[2]!)) return null
+    if (th && own && th[1] === own && !/^(grants\.json$|approvals|reviews(\/|$)|brief\.md$)/.test(th[2]!)) return null
     // 1.0.36 (ownwrite.ts): a NEW feedback draft (Write only, never over a file, <= 256 KB) and a project rules file the briefs name
     if (/^\/feedback-drafts(\/|$)/.test(rel)) {
       const content = typeof e?.content === 'string' ? new TextEncoder().encode(e.content).length : null
@@ -1122,6 +1122,27 @@ async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?
   }
   return null
 }
+// the reader marks (approve-all, prhost.ts) stand in ~/.lean-agent/readers: a thread and its workers reach them with plain reads only. Paths are
+// resolved from the cwd through the command's cd's; a program that builds the path itself (or goes through a link) is not seen
+function marksShell(c: string, cwd: string, home: string): boolean {
+  const lean = norm(leanDir(home))
+  const marks = `${lean}/readers`
+  let dir: string | null = cwd
+  for (const raw of chainParts(c)) {
+    const part = raw.replace(/^(?:[\s({]|(?:then|do|else)\s)+/, '')
+    const words = part.split(/[\s'"`(){}<>=,;|&]+/).filter(Boolean)
+    const at = (w: string): string | null => {
+      const p = w.replace(/^(~|\$HOME|\$\{HOME\})(?=\/|$)/, home)
+      return p.startsWith('$') || (!p.startsWith('/') && dir === null) ? null : norm(p.startsWith('/') ? p : `${dir}/${p}`)
+    }
+    if (words[0] === 'cd' || words[0] === 'pushd') dir = at(words[1] ?? home)
+    if (readsOnly(part)) continue
+    const takes = /^(rm|mv|rmdir|shred|rsync)$/.test(words[0] ?? '') || (words[0] === 'find' && /\s-(delete|exec|ok)/.test(part)) // (these also reach it through a folder above, or a pattern)
+    const hit = (w: string) => { const p = at(w); return p === null ? w.includes('readers') : within(p, marks) || (takes && (within(marks, p) || (/[*?[]/.test(p) && within(p, lean) && !within(p, `${lean}/threads`) && !within(p, `${lean}/worktrees`)))) }
+    if ((dir !== null && within(dir, marks)) || words.some(hit)) return true
+  }
+  return false
+}
 // 1.0.51: thread.json is the mod's own record of a thread
 async function threadJsonDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if (ctx.role.kind !== 'thread') return null
@@ -1133,10 +1154,11 @@ async function threadJsonDenial($: Host, ctx: Ctx, e: Call): Promise<string | nu
     if (!raw) return null
     const p = await resolve($, raw, ctx.cwd)
     const q = await realPath($, p).catch(() => p)
-    return [p, q].some(x => /\/\.lean-agent\/threads\/[^/]+\/(?:thread\.json|reader)$/.test(x) || (within(x, lean) && /^\/threads\/[^/]+\/(?:thread\.json|reader)$/.test(x.slice(lean.length)))) ? why(String(e.tool)) : null
+    return [p, q].some(x => /\/\.lean-agent\/threads\/[^/]+\/thread\.json$/.test(x) || /\/\.lean-agent\/readers(\/|$)/.test(x) || (within(x, lean) && /^\/(?:readers(\/|$)|threads\/[^/]+\/thread\.json$)/.test(x.slice(lean.length)))) ? why(String(e.tool)) : null
   }
   const c = String(e.command ?? '')
-  if (e.tool === 'Bash' && (c.includes('thread.json') || /\/threads\/[^\s;&|]*\/reader(?![\w.-])/.test(c)) && (await leanStateShell($, c, ctx.role.id))) return why('Bash')
+  if (e.tool === 'Bash' && marksShell(c, ctx.cwd, await homeDir($))) return why('Bash')
+  if (e.tool === 'Bash' && c.includes('thread.json') && (await leanStateShell($, c, ctx.role.id))) return why('Bash')
   return null
 }
 const LEAN_TYPE = /^(lean-agent:)?(worker-|reader-|reviewer$|explorer$|auditor$)/

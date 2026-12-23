@@ -8,7 +8,7 @@
 export const DRAFT_BYTES = 256 * 1024
 export const DRAFT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(md|txt)$/
 // top-level folders of the lean home that are not a project (a rules folder inside them is not a project's rules)
-const NOT_PROJECT = new Set(['scripts', 'threads', 'worktrees', 'logs', 'memory', 'output', 'desk', 'bin', 'recipes', 'legacy-0.45', 'feedback-drafts', 'handovers', 'global', 'compare', 'feedback-export', 'library', 'review', 'reviews', 'reports'])
+const NOT_PROJECT = new Set(['scripts', 'threads', 'worktrees', 'logs', 'memory', 'output', 'desk', 'bin', 'recipes', 'legacy-0.45', 'feedback-drafts', 'handovers', 'global', 'compare', 'feedback-export', 'library', 'review', 'reviews', 'reports', 'readers'])
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const RULE_NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}\.md$/
 

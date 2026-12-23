@@ -752,8 +752,6 @@ async function reviewToolRun(h: Host, project: string, i: any, thread = '', root
     // the PR comments of a project's recent PRs (or one), from the host in its origin URL
     const num = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : undefined)
     const r = await fetchPrs(h, project, { repo: await repoOf(h, project, str(i.repo) || undefined), pr: num(i.pr), last: num(i.last), base: str(i.base), creator: str(i.text), thread })
-    // other people's words reach this thread here: marked first, so a failed mark hands out nothing
-    if (r.ok && (r.fetched?.comments.length || str(i.text))) await markReader(h, thread)
     return { ok: r.ok, text: r.text }
   }
   if (action === 'decline') return doDecline(h, project, i)

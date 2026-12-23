@@ -4,7 +4,7 @@
 // comments, pure approvals and typo fixes, each counted. Exposed as `lean_review` action `prs` (reviewtool.ts).
 // The Azure REST call needs a bearer token: `az account get-access-token --resource <Azure DevOps app id>`, never a PAT. The token lives in
 // this function's memory only: it goes to curl on STDIN (`-H @-`, never argv, so not in a process list) and is scrubbed from every error.
-import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
+import { homeDir, leanDir, readJson, writeJson } from './state'
 import type { Host } from './state'
 import { cutText, threadCapChars } from './cap'
 import { withFolderLock } from './folderlock'
@@ -270,6 +270,8 @@ export async function fetchPrs(h: Host, project: string, i: FetchIn): Promise<{ 
   if (typeof f === 'string') return { ok: false, text: f }
   const text = renderFetched(f)
   const shown = (await wholePrs(h, f, i.thread)).filter(k => !f.unread?.includes(k) && (!n || f.prs[0]?.merged === true))
+  // other people's words reach this thread here: marked first, so a failed mark records and hands out nothing
+  if (i.thread && (f.comments.length || creator)) await markReader(h, i.thread)
   // (a note for learn's report, never a failed fetch; the button job's own fetch is not recorded: its round is, readRounds)
   if (!i.own) await recordFetch(h, project, host.kind, n, f, shown, i.thread).catch(() => undefined)
   return { ok: true, text, fetched: f }
@@ -315,7 +317,7 @@ export async function fetchUsed(h: Host, project: string, thread = ''): Promise<
 // 1.0.70: a thread that was given other people's review comments is never covered by the approve-all window (approveallrun.ts).
 // A marker file of its own, only ever created (never a rewrite of thread.json, which the desk writes whole; a thread cannot touch it, guard.ts).
 // A failed write throws: the caller then hands out nothing
-export const readerFile = async (h: Host, thread: string) => `${threadsDir(await homeDir(h))}/${thread}/reader`
+const readerFile = async (h: Host, thread: string) => `${leanDir(await homeDir(h))}/readers/${thread}` // (outside every thread folder)
 export async function markReader(h: Host, thread: string): Promise<void> {
   if (!/^t\d+$/.test(thread)) return
   const file = await readerFile(h, thread)
@@ -335,7 +337,11 @@ export const commentCommand = (command: unknown): boolean => typeof command === 
 // be read is an error, never an empty store that the next write would keep
 async function readStore(h: Host, path: string): Promise<Record<string, any>> {
   if (!(await h.fs.exists(path))) return {}
-  return obj(JSON.parse(String(await h.fs.read(path))))
+  try {
+    return obj(JSON.parse(String(await h.fs.read(path))))
+  } catch {
+    throw new Error(`${path} cannot be read`)
+  }
 }
 const learnLock = async <T,>(h: Host, project: string, f: () => Promise<T>) => withFolderLock(h, `${leanDir(await homeDir(h))}/${project}/pr-learn/.lock`, f)
 

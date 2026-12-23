@@ -97,10 +97,9 @@ export async function collectLearn(h: Host, progress: (done: number, total: numb
       said.push(`${name}: not read (out of time), press again`)
       continue
     }
-    const skip = await readLearned(h, name).then(l => Object.keys(l).map(Number), () => null)
+    const skip = await readLearned(h, name).then(l => Object.keys(l).map(Number), e => void said.push(`${name}: not read (${(e as Error).message})`))
     if (!skip) {
       failed = true
-      said.push(`${name}: not read (its pr-learned.json cannot be read)`)
       continue
     }
     const got = await fetchPrs(h, name, { repo: p.path, last: LEARN_PRS, own: { skip } })
@@ -169,8 +168,8 @@ export async function startLearn(h: Host, plans: unknown[], run: Run, state: (id
           if (s === 'idle') idle.add(id)
         }
       }
-    } catch {
-      out.push(`Learn from PRs: ${p.project} ${nums(p.prs)}: no thread started (its learn records cannot be read); press Learn from PRs again`)
+    } catch (e) {
+      out.push(`Learn from PRs: ${p.project} ${nums(p.prs)}: no thread started (${(e as Error).message})`)
       continue
     }
     const done = p.prs.filter(n => have[n])

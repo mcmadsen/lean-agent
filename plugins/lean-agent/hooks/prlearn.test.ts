@@ -118,7 +118,7 @@ const gone = async () => 'gone' as const
 const working = async () => 'working' as const
 const starter = (runs: any[] = []) => async (i: any) => (runs.push(i), { ok: true, text: 'started', data: { id: `t${8 + runs.length}` } })
 const threadRow = (h: any, id: string, o: object = {}) => h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: 'x', project: 'app', state: 'open', ...o }))
-const marked = (h: any, id: string) => h.files.has(`${L}/threads/${id}/reader`)
+const marked = (h: any, id: string) => h.files.has(`${L}/readers/${id}`)
 const lesson = { action: 'learn', project: 'app', checklist: [{ text: 'Before adding a parser, check the shared one', broad: true }] }
 
 test('the end of the job starts ONE sonnet thread per project; its PRs count as learned at its learn call only', async () => {
@@ -311,13 +311,13 @@ test('the lean_run reads that return PR comments mark the thread first; a failed
   await runSummary(h.host, { command: ado2, home: '/h', thread: 't2' })
   expect(marked(h, 't2')).toBe(true)
   const write = h.host.fs.write
-  h.host.fs.write = async (p: string, t: string) => { if (p.endsWith('/reader')) throw new Error('read-only'); return write(p, t) }
+  h.host.fs.write = async (p: string, t: string) => { if (p.includes('/readers/')) throw new Error('read-only'); return write(p, t) }
   asked.length = 0
   await expect(runGet(h.host, { ...ado, repo: 'repo-a', pr: 42, threads: true }, 't3')).rejects.toThrow('read-only')
   expect(asked.filter(a => a[0] === 'curl')).toEqual([])
   threadRow(h, 't3')
   const r = await threadTool(h.host, 't3', 'lean_review', { action: 'prs', project: 'app', last: 3 })
-  expect([r.ok, r.text.includes('Check the null case')]).toEqual([false, false])
+  expect([r.ok, r.text.includes('Check the null case'), h.files.has(`${L}/app/pr-fetch-t3.json`)]).toEqual([false, false, false])
 })
 
 test('a stopped or idle thread keeps its PRs and is named; a closed one gives them up', async () => {
@@ -344,5 +344,5 @@ test('the learn records: two writers both stay; a file that cannot be read is ne
   h.files.set(`${L}/app/pr-learned.json`, '{ cut')
   await expect(markLearned(h.host, 'app', [3], 't1')).rejects.toThrow()
   expect(h.files.get(`${L}/app/pr-learned.json`)).toBe('{ cut')
-  expect((await startLearn(h.host, p, starter(), gone))[0]).toContain('its learn records cannot be read')
+  expect((await startLearn(h.host, p, starter(), gone))[0]).toContain(`(${L}/app/pr-learned.json cannot be read)`)
 })
