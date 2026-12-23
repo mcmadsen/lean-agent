@@ -1,5 +1,5 @@
 // 1.0.31: what a review puts on the PR together with its comments, decided by a script (never by the model): the vote / review state that goes LAST in the
-// same request as the comments, and the severity word every review comment starts with. Pure functions; deskactions.ts checks and sends the items.
+// same request as the comments, and the severity word every review comment starts with. Pure functions
 // the switches (config.json): `review.prChecks` (review side: severity, size) and `pr.checks` (create side: guide, size, draft, secrets, force); each is false (all
 // off) or an object {name: false} (that one off); anything else, or unset: on
 export type CheckName = 'severity' | 'size' | 'guide' | 'draft' | 'secrets' | 'force'
@@ -32,7 +32,7 @@ export function voteAdvice(severities: unknown[], green: boolean, author: boolea
   const asks = words.some(w => !!w && ASKS.has(w)) || words.some(w => !w) // a comment without a severity counts as one that asks
   const summary = `${comments} comment${comments === 1 ? '' : 's'}: ${blocking} blocking`
   if (asks || !green) return { vote: 'wait-for-author', summary, blocking, comments }
-  // a green review with no comment that asks for a change proposes an approval (asked), or nothing for the author's own PR
+  // a green review with no comment that asks for a change proposes an approval (asked)
   return { vote: author ? 'none' : 'approve', summary, blocking, comments }
 }
 // the line the review record prints for the thread: what the ONE last item of the comment request is

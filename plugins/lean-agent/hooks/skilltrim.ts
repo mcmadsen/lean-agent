@@ -1,5 +1,5 @@
 // The skill listing of the desk and of a thread, trimmed to lean-agent's own skills that the ROLE uses, and a record of what happened to it
-// (names and counts only: no skill descriptions, no file contents). Pure helpers plus per-process state (one process = one session).
+// (names and counts only: no skill descriptions, no file contents). Pure helpers plus per-process state
 // A listing entry is a bullet line: a skill name (optionally `name (annotation)`, optionally plugin:name) followed by a colon or a dash before
 // its description. A description may run over several lines, indented or not (1.0.26: an unindented continuation line used to end the
 // filtering, so every skill after it, the other plugins', stayed in the listing); the entry ends at the next bullet or a blank line.

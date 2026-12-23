@@ -19,7 +19,7 @@ export function retireText(text: string): string {
   retiredSeen++
   return RETIRED_NOTE
 }
-// the store (memory/notes.jsonl): how many items describe a forge write by script, and `lean_doctor fix` retiring them in place
+// the store (memory/notes.jsonl): how many items describe a forge write by script
 const notesFile = async (h: Host): Promise<string> => `${leanDir(await homeDir(h))}/memory/notes.jsonl`
 const readNotes = async (h: Host): Promise<string> => {
   const r = await h.fs.read(await notesFile(h)).catch(() => '')
@@ -64,9 +64,9 @@ function fetchWrite(t: string): string | null {
 }
 const clean = (c: string): string => c.replace(/\\\r?\n/g, ' ')
 
-// the label of the first forge write in a TEXT ("az repos", "gh pr", "curl"), or null (prose, brief, memory: az / gh anywhere in it)
+// the label of the first forge write in a TEXT ("az repos", "gh pr", "curl"), or null
 export const forgeTextWrite = (text: string): string | null => fetchWrite(clean(text)) ?? textForgeWrite(text)
-// 1.0.52: the BRIEF check (thread tool new / send): a brief is prose, so only a real write ask counts (forgecli.ts azWrite `prose`)
+// 1.0.52: the BRIEF check (thread tool new / send): a brief is prose, so only a real write ask counts
 export const briefForgeWrite = (text: string): string | null => fetchWrite(clean(text)) ?? textForgeWrite(text, true)
 export const isForgeWrite = (text: string): boolean => forgeTextWrite(text) !== null
 

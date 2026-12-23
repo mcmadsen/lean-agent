@@ -1,7 +1,7 @@
-// A brief for security-verification work that lacks its context (1.0.50; field: briefs phrased as bare exploit-shaped orders tripped the model's safeguards and stopped the thread).
+// A brief for security-verification work that lacks its context
 // By script, never a refusal, never a rewrite: `lean_thread new` / `start` / `send` add ONE line to the reply when the brief reads like security verification (a security word) and says
-// neither whose code it is / where it runs nor what is out of scope. The line is for the desk; the brief goes out as written. The guide itself is the thread skill's section
-// "Security-verification briefs"; when a safeguard flag stops a thread the turn record says so (turnreason.ts FLAG_NOTE).
+// neither whose code it is / where it runs nor what is out of scope. The line is for the desk
+// "Security-verification briefs"; when a safeguard flag stops a thread the turn record says so
 const STRONG = /\b(exploits?|exploitable|vulnerabilit\w*|bypass\w*|injection|sqli|xss|csrf|ssrf|privilege[- ]escalation|escalat\w+ privileges?|pentest\w*|penetration test\w*|cves?|proof[- ]of[- ]concept|poc|payloads?)\b/i
 const WEAK = /\b(reproduc\w*|findings?|attack\w*|auth(?:entication|orization)? bypass)\b/i
 // the context a brief should give first: whose code, why it is checked, where it runs; and the scope line

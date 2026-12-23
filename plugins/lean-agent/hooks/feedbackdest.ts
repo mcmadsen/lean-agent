@@ -22,7 +22,7 @@ const pick = (cfg: any, key: string): unknown => {
 export const wantsFolder = (d: FeedbackDest): boolean => d === 'folder' || d === 'folder+github'
 export const wantsGithub = (d: FeedbackDest): boolean => d === 'github' || d === 'folder+github'
 
-// the setting, validated: a bad value never stops an export, it falls back to the safe side (local) and is reported as a problem
+// the setting, validated: a bad value never stops an export, it falls back to the safe side
 export async function feedbackConfig(h: Host, home: string): Promise<FeedbackCfg> {
   const cfg = await readJson<any>(h, `${leanDir(home)}/config.json`, {})
   const rawDest = pick(cfg, 'feedback.destination')
@@ -77,7 +77,7 @@ export async function offerPost(h: Host, o: { title: string; body: string; fallb
 }
 
 // copy the anonymised export (already written at `src`) into the configured folder, under `name`, never over an existing file (name-2, name-3 ...)
-// { path } on success; { why } is the reason the folder could not be used (the caller then says where the local copy is)
+// { path } on success; { why } is the reason the folder could not be used
 export async function copyToFolder(h: Host, home: string, folder: string, src: string, name: string): Promise<{ path: string } | { why: string }> {
   if (!folder) return { why: 'feedback.folder is not set' }
   const dest = await destination(h, home, folder)

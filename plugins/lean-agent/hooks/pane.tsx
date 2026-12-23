@@ -18,6 +18,7 @@ import { skillStat } from './skilltrim'
 import { askJob } from './bgjob'
 import { PR_LIST_MAX, snapAge } from './prcheck'
 import { ownPrLine, prCheckAll, prCheckStep } from './prcheckstep'
+import { learnPrs } from './prlearn'
 import { checkMine, fixPr, fixable, myPrLine, readAge } from './myprs'
 import { destText, feedbackConfig } from './feedbackdest'
 import { NEXT_STEP, bounded, infoOf, missingOf, openDesk, openThreadSession, setupFix, setupText } from './setup'
@@ -143,7 +144,7 @@ export function makeDecisions(env: DecideEnv) {
     await removeRequest(host, r.id)
     tell()
   }
-  // ---- a thread's request for a remote write (deskactions.ts): the same decision as the desk's question, pressed twice. Approve sends it
+  // ---- a thread's request for a remote write (deskactions.ts): the same decision as the desk's question
   const tellAction = (thread: string, text: string) => leanThread(host, root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)
   const approveWrite = (a: ActionView) =>
     twoStep(`action:approve:${a.id}`, async () => {
@@ -191,7 +192,7 @@ export function makeDecisions(env: DecideEnv) {
     sayModel(out.text, !out.ok)
     tell()
   }
-  // a classifier denial has no prompt (denial.ts): the user's press here is a human answer the mod can trust, so it makes the same grant as the words do
+  // a classifier denial has no prompt (denial.ts): the user's press here is a human answer the mod can trust
   const selfEditPress = (id: string) => async () => {
     resetViewCache()
     const out = await grantByHuman(host, id, 'pane')
@@ -207,7 +208,7 @@ export function makeDecisions(env: DecideEnv) {
     sayModel(out.ok ? `${id} was told to retry with a narrower brief` : out.text, !out.ok)
     tell()
   }
-  // a standing delivery rule (deliverrule.ts) is a memory item: Revoke is the memory retire path (the desk may retire any item)
+  // a standing delivery rule (deliverrule.ts) is a memory item: Revoke is the memory retire path
   const revokeRulePress = (id: string) => async () => {
     resetViewCache()
     await stopWindow(host, 'a Revoke in the pane')
@@ -374,7 +375,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const missing = missingOf(problems)
     const fixes0 = [...problems.filter(p => !missing.includes(p)), ...notes]
     const info0 = chk?.info ?? []
-    // Dismiss on a line at the top (a notice, a doctor finding, the plan-window line): one press, nothing was decided by it
+    // Dismiss on a line at the top (a notice, a doctor finding, the plan-window line): one press
     const homeP = await homeDir(host)
     const goneDesk = await dismissedKeys(host, homeP, ['desk']).catch(() => new Set<string>())
     const showHidden = (await readUi($)).rows.dismissed === true
@@ -456,7 +457,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         {m}
       </Text>
     ))
-    // an MCP server that needs a variable (a site, a domain): the pane has no text field, so it names what is missing and the desk asks
+    // an MCP server that needs a variable (a site, a domain): the pane has no text field
     const mcp = chk?.mcp ?? []
     const mcpBlock = mcp.length > 0 && (
       <Box flexDirection="column">
@@ -641,7 +642,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         resetViewCache()
         tell()
       })
-    // Restart: the session is stopped (a working one too) and a NEW one starts with the handover (threads.ts action restart)
+    // Restart: the session is stopped (a working one too) and a NEW one starts with the handover
     const restartOne = (id: string) =>
       twoStep(`restart:${id}`, async () => {
         resetViewCache()
@@ -651,7 +652,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         if (!r.ok) lastError = notice
         tell()
       })
-    // Open tN: a thread blocked on an `approval` (Claude Code's permission check judges in the session that runs the command, and the
+    // Open tN: a thread blocked on an `approval`
     const openOne = (id: string) => async () => {
       resetViewCache()
       const r = await bounded($, openThreadSession(host, id, () => leanThread(host, $.plugin.root, { action: 'release', tN: id }), e.surface), `open ${id}`, 60_000).catch(err => ({ ok: false, text: `open ${id} failed: ${String((err as Error)?.message ?? err).slice(0, 160)}` }))
@@ -660,7 +661,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       if (!r.ok) lastError = notice
       tell()
     }
-    // Restart desk: the handover is written now, then a new desk session is opened; this one stays until the user closes it
+    // Restart desk: the handover is written now, then a new desk session is opened
     const restartDeskPress = async () => {
       resetViewCache()
       const run = bounded($, userRestartDesk(host, { recent: () => recentUser($), sid: () => sessionId($), open: () => openDesk(host, e.surface) }), 'restart desk', 45_000).catch(err => ({ ok: false, text: `restart desk failed: ${String((err as Error)?.message ?? err).slice(0, 160)}` }))
@@ -679,7 +680,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // the presses that decide something live once, above (makeDecisions): the same code runs from a thread's own pane
     const { approveModel, denyModel, onSonnet, dismissModel, approveWrite, approveWriteStanding, revokeStanding, revokeWritten, selfEditPress, retryPress, revokeSelfEditPress, revokeRulePress, denyWrite, holdNow, holdCancel } = makeDecisions({ host, root: $.plugin.root, say: sayModel, tell, twoStep })
     const reopen = (id: string) => act(`reopen ${id}`, () => leanThread(host, $.plugin.root, { action: 'reopen', tN: id }))
-    // a script the auditor judged adopt that the mod's rules did not adopt on their own: the user's two presses decide (logged as the
+    // a script the auditor judged adopt that the mod's rules did not adopt on their own: the user's two presses decide
     const armKey = (w: { name: string; sha: string; update?: string }, verdict: 'adopt' | 'reject') => `script:${verdict}:${w.name}:${w.update ?? ''}:${w.sha.slice(0, 12)}`
     const scriptDecide = (w: { name: string; sha: string; update?: string }, verdict: 'adopt' | 'reject') =>
       twoStep(armKey(w, verdict), async () => {
@@ -818,7 +819,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       )
     }
-    // a review batch (1.0.29 data): the comments numbered, grouped by file, each one line (anchor + the first 120 characters)
+    // a review batch (1.0.29 data): the comments numbered, grouped by file, each one line
     const reviewLines = (a: ActionView) => {
       const groups = new Map<string, NonNullable<ActionView['items']>>()
       for (const it of a.items ?? []) groups.set(it.file, [...(groups.get(it.file) ?? []), it])
@@ -841,7 +842,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           <Button key={`hold-cancel-${x.id}`} label="Cancel" onPress={holdCancel(x.id)} />
         </Box>
       ))
-    // ---- the user's standing approvals (deskactions.ts): what the mod sent under one, and the grants still active, each with a Revoke button ----
+    // ---- the user's standing approvals (deskactions.ts): what the mod sent under one, and the grants still active
     const stand = v?.standing
     const sentGrants = new Set((stand?.sent ?? []).map(s => s.grant).filter(Boolean))
     // (1.0.47: each block is a list of ROWS, so the group can fold them: more than STAND_FOLD rows show the first STAND_FOLD and "+N more (fold)")
@@ -861,7 +862,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           )),
         ]
       : []
-    // ---- the user's written approvals (deskwrites.ts): each write sent under one with its exact text, and the grants still live, each with Revoke ----
+    // ---- the user's written approvals (deskwrites.ts): each write sent under one with its exact text
     const wr = v?.writes
     const wrSent = new Set((wr?.sent ?? []).map(s => s.grant).filter(Boolean))
     const writtenRows: any[] = wr
@@ -880,7 +881,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           )),
         ]
       : []
-    // ---- the threads the user let edit their worktree themselves (selfedit.ts): the user's words, and a Revoke button ----
+    // ---- the threads the user let edit their worktree themselves (selfedit.ts): the user's words
     const se = v?.selfEdit
     const selfEditRows: any[] = (se?.grants ?? []).map(g => (
       <Box key={`se-grant-${g.id}`} flexWrap="wrap" columnGap={1}>
@@ -905,7 +906,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       await patchUi($, u => ({ ...u, rows: { ...u.rows, [`x${id}`]: true, [`inb${id}`]: true } }))
       tell()
     }
-    // a tap on another sort chip changes the sort; a tap on the ACTIVE chip (or on the direction chip) flips the direction
+    // a tap on another sort chip changes the sort; a tap on the ACTIVE chip
     const flipDir = async () => {
       await saveSortDir(host, effectiveDir(cfgPane) === 'asc' ? 'desc' : 'asc')
       tell()
@@ -935,7 +936,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         button: un ? <Button key={`unhide-more-${id}`} label="Unhide" onPress={hidePress(id, false)} /> : can ? <Button key={`hide-more-${id}`} label="Hide" onPress={hidePress(id, true)} /> : null,
       }
     }
-    // a thread's messages: the "N new" chip (a tap shows them), Show / Hide messages, ack for the whole card, the rows themselves
+    // a thread's messages: the "N new" chip (a tap shows them), Show / Hide messages, ack for the whole card
     const messagePieces = (id: string) => {
       const grp = inboxOf.get(id)
       const unfolded = !!grp && ui.rows[`inb${id}`] === true
@@ -1204,7 +1205,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const pct = limit > 0 ? Math.round((ctx / limit) * 100) : 0
     const overDesk = ctx > 0 && pct >= OVER_PCT
     const barColor = pct >= 100 ? 'error' : pct >= OVER_PCT ? 'warning' : 'success'
-    // the one-time line "lean-agent set the model": drawn (in Health) for NOTE_MS from its first draw, then the chip carries it
+    // the one-time line "lean-agent set the model": drawn (in Health) for NOTE_MS from its first draw
     const setNote = v?.deskModelSet ?? ''
     if (setNote && !noteSeen.has(setNote)) noteSeen.set(setNote, now2)
     const showSetNote = !!setNote && now2 - (noteSeen.get(setNote) ?? now2) < NOTE_MS
@@ -1372,7 +1373,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         )}
       </Box>
     )
-    // ---- the header card (1.0.33): folded it is ONE line (name, today's cost, the 5 h window, the desk's context) with the fix chip and the Restart desk button at its right end;
+    // ---- the header card (1.0.33): folded it is ONE line
     const lastErrorShown = !!lastError && !errors.includes(lastError) && notice !== lastError
     const headerOpen = isOpen(ui, 'header', false)
     const winShown = !!v?.window && (!winGone || showHidden)
@@ -1575,16 +1576,18 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const prOpen = isOpen(ui, 'prs', true)
     const prBad = (mrows ?? []).filter(p => p.merge === 'yes' || (p.active ?? 0) > 0).length + extra.filter(p => p.row.check?.x?.merge === 'yes' || p.row.check?.conflict || (p.row.check?.unresolved ?? 0) > 0).length
     const prSum = !prOpen && prBad ? `${prBad} with conflicts or comments` : ''
+    const canLearn = !!v?.projects.length // (it reads the merged PRs of the registered projects)
     const rowCheck = (id: string) => act(`pr-check ${id}`, () => prCheckStep(host, $.plugin.root, id, true))
     const prsCard =
       prs.length || (mine && (mrows?.length || v?.projects.length))
         ? card(
             'prs',
             <Box flexDirection="column">
-              <Box flexWrap="nowrap" columnGap={1}>
-                {foldTitle('prs', `My open PRs (${prN})`, true, 12 + (prSum ? prSum.length + 1 : 0))}
+              <Box flexWrap={narrow ? 'wrap' : 'nowrap'} columnGap={1}>
+                {foldTitle('prs', `My open PRs (${prN})`, true, 12 + (canLearn && !narrow ? 17 : 0) + (prSum ? prSum.length + 1 : 0))}
                 {prSum ? <Text dimColor>{prSum}</Text> : null}
                 <Button key="prs-check" label="Check PRs" onPress={act('check PRs', () => (mine ? checkMine(host, $.plugin.root, [...extra.map(p => p.id), ...(v?.prShut ?? [])]) : prCheckAll(host, $.plugin.root, [...prs.map(p => p.id), ...(v?.prShut ?? [])])))} />
+                {canLearn ? <Button key="prs-learn" label="Learn from PRs" onPress={act('learn from PRs', () => learnPrs(host, $.plugin.root), true)} /> : null}
               </Box>
               {prOpen && (<Box key="prs-body" flexDirection="column">
               {mrows

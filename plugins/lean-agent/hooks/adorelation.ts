@@ -12,7 +12,7 @@ const REL_OF: Record<string, string> = { related: REL_RELATED, parent: PARENT_RE
 const DEPTH = 10
 type Out = { params: Params } | { error: string } | { noop: string }
 type Op = { op: string; path: string; value?: unknown }
-// what the desk READ: the item's revision, the position(s) and id(s) of its current parent link(s), names = [item title, item type, target title, target type, current parent title?]
+// what the desk READ: the item's revision, the position(s) and id(s) of its current parent link(s)
 export type RelRead = { rev: number; at: number[]; from: number[]; names: string[]; note?: string }
 
 type Item = { rev: number; type: string; title: string; project: string; rels: { rel: string; id: number; at: number }[] }

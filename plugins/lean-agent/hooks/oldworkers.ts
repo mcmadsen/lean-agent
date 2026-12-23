@@ -1,6 +1,6 @@
-// A restarted session never waits for what the PREVIOUS session started (1.0.35). Field (1.0.34): a thread waited for a background worker and checkpointed at 85k; its
+// A restarted session never waits for what the PREVIOUS session started (1.0.35). Field (1.0.34)
 // `next` said "Wait for worker <id> ..." and the new session did exactly that: the worker's completion notice goes to the session that started it, so the new one waited
-// for nothing, with no tool call and no report for 12 minutes. The mod knows the old session's running background workers (orchestrate.ts liveWorkers, the slots of the
+// for nothing, with no tool call and no report for 12 minutes
 // Agent calls that only launched); this says what the new session does instead: read the worker's result file if it left one, or redo that step with a new worker.
 import { shortId } from './answers'
 import { homeDir, readJson, threadsDir, writeJson } from './state'

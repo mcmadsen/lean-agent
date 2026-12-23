@@ -56,7 +56,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
       const call: Call = { argv: [...argv], cwd: init?.cwd, stdin: init?.stdin, env: init?.env, timeoutMs: init?.timeoutMs }
       calls.push(call)
       // opt-in (strict.on): a spawn whose cwd does not exist rejects with ENOENT naming the command, as Node does; with no cwd the
-      // session's own folder is used, and strict.sessionGone says that folder vanished (a removed worktree the thread had cd'ed into)
+      // session's own folder is used, and strict.sessionGone says that folder vanished
       if (strict.on && (init?.cwd !== undefined ? !impl.exists(init.cwd) : strict.sessionGone)) throw new Error(`spawn failed: posix_spawn '${argv[0]}' ENOENT`)
       const [c, ...rest] = argv
       const a = c === 'mv' ? rest.filter(y => !y.startsWith('-')) : rest
@@ -71,7 +71,7 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
         else { files.set(rest[3], `{"at":${clock.t},"exit":${r.exitCode}}`); mtimes.set(rest[3], clock.t) } // (a failed listing is recorded as such: the rows of an earlier one are gone)
         return ok()
       }
-      if (c === 'sh' && rest[0] === '-c' && !exec.handler) return ok() // the detached start of a background job (bgjob-core.mjs startArgv): the call is recorded, nothing runs (a spec runs the job's work itself: jobfake.ts doJob)
+      if (c === 'sh' && rest[0] === '-c' && !exec.handler) return ok() // the detached start of a background job (bgjob-core.mjs startArgv): the call is recorded, nothing runs
       if (c === 'node' && a[0] === '--version' && !exec.handler) return ok('v22.23.4\n') // the node the background jobs use (the doctor row and the selftest check ask)
       if (c === 'rm') { for (const x of a.filter(y => !y.startsWith('-'))) for (const k of [...files.keys()]) if (k === x || k.startsWith(x + '/')) files.delete(k); return ok() }
       if (c === 'cp' && !exec.handler) { // (a spec with its own exec handler answers cp itself) cp -n SRC DEST: never overwrites (silently skips)
@@ -87,14 +87,14 @@ export function fakeHost(on: any, opts: { home?: string; orchestrate?: boolean }
       // `sleep` is how the mod waits (pause.ts): off = a host that cannot wait (exit 127, a caller stops waiting)
       if (c === 'sleep') { if (!sleeper.on) return { exitCode: 127, stdout: '', stderr: 'sleep: not available' }; clock.t += Math.round(Number(a[0]) * 1000); return ok() }
       if (c === 'chmod') { const m = parseInt(a[0], 8); for (const x of a.slice(1)) perms.set(x, { uid: perms.get(x)?.uid ?? 501, mode: Number.isNaN(m) ? 0o600 : m }); return ok() }
-      if (c === 'stat' && a[0] === '-c' && a[1] === '%d') { // the device of a path (the cleanup's same-device check): `devices` maps a path (and what is under it) to a device number, default 1
+      if (c === 'stat' && a[0] === '-c' && a[1] === '%d') { // the device of a path (the cleanup's same-device check): `devices` maps a path
         const p = res(a[2])
         if (!files.has(p) && !dirs().has(p)) return { exitCode: 1, stdout: '', stderr: 'no such file' }
         const hit = [...devices].filter(([k]) => p === k || p.startsWith(k + '/')).sort((x, y) => y[0].length - x[0].length)[0]
         return ok(`${hit ? hit[1] : 1}\n`)
       }
       if (c === 'du' && !exec.handler) { const ps = a.filter(y => !y.startsWith('-')); const kb = ps.map(p => du.get(p) ?? du.get(res(p)) ?? 0); return ok(ps.map((p, i) => `${kb[i]}\t${p}`).join('\n') + (a.includes('-c') ? `\n${kb.reduce((n, x) => n + x, 0)}\ttotal` : '') + '\n') }
-      if (c === 'find' && !exec.handler) { // the cleanup's three uses: -delete, `-mtime -N -print -quit` (the first file modified within N days), and the same with a -prune of some names
+      if (c === 'find' && !exec.handler) { // the cleanup's three uses: -delete, `-mtime -N -print -quit` (the first file modified within N days)
         const p = res(a[0])
         const under = [...files.keys(), ...dirs()].filter(k => k === p || k.startsWith(p + '/')).sort()
         if (a.includes('-delete')) { for (const k of [...files.keys()]) if (k === p || k.startsWith(p + '/')) files.delete(k); for (const k of [...made]) if (k === p || k.startsWith(p + '/')) made.delete(k); return ok() }

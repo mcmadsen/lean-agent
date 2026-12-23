@@ -5,7 +5,7 @@
 //   on              every thread (what 1.0.39 to 1.0.42 did)
 //   off             no thread
 // The user's own refusal (~/.claude/settings.json) beats all three: lean-agent never forces connectors on against it (leantools.ts threadSpawn passes no flag).
-// A resume carries no flag: a session keeps what its start gave it; a restart asks again with the thread's current needs.
+// A resume carries no flag: a session keeps what its start gave it
 import { leanDir, readJson } from './state'
 import type { Host } from './state'
 import { isOwn } from './profile'
@@ -24,7 +24,7 @@ export async function requestedConnectors(h: Host, home: string, asked: string[]
   return connectorsAmong(h, asked.filter(n => !isOwn(n)), home)
 }
 
-// the decision for one session start. `asked`: the project's profile.mcp, the thread's needs, the brief's allow-mcp names
+// the decision for one session start. `asked`: the project's profile.mcp, the thread's needs
 export type Connectors = { on: boolean; names: string[]; mode: ConnectorMode; userOff: boolean }
 export async function threadConnectors(h: Host, home: string, asked: string[]): Promise<Connectors> {
   const mode = await connectorMode(h, home)

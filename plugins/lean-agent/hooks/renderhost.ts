@@ -1,4 +1,4 @@
-// The host of ONE pane view build (1.0.48, docs/timers.md "The render path"): what the render reads, it reads at most once per build, and every step is counted.
+// The host of ONE pane view build (1.0.48, docs/timers.md "The render path"): what the render reads
 //   - a file read / stat / exists / list of the same path inside one build is answered from memory (config.json was read 47 times, memory/items.json 18 times, a thread.json 2 to 3 times)
 //   - the host is marked `renderOnly`: ledger.ts syncRollup then answers from the rollup snapshot and never runs `tail -c +N` (a job / the 15 s tick folds the ledger)
 //   - each named step of the build keeps its count of real file operations and its time (cheap counters, no extra file work): the slow log's phase label says which step was slow
@@ -13,9 +13,9 @@ const dirOf = (p: string) => p.slice(0, Math.max(0, p.lastIndexOf('/')))
 
 // The SLOW files of a live thread card (its context size, the context stop, a checkpoint, its worker grants, its history, its notes): the 5 s timer's refresh keeps what it read for SLOW_TTL,
 // so a refresh reads the five fast ones (thread.json, inbox, consumed, waiting, activity) and not eleven per live thread. Only a refresh the timer asked for reads from it (`reuse`); a mount, a press
-// and a resize read the files again and renew it. A file such a card shows can be up to SLOW_TTL old on a timer refresh
+// and a resize read the files again and renew it
 export const SLOW_TTL = 30_000
-const LIVE = /\/agents-live\.json$/ // a file a detached process writes while the build runs (the snapshot refresh): never memoised, the build reads it again after asking for the refresh
+const LIVE = /\/agents-live\.json$/ // a file a detached process writes while the build runs (the snapshot refresh): never memoised
 const SLOW = /\/threads\/t\d+\/(?:context|contextstop|checkpoint|grants)\.json$|\/threads\/t\d+\/(?:history\.jsonl|notes\.md)$/
 const slowMemo = new Map<string, { at: number; slot: Slot }>()
 export const resetRenderMemo = (): void => slowMemo.clear()
@@ -67,7 +67,7 @@ export function renderHost(h: Host, tally: RenderTally, snapshot: boolean, reuse
   }
 }
 
-// one named step of the build: its real file operations and its time are added to the tally (a step that runs twice is added up)
+// one named step of the build: its real file operations and its time are added to the tally
 export async function tallied<T>(tally: RenderTally, step: string, f: () => Promise<T>): Promise<T> {
   const ops0 = tally.ops
   const t0 = Date.now()
@@ -84,7 +84,7 @@ export async function tallied<T>(tally: RenderTally, step: string, f: () => Prom
   }
 }
 
-// "view 520 file ops, 1.1 s (threads 480 ops 0.9 s)": the whole build named, then its dearest step (by time, then by operations)
+// "view 520 file ops, 1.1 s (threads 480 ops 0.9 s)": the whole build named, then its dearest step
 export function tallyLabel(name: string, tally: RenderTally, ms: number): string {
   const top = [...tally.steps].sort((a, b) => b.ms - a.ms || b.ops - a.ops)[0]
   const s = (n: number) => `${Math.round(n / 100) / 10} s`

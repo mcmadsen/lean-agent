@@ -1,15 +1,15 @@
-// Project profiles: which MCP servers and plugins a project's threads load (an allow-list), learned from what threads really used.
+// Project profiles: which MCP servers and plugins a project's threads load (an allow-list)
 //
 //   ~/.lean-agent/<project>/profile.json   { mcp?: string[], plugins?: string[], at, source }   the project's allow-list
 //   ~/.lean-agent/threads/tN/loaded.json   { mcp: string[]|null, plugins: string[]|null, needs: string[] }   what tN was started with
 //   ~/.lean-agent/threads/tN/usage.json    { mcp: {server: calls}, skills: {skill: calls} }   a counter: names and counts, never arguments
 //
-// No profile (or a list left out of it) = today's behaviour: nothing is held back. A list in the profile is an allow-list:
+// No profile (or a list left out of it) = today's behaviour: nothing is held back
 //  - MCP servers outside it are DEFERRED (the thread's mod answers `tool.describe` with isDeferred: true): their names stay
 //    findable through ToolSearch, so a thread that unexpectedly needs one still gets it. Nothing is removed. A server's tools
 //    are matched by the server part of `mcp__<server>__<tool>`; lean-agent's own server is never touched.
 //  - plugins outside it are switched off for the thread (`enabledPlugins` in the thread folder's settings), except lean-agent
-//    itself and a plugin that brings an MCP server (switching it off would remove the server instead of deferring it).
+//    itself and a plugin that brings an MCP server
 // `needs` (lean_thread new/start/reopen) adds names to both lists for that thread only.
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
@@ -42,11 +42,11 @@ export function names(v: unknown, max = MAX_NAMES): string[] | undefined {
 }
 
 // ---- name matching
-// `plugin:figma:figma` (how a server is written) and `plugin_figma_figma` (how a tool name spells it) are the same server
+// `plugin:figma:figma` (how a server is written) and `plugin_figma_figma`
 export const norm = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '_')
-// `figma` names the server `plugin_figma_figma`, `azure-devops` names `azure-devops`: the whole name, or whole `_` words of it
+// `figma` names the server `plugin_figma_figma`, `azure-devops` names `azure-devops`: the whole name
 // Tolerant (1.0.39): case, `- _ .` and spaces are ignored (`Acme-Metrics` = `acme_metrics`), a tool prefix names the server (`mcp__Acme__`),
-// and so does the server's host (`metrics.acme.example`, a vendor's `acmehq`): the same server however the user writes it.
+// and so does the server's host (`metrics.acme.example`, a vendor's `acmehq`)
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
 const HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 export function nameMatches(entry: string, server: string): boolean {
@@ -104,7 +104,7 @@ export async function resolveLoaded(h: Host, home: string, project: string, need
   const cfg = await readLeanThreadCfg(h, home).catch(() => null)
   const lean = cfg ?? { plugins: 'all' as const, skills: 'all' as const, mcp: 'all' as const }
   const add = (l: string[] | undefined) => (l ? uniq([...l, ...needs]) : null)
-  // plugins: the lean default is lean-agent alone (+ config threads.plugins, + the project's profile, + the thread's needs)
+  // plugins: the lean default is lean-agent alone
   const plugins = lean.plugins === 'all' ? add(prof?.plugins) : uniq([...lean.plugins, ...(prof?.plugins ?? []), ...needs])
   // MCP: "all" (default) = the profile only; "project" = the project's own list too; "none" = the thread's needs only
   const projectMcp = lean.mcp === 'project' ? [...(prof?.mcp ?? []), ...(await projectMcpNames(h, home, project))] : []
@@ -173,7 +173,7 @@ async function isSkillOnly(h: Host, p: Installed): Promise<boolean> {
 }
 // With the lean default (config threads.plugins not "all", 1.0.20) every installed plugin outside the allow-list is switched off except the ones
 // that bring an MCP server (switching those off would remove the server instead of deferring it) and a plugin whose folder cannot be read; with
-// threads.plugins "all" only the skill-only ones, as before (their hooks, agents and commands text stays in the base).
+// threads.plugins "all" only the skill-only ones, as before
 async function bringsMcp(h: Host, p: Installed): Promise<boolean> {
   if (!p.installPath) return true // unknown: left on
   if (await h.fs.exists(`${p.installPath}/.mcp.json`).catch(() => true)) return true
@@ -191,7 +191,7 @@ export async function disabledPlugins(h: Host, allow: string[] | null): Promise<
   return out
 }
 // The plugin that provides a used server or skill: a `plugin:skill` name says it; a bare skill name is looked up in the installed
-// plugins' skills folders; `plugin_<name>_<server>` is matched against the installed names (the longest wins). '' = none known.
+// plugins' skills folders; `plugin_<name>_<server>` is matched against the installed names (the longest wins)
 async function pluginFor(h: Host, installed: Installed[], kind: 'mcp' | 'skills', name: string, cache: Map<string, string>): Promise<string> {
   const k = `${kind}\0${name}`
   const had = cache.get(k)
@@ -252,7 +252,7 @@ export async function startUsage(h: Host, home: string, id: string): Promise<voi
   if (!(await h.fs.exists(usageFile(home, id)).catch(() => false))) await writeJson(h, usageFile(home, id), { mcp: {}, skills: {} } satisfies Counts)
 }
 
-// the project's threads that carry a usage counter (started with this version), summed: calls and the number of threads per name
+// the project's threads that carry a usage counter (started with this version), summed
 export async function projectUsage(h: Host, home: string, project: string): Promise<Usage> {
   const out: Usage = { threads: 0, mcp: {}, skills: {}, plugins: {} }
   const installed = await installedPlugins(h)

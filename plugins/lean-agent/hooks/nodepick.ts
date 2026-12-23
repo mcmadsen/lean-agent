@@ -17,7 +17,7 @@ const versionOf = async (h: Host, p: string, ms = 2_000): Promise<V | null> => {
   const r = await h.process.run([p, '--version'], { timeoutMs: ms }).catch(() => null)
   return r && r.exitCode === 0 ? nodeVersionOf(r.stdout) : null
 }
-// a regular executable file outside `no` that group and others cannot write (GNU stat, then BSD); its real path, or null
+// a regular executable file outside `no` that group and others cannot write (GNU stat, then BSD); its real path
 async function safe(h: Host, p: string, no: string[]): Promise<string | null> {
   const st = await h.fs.stat(p, { resolve: true }).catch(() => null)
   const real = st?.realPath ?? p

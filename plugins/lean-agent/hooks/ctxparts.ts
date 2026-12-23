@@ -1,4 +1,4 @@
-// The real breakdown of a thread's context (1.0.26), the same categories as the app's context view (`$.session.usage({ breakdown })`).
+// The real breakdown of a thread's context (1.0.26), the same categories as the app's context view
 // The first request of a session (base.ts) is the fixed parts PLUS the first prompt (brief / handover / preflight) and whatever the first turn
 // loaded, so "base" was the wrong word for it. The thread's own mod records the breakdown at its first turn end (`full`: the token-count API
 // per tool and memory file, once per session) and at every later turn end (`summary`: local estimates, no request) into
@@ -115,7 +115,7 @@ export function requestText(request: number, p?: Parts | null, tools = ''): stri
   }
   return `first request ${k(request)} tokens (fixed parts + the first prompt; no breakdown recorded yet) (${t})`
 }
-// the free context a thread has for work: the limit minus its FIXED base (the first prompt is work that was asked for), null = unknown
+// the free context a thread has for work: the limit minus its FIXED base
 export const freeContext = (limit: number, p?: Parts | null): number | null => (p && p.fixed > 0 ? Math.max(0, limit - p.fixed) : null)
 
 export const FIX: Record<string, string> = {

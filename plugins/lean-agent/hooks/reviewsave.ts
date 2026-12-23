@@ -1,4 +1,4 @@
-// A reviewer's JSON block is saved by script the moment the reviewer answers (1.0.31): scratch/review-<area>-<pass>.json of the calling thread.
+// A reviewer's JSON block is saved by script the moment the reviewer answers (1.0.31)
 // A thread that restarts (context cap) before it records would lose the block and have to ask the reviewer again; the restart prompt lists these
 // files (handover.ts) and merge / record take the block from them. Data only; never throws.
 import type { Host } from './state'

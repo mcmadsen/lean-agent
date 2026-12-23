@@ -3,7 +3,7 @@
 //   MCP server "lean-agent" was not called: it was removed from this session. Continue without it.
 // The mod cannot bring the server back. What it can do, where a hook still runs (a failed tool call reaches classic.PostToolUseFailure and the generic
 // tool.call hook): write down WHEN and HOW it noticed, so the next session's start notice says why the desk was without tools, and says what to do.
-//   ~/.lean-agent/logs/tools-lost.json  { ts, session, how, count, said }   (one record: the last loss; `said` = the start notice was shown)
+//   ~/.lean-agent/logs/tools-lost.json  { ts, session, how, count, said }
 // If the engine refuses the call before any hook runs, or the hooks module is gone with the server, nothing is recorded: the pane's missing-tools
 // diagnosis (docs/desk-tools-missing.md) is then the only sign. This file is NOT proof of a loss that happened without a failed call.
 import { homeDir, leanDir, mkdirp, readJson, writeJson } from './state'
@@ -11,7 +11,7 @@ import type { Host } from './state'
 import { leftText, leftUndone } from './deskleft'
 import type { Left } from './deskleft'
 
-// the engine's sentence for a call to a server that was removed from the session (the server name is lean-agent's own)
+// the engine's sentence for a call to a server that was removed from the session
 const LOST = /MCP server\s+["'`]?lean-agent["'`]?\s+was not called:?\s+it was removed from this session/i
 export const isToolsLost = (text: string): boolean => LOST.test(text)
 
@@ -42,8 +42,8 @@ export async function noteToolsLost(h: Host, o: { text: string; session: string;
 const hhmm = (ts: number) => new Date(ts).toISOString().slice(11, 16)
 export const toolsLostText = (t: ToolsLost): string => `the previous desk lost its lean-agent tools at ${hhmm(t.ts)} UTC: type . to continue; if it keeps happening: this is an app warm-up / server reconcile that removes the plugin's server (see docs/desk-tools-missing.md and docs/desk-tools-lost-in-the-app.md)`
 
-// The start notice: the text once for a loss that happened in ANOTHER session than the one starting now; null when there is none, it was said already, or it is this very session.
-// It also says what the lost desk left undone (deskleft.ts: a checkpointed thread nobody restarted, requests waiting, held replies).
+// The start notice: the text once for a loss that happened in ANOTHER session than the one starting now
+// It also says what the lost desk left undone
 export async function toolsLostNotice(h: Host, nowSession: string): Promise<string | null> {
   const none: Left = { threads: [], requests: 0, held: 0 }
   const t = await readToolsLost(h)
@@ -72,7 +72,7 @@ async function markSaid(h: Host, t: ToolsLost): Promise<void> {
     /* said again at the next start: harmless */
   }
 }
-// the newest heartbeat of ANOTHER desk session (heartbeat/<sessionId>.json { ts, role }, written by the mod's heartbeat since 1.0.39)
+// the newest heartbeat of ANOTHER desk session
 async function lastDeskBeat(h: Host, nowSession: string): Promise<{ ts: number; session: string } | null> {
   const dir = `${leanDir(await homeDir(h))}/heartbeat`
   let best: { ts: number; session: string } | null = null

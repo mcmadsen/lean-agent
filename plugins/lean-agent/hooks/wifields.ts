@@ -72,7 +72,7 @@ export const pathOf = (value: string, project: string, what: 'iteration' | 'area
 
 // `value`: what is sent; `plain`: what the params keep (the text as written, a path normalised)
 export type Value = { ref: string; value: string | number | boolean; plain: string | number | boolean; show: string; html?: boolean; custom?: boolean }
-// the checked fields of one write. `params`: name (short, or the reference name of the allow-list) -> the plain value, in patch order
+// the checked fields of one write. `params`: name (short, or the reference name of the allow-list) -> the plain value
 export type Checked = { params: Record<string, string | number | boolean>; ops: { op: 'add'; path: string; value: string | number | boolean }[]; lines: string[] } | { error: string }
 const flat = (s: string): string => s.replace(/\s+/g, ' ').trim()
 
@@ -117,7 +117,7 @@ export const protectedWhy = (ref: string): string | null => {
   if (/(^|\.)[a-z0-9_]*(url|uri|link|relation|attachment|hyperlink)[a-z0-9_]*$/.test(r)) return 'a link, URL or relation field would change the remote target: it is never sent through this path'
   return null
 }
-// the usable entries of config ado.extraFields: exact reference names and `Namespace.*` prefixes of the right shape, de-duplicated
+// the usable entries of config ado.extraFields: exact reference names and `Namespace.*` prefixes of the right shape
 export const extraOf = (raw: unknown): string[] => {
   const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/[,;\s]+/) : []
   const out: string[] = []
@@ -171,5 +171,5 @@ export function checkFields(named: Record<string, unknown>, project: string, ext
   }
 }
 
-// "#4210 -> state Active, assignedTo me, iteration acme\Sprint 3": the one line of an item in a batch (long values cut at `cut`)
+// "#4210 -> state Active, assignedTo me, iteration acme\Sprint 3": the one line of an item in a batch
 export const lineOf = (lines: string[], cut = 0): string => lines.map(l => (cut && l.length > cut ? `${flat(l).slice(0, cut - 1)}…` : flat(l)).replace(/^([A-Za-z0-9_.]+)( \((?:HTML|custom field)\))?: /, '$1$2 ')).join(', ')

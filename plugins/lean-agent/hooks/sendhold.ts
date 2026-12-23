@@ -57,7 +57,7 @@ export async function lastDelivered(h: Host, home: string, t: { id: string; last
 export const newerLine = (thread: string, text: string): string => `a newer instruction from you may not have reached ${thread}: ${flat(text, 80)}`
 
 // The hook. null = go on and send (as before); else the covered request is NOT sent now: { sent: false } = held and asked as usual (the line says why), { sent: true } = in its
-// hold window (the thread is told it goes out; the real result follows). Never throws into the sender: a failure here lets the request pass as before.
+// hold window (the thread is told it goes out; the real result follows). Never throws into the sender
 // `since`: the start of an approve-all window: what the user typed before they typed that command is no newer instruction
 export async function holdCovered(h: Host, r: Req, plan: PlanLike, label = '', since = 0): Promise<HoldResult | null> {
   try {
@@ -152,7 +152,7 @@ async function dropHold(h: Host, id: string): Promise<void> {
 }
 // `lean_thread action-cancel <id>` and the pane's Cancel: the held send is not sent. The request stays PENDING (a human answer is written only by the pane press and
 // the desk's question, never here): the user is asked as usual, the pane's Cancel also denies it. The thread is told when `tell` is given.
-// 1.0.35: the thread is told WHO cancelled: the desk (lean_thread action-cancel, with its reason) or the user (the pane's Cancel)
+// 1.0.35: the thread is told WHO cancelled: the desk (lean_thread action-cancel, with its reason) or the user
 export type CancelBy = { who: 'user' | 'desk'; reason?: string }
 export const cancelNotice = (id: string, kind: string, by: CancelBy): string => {
   const why = (by.reason ?? '').replace(/\s+/g, ' ').trim().slice(0, 300)

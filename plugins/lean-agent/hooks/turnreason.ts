@@ -2,7 +2,7 @@
 // By script, no model: the thread's own mod collects the FACTS of a main-loop turn (the engine's turn.complete: reason answer | aborted | refusal | error, durationMs, usage absent when no model
 // request counted; classic.StopFailure: the API error's word and details; its own count of model requests (turn.step), tool calls and refused tool calls) and writes
 // <thread folder>/turn-reason.json at every turn end. One line says it: "no model call, error: rate_limit, 0 tool calls, 2 s". Where the engine gives no reason the line says so:
-// "no reason from the engine, 1 model request, 0 tool calls, 4 s". Shown in `lean_thread list`, in the desk's alert (continuepending.ts cap alert, stall.ts) and in lean_doctor.
+// "no reason from the engine, 1 model request, 0 tool calls, 4 s". Shown in `lean_thread list`, in the desk's alert
 // `run` = turn ends in a row with no tool call between (the count of "ended at once N times").
 import { homeDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
@@ -20,7 +20,7 @@ export type TurnFacts = {
 }
 // auth: 'yes' = the engine said the login is the problem (classic.StopFailure's error word authentication_failed, oauth_org_not_allowed, account_on_hold, verification_required,
 // cloud_credential_error, or an error text naming "not logged in" / "no session" / 401 / OAuth ...): nothing a nudge can fix. 'maybe' = no error text, but twice in a row the turn ended within
-// seconds with no model call: the facts say "check claude auth login / network". A turn that had model usage is neither.
+// seconds with no model call: the facts say "check claude auth login / network"
 export type TurnRec = TurnFacts & { at: number; sid: string; run: number; line: string; auth?: 'yes' | 'maybe' }
 export const turnFile = (home: string, id: string) => `${threadsDir(home)}/${id}/turn-reason.json`
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim()

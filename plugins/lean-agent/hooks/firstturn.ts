@@ -1,10 +1,10 @@
 // A restarted session must start working (1.0.35). Field (1.0.34): a thread was restarted at its checkpoint, the new session got "Continue now with: ..." and then made no
-// model request and no tool call for 12 minutes; the desk's own nudge restarted it once more, with the same result; the user had to open the session and type "continue".
+// model request and no tool call for 12 minutes; the desk's own nudge restarted it once more, with the same result
 // Nothing looked at "did the NEW session do anything?". Now (by script):
-//   - a restart by the mod (checkpoint, context limit, stall) records <thread folder>/first-turn.json {sid, at, text}: the new session and the text it was given;
+//   - a restart by the mod (checkpoint, context limit, stall) records <thread folder>/first-turn.json {sid, at, text}
 //   - the thread's own mod writes first-turn-seen.json {sid, at} at the new session's FIRST model answer or tool call;
 //   - the desk's timer: no sign within threads.firstTurnSeconds (default 90) -> ONE internal kick (the same text, a real prompt through `send`, never a closed thread),
-//     and still no sign after the same time -> ONE desk alert with the turn's reason line (turnreason.ts) and what the user can do ("open tN and type continue" is the last resort).
+//     and still no sign after the same time -> ONE desk alert with the turn's reason line
 // The kick counts in the shared nudge counter of the 1.0.33 hotfix (continuepending.ts MAX_NUDGES_RUN: nudges of any kind since the last tool call or report): at the cap there is no
 // kick, only the alert. No loop: one kick and one alert per restart.
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
@@ -37,7 +37,7 @@ export async function firstTurnSeconds(h: Host, home: string): Promise<number> {
   return typeof v === 'number' && Number.isFinite(v) && v >= 10 ? Math.floor(v) : FIRST_TURN_SECONDS
 }
 
-// the desk side: a restart by script started session `sid` with `text` as its instruction (the continue text, or the task)
+// the desk side: a restart by script started session `sid` with `text` as its instruction
 export async function noteFirstTurn(h: Host, id: string, o: { sid: string; text: string; why: string }): Promise<void> {
   try {
     if (!o.sid) return

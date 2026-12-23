@@ -1,10 +1,10 @@
 // APPROVE-ALL WINDOW (1.0.67, docs/approve-all.md): the user types `/lean-agent:approve-all 30` in the desk, approves the mod's ONE question, and for that many
 // minutes the ROUTINE remote writes of the threads are approved by script. This file: the kinds covered (an allow-list), the command, the question, the signed
-// window, its claims. approvealltargets.ts: whose PR / work item / branch, bot commands. approveallrun.ts sends. Unsure = asked, everywhere.
+// window, its claims. approvealltargets.ts: whose PR / work item / branch, bot commands. approveallrun.ts sends
 // Two acts of the user open a window, and nothing else does:
 //   1. the typed command (typedApproveAll, the desk's own prompt.submit event): the whole prompt is the command, stamped as the person's (humanprompts.ts), and
 //      not the FIRST prompt of the process: `claude --bg "<text>"` stamps its argv prompt 'composer' too (seen live, 2.1.355). It only makes a signed offer
-//   2. Approve in the offer's exact AskUserQuestion, read from the dialog's own result (bindApproveAllAnswers), within OFFER_MS
+//   2. Approve in the offer's exact AskUserQuestion, read from the dialog's own result (bindApproveAllAnswers)
 // The window's record is written once and never changed (no late write can bring an old one back); a stop, the summary and each claimed write have a key of their
 // own, named after the window. Its end is absolute, read against the clock at every send.
 import { homeDir, leanDir, readJson } from './state'

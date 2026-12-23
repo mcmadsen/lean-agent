@@ -28,7 +28,7 @@ const cell = (s: unknown, max = 120): string => {
   const t = String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|')
   return t.length > max ? `${t.slice(0, max - 1)}…` : t
 }
-// a session / closed row cuts each cell at CELL_MAX (a desk of 75 threads stays far under the tool result cap, cap.ts)
+// a session / closed row cuts each cell at CELL_MAX
 const CELL_MAX = 48
 const TEXT_MAX = 240
 const table = (head: string[], rows: string[][], max = CELL_MAX, maxes: number[] = []): string => [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map(r => `| ${r.map((c, i) => cell(c, maxes[i] ?? max) || '-').join(' | ')} |`)].join('\n')
@@ -46,7 +46,7 @@ export const THREAD_COLS: { head: string; max?: number; cell: (t: ThreadRow, nee
   { head: 'waiting', cell: (t, needs) => needs.filter(n => n.thread === t.id).map(n => n.kind).join(', ') || (t.pending ? 'approve' : t.noReport ? 'no report' : '') },
   { head: 'branch / review', cell: t => [t.branch, t.sha ? `${t.sha} ${t.review === 'light' ? LIGHT_TEXT : t.review}` : '', t.ready ? 'ready to push' : ''].filter(Boolean).join(' · ') },
   { head: 'usage', cell: t => (t.cost > 0 ? fmtTokens(t.cost) : '') },
-  // 1.0.48: the PR link (never cut: a cut link is no link) and the first line of the last "Check PR" snapshot, as the pane's PR card shows them
+  // 1.0.48: the PR link (never cut: a cut link is no link) and the first line of the last "Check PR" snapshot
   { head: 'PR', max: 200, cell: t => (t.pr ? [t.pr.url, t.pr.check?.lines[0]].filter(Boolean).join(' · ') : '') },
   { head: 'last', cell: t => t.lastReport || t.last },
 ]
@@ -86,7 +86,7 @@ function healthRows(v: View, doctor: OverviewIn['doctor']): string[][] {
   return rows
 }
 
-// the pane's "Standing approvals" group: what went out under a standing approval, the grants still live, the written ones, self-edit, delivery rules, own-PR lines
+// the pane's "Standing approvals" group: what went out under a standing approval, the grants still live
 function standingRows(v: View): string[][] {
   const rows: string[][] = []
   const st = v.standing

@@ -24,9 +24,9 @@ export const NEXT_PHRASE: RegExp[] = [
   /\b(?:will|'ll) do (?:that|this|it) next\b(?!\s+(?:week|month|year|time|quarter|sprint|release))/,
   /(?:^|[,;:]\s*|\b(?:and|now)\s+)on to\s+(.+)/, // "on to the cache layer" (not "hold on to")
 ]
-// CONDITIONAL openers: a last paragraph that announces something conditional on an EXTERNAL event ("once the desk reports the push, I request ...", "when ci is green",
+// CONDITIONAL openers: a last paragraph that announces something conditional on an EXTERNAL event
 // "until you answer", "waiting for ...", "i will wait") is not a stall announcement: it is NOT continued as one. Whether the thread really waits is decided by
-// records (waitevent.ts); one that waits for nothing any record will deliver gets the reminder instead (continuepending.ts)
+// records (waitevent.ts); one that waits for nothing any record will deliver gets the reminder instead
 export const NEXT_CONDITIONAL: RegExp[] = [
   /\b(?:once|when|after|as soon as|the moment|right after)\s+(?:the\s+|a\s+|your\s+)?(?:desk|push(?:ed)?|ci\b|pipeline|build\b|you\b|user\b|reviewers?|review\b|approval|approved|answers?\b|results?\b|repl(?:y|ies)|merge[ds]?|deploy(?:ment)?|tests? (?:run|finish)|run\b)/,
   /\buntil\s+(?:the|you|your|it|ci|a|an|i hear|there is)\b/,

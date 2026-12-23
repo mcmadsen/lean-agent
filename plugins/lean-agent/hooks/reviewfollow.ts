@@ -1,5 +1,5 @@
 // 1.0.58, by script: findings a thread could not post are kept and named to the desk; after a finished external review with nothing posted,
-// the desk's question (post / vote / leave) is made here. A post or a vote is then its own request with its own Approve.
+// the desk's question (post / vote / leave) is made here
 import type { Host } from './state'
 import { setNotice } from './notices'
 import { voteAdvice } from './prvote'

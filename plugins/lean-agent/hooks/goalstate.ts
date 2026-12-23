@@ -1,9 +1,9 @@
 // Every thread has a goal and the mod checks whether it was reached (1.0.50), all by script, no model turn.
 //  - at creation: no goal was set -> one is derived from the brief ("goal: ..." line, else the title, else the first sentence) and marked
-//    `derived`; a 'done when: ...' line or a '## Done when' section is kept as `doneWhen`. A thread's own lean_goal / the desk's goal-set replaces it.
+//    `derived`; a 'done when: ...' line or a '## Done when' section is kept as `doneWhen`
 //  - at the end: a done report carries ONE final line "goal: reached|partly|not reached - evidence" (no new tool field, a line convention).
 //    Missing -> the report's reply carries one plain reminder (the thread may report again); a second done report without it, or a finish
-//    without it -> `unverified`. A working / blocked report after a done one is new work: verdict and reminder are cleared.
+//    without it -> `unverified`. A working / blocked report after a done one is new work
 // goals.json stays {tN: {text, ts, chased?}} plus the optional keys below; an older reader ignores them.
 import { leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
@@ -114,7 +114,7 @@ export async function ensureGoal(h: Host, home: string, id: string, given?: { ti
 export const ownGoal = (prev: Partial<GoalEntry> | undefined, text: string, ts: number): GoalEntry => ({ text, ts, ...(prev?.doneWhen ? { doneWhen: prev.doneWhen } : {}) })
 
 // the lean_report path. done: the verdict line is parsed and stored; without it ONE reminder (returned, the caller puts it in the reply), a
-// second done report without it records unverified. A report that is not done after a verdict / reminder is new work: both are cleared.
+// second done report without it records unverified. A report that is not done after a verdict / reminder is new work
 export async function noteGoalReport(h: Host, home: string, id: string, state: string, text: string, ts: number): Promise<string> {
   if (state === 'done') await ensureGoal(h, home, id)
   else {

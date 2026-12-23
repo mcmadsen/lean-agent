@@ -55,7 +55,7 @@ export const resetThreadPanes = () => {
   resetThreadCache()
 }
 
-// The first argument is the engine `$` (a render or press handler's own) or the thin host `hostOf($)`: both answer `ui.open` (the engine
+// The first argument is the engine `$` (a render or press handler's own) or the thin host `hostOf($)`
 export async function openThreadPane($: any, surface: string | undefined, id: string): Promise<{ ok: boolean; text: string; pane: string }> {
   const pane = threadPaneId(id)
   if (!threadOfPane(pane)) return { ok: false, text: `${id} is not a thread number`, pane }
@@ -231,7 +231,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     settle()
     say(r.text, !r.ok)
   })
-  // the second press looks again: nothing that is working now (or waits for the user) is closed, a close stops the session
+  // the second press looks again: nothing that is working now (or waits for the user) is closed
   const close = twoStep('close', async () => {
     settle()
     const fresh = await loadThreadDetail(host, id).catch(() => null)
@@ -344,7 +344,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     body: statusBody,
   })
 
-  // ---- 2. REPORT ---- the last report (or question) with its state, "synthesised" when the last line is script-made, and WHY there is none
+  // ---- 2. REPORT ---- the last report (or question) with its state, "synthesised" when the last line is script-made
   const last = d.reports[0]
   const lastText = last?.text ?? t?.lastReport ?? ''
   const parts = d.liveNote.split(' · ').filter(Boolean)
@@ -624,7 +624,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     ),
   })
 
-  // ---- 7. FILES ---- what the thread changed (the diff against its base and the review of HEAD), its scratch notes and drafts
+  // ---- 7. FILES ---- what the thread changed (the diff against its base and the review of HEAD)
   const changedN = d.diff ? d.diff.files.length + d.diff.more : 0
   const rv = d.review
   const filesChips: any[] = []

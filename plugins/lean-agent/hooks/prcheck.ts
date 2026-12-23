@@ -1,4 +1,4 @@
-// 1.0.48 (pr-check-from-overview): the PR link and the READ-ONLY "Check PR" of a thread card (docs/pane.md, docs/pr.md).
+// 1.0.48 (pr-check-from-overview): the PR link and the READ-ONLY "Check PR" of a thread card
 //   - prUrlOf: the PR's URL from the thread's recorded `pr` (ownpr.ts: host, org, project, repo, id), built the way ownpr.ts builds it. No PR, no URL.
 //   - runPrCheck: reads the PR (state, merge conflicts, comments and unresolved threads, the pipeline / CI with its failed jobs) with GETs only (`gh api`; Azure DevOps REST with the
 //     bearer token on curl's stdin) and writes ONE snapshot, <thread folder>/pr-check.json: the time, the result lines and a hash that tells "new since the last check".
@@ -50,7 +50,7 @@ export const prLabelOf = (pr: unknown): string => {
 export type PrSnap = {
   v: 1
   at: number // when the check ended
-  ok: boolean // false: the forge could not be read; `why` says why, the fields below are the last good check's (so the next check still compares with it)
+  ok: boolean // false: the forge could not be read; `why` says why, the fields below are the last good check's
   why?: string
   goodAt?: number // the last check that read the forge
   pr: number
@@ -132,7 +132,7 @@ export function forgeGetter(h: Host): Getter {
 }
 
 export type Facts = { state: 'open' | 'completed' | 'abandoned'; conflict: boolean; ids: string[]; unresolved: number | null; pipeline: 'failed' | 'running' | 'passed' | 'none'; failed: { name: string; error: string }[]; x?: PrX }
-// 1.0.60 (the pane's own-PR list): the title, draft, conflict state (yes | no | unknown), the pipeline word and whether the signed-in user created it
+// 1.0.60 (the pane's own-PR list): the title, draft, conflict state (yes | no | unknown)
 export type PrX = { title: string; draft: boolean; merge: string; pipe?: string; mine?: boolean }
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
@@ -180,7 +180,7 @@ async function readGithub(g: Getter, ref: ForgeRef): Promise<Facts | { why: stri
         failed.push({ name: str(r.name) || 'a check', error: firstLine(out.summary) || firstLine(out.title) || firstLine(out.text) || c })
       }
     }
-    // the legacy commit statuses (a CI that reports through the status API, not a check run): the combined status lists each context
+    // the legacy commit statuses (a CI that reports through the status API, not a check run)
     const st = await g.gh(`${base}/commits/${enc(sha)}/status?per_page=100`)
     if (!st.ok) return { why: st.why }
     const statuses = arr(obj(st.data).statuses).map(obj)
@@ -294,7 +294,7 @@ export async function markTold(h: Host, threads: string[]): Promise<void> {
   }
 }
 
-// The check of ONE thread's PR. Reads thread.json, refuses a PR of another project (one line), reads the forge, writes pr-check.json
+// The check of ONE thread's PR. Reads thread.json, refuses a PR of another project (one line), reads the forge
 export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; mine?: () => Promise<boolean | undefined>; card?: boolean } = {}): Promise<{ ok: boolean; snap: PrSnap | null; text: string }> {
   const done = (snap: PrSnap | null, text: string) => ({ ok: !!snap?.ok, snap, text })
   try {

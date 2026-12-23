@@ -1,5 +1,5 @@
-// A SHORT APPROVAL QUESTION (1.0.52). The question of a PR update used to print the whole description (about 3600 characters) and the user had to read it all to find what changes.
-// This module computes, by script only (no model), a compact decision header and the part of the text worth reading, from the PR as the desk READ it when the request was made
+// A SHORT APPROVAL QUESTION (1.0.52). The question of a PR update used to print the whole description
+// This module computes, by script only (no model), a compact decision header and the part of the text worth reading
 import { PR_DESCRIPTION_MAX } from './adotext'
 import { mentionsIn } from './prmention'
 
@@ -67,7 +67,7 @@ export function diffSections(oldText: string, newText: string): DescDiff {
   }
   const now = new Set(b.map(s => s.key))
   const removed = a.filter(s => !now.has(s.key)).map(s => s.key)
-  // `same` only when the text is the same: sections that match as a set can still be reordered or spaced differently (then the caller says so and shows the whole text)
+  // `same` only when the text is the same: sections that match as a set can still be reordered or spaced differently
   const norm = (t: string) => lines(t).map(l => l.trimEnd()).join('\n').trim()
   const same = norm(oldText) === norm(newText)
   const reorder = !same && !added.length && !removed.length && !changed.length
@@ -85,7 +85,7 @@ const sec = (n: number): string => `${n} section${n === 1 ? '' : 's'}`
 
 export type UpdateParams = { title?: string; description?: string; draft?: boolean; status?: string; target?: string; targetFrom?: string }
 
-// the "changes" line of a PR update against what the desk read; null when the PR could not be read (then nothing is cut and the header says so)
+// the "changes" line of a PR update against what the desk read; null when the PR could not be read
 export function changesOf(p: UpdateParams, cur: Cur | null): { parts: string[]; diff: DescDiff | null; newItems: string[] } {
   if (!cur) return { parts: ['the PR\'s current text could not be read: the whole text is shown'], diff: null, newItems: [] }
   const parts: string[] = []

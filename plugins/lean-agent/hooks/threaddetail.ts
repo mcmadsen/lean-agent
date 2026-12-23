@@ -1,5 +1,5 @@
-// The data of one thread's detail pane (threadpane.tsx): the thread's own files, the desk inbox, the worktree registry, a bounded
-// `git diff --stat` and the review record for HEAD, read straight from the files. Never throws: a part that fails is a line in
+// The data of one thread's detail pane (threadpane.tsx): the thread's own files, the desk inbox
+// `git diff --stat` and the review record for HEAD, read straight from the files. Never throws
 // `errors` and the rest is still drawn. Several panes (one per thread) read through the same short caches, so five open panes do not
 // run five `claude agents` listings or five git diffs per refresh.
 import { approvalOf, deskState, unconsumed } from './delivery'
@@ -47,12 +47,12 @@ export type ThreadDetail = {
   goal: string
   run: 'running' | 'idle' | 'parked' | 'unknown' // unknown: `claude agents` could not be read
   live?: Word // running | idle | stuck | done | parked (threadstate.ts truthOf); absent when the listing could not be read
-  liveNote: string // "2 unread queued: wake or restart it", a stale [working] report, a start that ended its turn at once ('' = nothing to say)
+  liveNote: string // "2 unread queued: wake or restart it", a stale [working] report, a start that ended its turn at once
   working: boolean // never closed or restarted behind the user's back: an unreadable listing counts as working
   needsYou: boolean
   finished: boolean
   keep?: boolean // keep mode (threadcontext.ts)
-  ctx?: CtxView // the context size of the current session: text "ctx 108k/120k" | "ctx unknown", level (dim ok, yellow warn, red over)
+  ctx?: CtxView // the context size of the current session: text "ctx 108k/120k" | "ctx unknown", level
   approval: string
   denial?: string // "no permission prompt exists for tN: the auto-mode classifier denied ..." (denial.ts), instead of an approval
   worktree?: { path: string; branch?: string; exists: boolean }
@@ -260,7 +260,7 @@ export async function loadThreadDetail(h: Host, id: string): Promise<ThreadDetai
     d.queuedTotal = q.length
     d.queued = q.slice(-QUEUED_MAX).map(m => ({ ts: m.ts, ...(m.from ? { from: m.from } : {}), text: String(m.text ?? '') }))
   })
-  // the truth about "running": the session's own state and the queue (idle with N unread, stuck, a stale [working] report, an instant end)
+  // the truth about "running": the session's own state and the queue
   await guard('live', async () => {
     if (!listed || !t.sid) return // (no listing, or no session yet: nothing is claimed)
     const q = (await unconsumed(h, home, id)).msgs

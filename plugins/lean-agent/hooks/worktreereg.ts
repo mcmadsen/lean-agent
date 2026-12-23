@@ -176,7 +176,7 @@ export async function registerOwn(h: Host, home: string, o: { project: string; p
   const adopted = !o.made && !Object.values(reg).some(e => e && typeof e === 'object' && abs(e.path) && e.path === o.path)
   const r = await registerWorktree(h, { project: o.project, path: o.path, repo, branch: br.out, thread: o.thread, ...(adopted && !o.path.startsWith(`${leanDir(home)}/worktrees/`) ? { adopted: true } : {}), ...(o.shared ? { shared: true } : {}) })
   if (!r.ok) return r
-  // 1.0.56 hooks.worktreeCreated: THE one point every creation path passes (threadwt.ts made it, lean_worktree register adopted it)
+  // 1.0.56 hooks.worktreeCreated: THE one point every creation path passes
   const setup = await setupAfter(h, { project: o.project, path: o.path, thread: o.thread, event: o.made ? 'create' : 'register' }).catch(() => '')
   return setup ? { ...r, text: `${r.text}\n${setup}`, setup } : r
 }
@@ -270,7 +270,7 @@ export async function unregisteredAt(h: Host, home: string, repo: string, sha: s
   return {}
 }
 
-// The desk's push, second chance: a live linked worktree of the project's repository at `sha`, on a branch, that is registered to OTHER
+// The desk's push, second chance: a live linked worktree of the project's repository at `sha`, on a branch
 export async function takeoverCandidate(h: Host, home: string, repo: string, sha: string, self: string): Promise<{ one?: Linked & { from: string }; why?: string; shared?: Linked }> {
   const { reg, damaged } = await readRegistry(h, home)
   if (damaged) return {}

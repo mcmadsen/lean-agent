@@ -1,7 +1,7 @@
 // Budget alerts for the OPTIONAL token caps (1.0.33): the desk is told when the usage of the current 5 h window reaches 80% and 100% of config `budget.windowTokens`,
 // and when the usage since `budget.since` reaches 80% and 100% of `budget.allTimeTokens`. Each alert is a desk notice (notices.ts: the pane lists it) and a toast
 // (notify.ts reads `budgetEvents`), once per window (the window's reset time; a rolling 5 h counts as one per day) and once per all-time start. At 100% new work is
-// also held (throttle.ts windowState: level capped). Nothing is alerted when no cap is set (the default): the window.* percentages are the main control.
+// also held (throttle.ts windowState: level capped). Nothing is alerted when no cap is set (the default)
 // Run from the desk's chaser tick (chaser.ts), a minute apart; a stat and the tail of the ledger each time.
 import { setNotice } from './notices'
 import { allTimeUsage, tokenCaps, windowUsage } from './usage'
@@ -88,7 +88,7 @@ export async function budgetEvents(h: Host): Promise<{ key: string; text: string
   }
 }
 
-// the chaser's addition to a status message for a thread that is over its own soft budget (config threads.softTokens / its own)
+// the chaser's addition to a status message for a thread that is over its own soft budget
 export async function expensiveNote(h: Host, id: string): Promise<string> {
   try {
     const home = await homeDir(h)

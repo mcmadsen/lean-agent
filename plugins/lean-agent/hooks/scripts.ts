@@ -26,13 +26,13 @@ export type Out = { ok: boolean; text: string; data?: unknown }
 export type Io = { startThread?: (title: string, text: string, project: string) => Promise<Out> }
 
 const err = (text: string): Out => ({ ok: false, text })
-// every text field (purpose, inputs, outputs, reasons, changes) is one line without control characters: a newline could add lines
+// every text field (purpose, inputs, outputs, reasons, changes) is one line without control characters
 const one = (s: string) => s.replace(/[\s\x00-\x1f\x7f]+/g, ' ').trim()
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const txt = (v: unknown) => one(str(v))
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map(one).filter(Boolean) : typeof v === 'string' && one(v) ? [one(v)] : [])
 
-// One store mutation at a time: in this process by a queue, across sessions (every thread and the desk is its own process) by
+// One store mutation at a time: in this process by a queue, across sessions
 const withLock = async <T,>(h: Host, f: () => Promise<T>): Promise<T> => withFolderLock(h, `${scriptsDir(await homeDir(h))}/.lock`, f)
 let queue: Promise<unknown> = Promise.resolve()
 const queued = <T,>(h: Host, f: () => Promise<T>): Promise<T> => {
@@ -63,7 +63,7 @@ export function scan(text: string, home = ''): { privacy: string[]; secrets: str
   return { privacy, secrets }
 }
 
-// What the mod itself sees in the text, whatever the auditor says: network tools and libraries, deleting or moving over files.
+// What the mod itself sees in the text, whatever the auditor says: network tools and libraries
 const RISKY: [RegExp, string][] = [
   [/\b(?:curl|wget|nc|ncat|netcat|telnet|scp|rsync|ssh|sftp|ftp)\b|\b(?:requests|urllib|urllib3|httpx|aiohttp|http\.client|socket|smtplib|ftplib|XMLHttpRequest)\b|\bfetch\s*\(|\bgit\s+(?:push|fetch|pull|clone)\b|\b(?:pip3?|npm|yarn|pnpm|apt(?:-get)?|brew)\s+install\b/, 'uses the network (the mod\'s text scan)'],
   // runs other programs or builds code at run time: whatever it does is out of the scan's sight, so it never adopts on its own
@@ -158,7 +158,7 @@ const readText = async (h: Host, p: string): Promise<string | null> => {
   return typeof t === 'string' ? t : null
 }
 
-// An adopted script is trusted only while its stable copy (`run`) and its current version file are still the audited text.
+// An adopted script is trusted only while its stable copy
 export async function integrity(h: Host, dir: string, meta: Meta): Promise<{ ok: boolean; why: string }> {
   if (meta.status !== 'adopted') return { ok: true, why: '' }
   const run = await readText(h, `${dir}/${meta.file}`)
@@ -318,7 +318,7 @@ export async function markAuditStarted(h: Host, by: string, prompt: string): Pro
   }
 }
 
-// is the audit thread the desk started for this text still working on it? ('pending' = being started: for two minutes)
+// is the audit thread the desk started for this text still working on it?
 const PENDING_MS = 120_000
 async function auditRunning(h: Host, a: Auditing): Promise<boolean> {
   if (!a.thread) return false
@@ -356,7 +356,7 @@ export function broadOutput(o: string): boolean {
 // an output entry covers a written thing: equal, a glob match, or a folder prefix; stdout/stderr are always fine
 const covered = (w: string, outputs: string[]) => /^(?:stdout|stderr)$/i.test(w) || (!/(?:^|\/)\.\.(?:\/|$)/.test(w) && outputs.some(o => o === w || (o.endsWith('/') && w.startsWith(o)) || (o.includes('*') && globRe(o).test(w))))
 
-// The verdict rules (the mod, not the model): network, deletes/overwrites, writes outside the declared outputs, hardcoded
+// The verdict rules (the mod, not the model): network, deletes/overwrites, writes outside the declared outputs
 export function judge(meta: Meta, r: Reply & { verdict: Verdict }, now: { privacy: string[]; secrets: string[]; risky?: string[] }): { verdict: Verdict; blockers: string[] } {
   const blockers: string[] = []
   if (r.network) blockers.push('uses the network')
@@ -371,7 +371,7 @@ export function judge(meta: Meta, r: Reply & { verdict: Verdict }, now: { privac
   return { verdict: r.verdict === 'adopt' && blockers.length ? 'adapt' : r.verdict, blockers }
 }
 
-// `prompt` is what the auditor was asked: only a script whose folder it names is audited by this reply, and one sha is audited once
+// `prompt` is what the auditor was asked: only a script whose folder it names is audited by this reply
 type Answered = Reply & { verdict: Verdict; network: boolean; deletes: boolean; secrets: boolean; generalises: boolean } // every answer given
 type Evaluated = { out: Out } | { audit: Audit; j: { verdict: Verdict; blockers: string[] }; now: { privacy: string[]; secrets: string[] }; changes: string[]; waits: boolean; ts: number; carried: boolean }
 async function evaluate(h: Host, f: Found, pend: Version | undefined, r: Answered, by: string, via?: Audit['via']): Promise<Evaluated> {
@@ -380,18 +380,18 @@ async function evaluate(h: Host, f: Found, pend: Version | undefined, r: Answere
   const text = await readText(h, path)
   if (text === null || hashText(text) !== sha) return { out: err(`${r.name}: the stored script changed since it was ${pend ? 'sent as an update' : 'proposed'}, so this audit does not apply; ${pend ? 'send the update again' : 'propose it again'}`) }
   const now = scan(text, await homeDir(h))
-  // what the update changes in purpose or run line, against what is current NOW (a rollback may have moved current since it was sent)
+  // what the update changes in purpose or run line, against what is current NOW
   const moved = pend ? [...(pend.purpose !== f.meta.purpose ? [`changes the purpose (was: ${f.meta.purpose})`] : []), ...(pend.run !== f.meta.run ? [`changes the run line (was: ${f.meta.run})`] : [])] : []
-  // The mod's own proof, whatever the auditor says. A script adopts on its own only when ALL hold: the run line is on the allowlist
+  // The mod's own proof, whatever the auditor says. A script adopts on its own only when ALL hold
   const runBad = runProblem(pend ? pend.run : f.meta.run)
   const j = judge(f.meta, r, { ...now, risky: [...riskyText(text), ...strayWriteText(text, f.meta.outputs, pend ? pend.run : f.meta.run), ...riskyText([f.meta.purpose, pend?.purpose ?? '', ...f.meta.inputs, ...f.meta.outputs].join('\n')).filter(x => x.includes('addressed to the auditor')), ...(runBad ? [`its run line is not on the allowlist (${runBad})`] : []), ...moved] })
   const changes = [...r.changes, ...(j.verdict === 'adapt' && r.verdict === 'adopt' ? j.blockers.map(b => `mod: it ${b}`) : [])]
-  // An update whose ONLY blockers are ones the user already accepted when adopting the current version (decision.overrode: the mod's own
+  // An update whose ONLY blockers are ones the user already accepted when adopting the current version
   const accepted = pend && f.meta.decision?.value === 'adopt' ? f.meta.decision.overrode ?? [] : []
   const carried = !!pend && j.verdict === 'adapt' && !r.changes.length && j.blockers.length > 0 && !now.privacy.length && !now.secrets.length && !r.secrets && !runBad && j.blockers.every(b => accepted.includes(b))
   if (j.verdict === 'adapt' && !changes.length && !carried) return { out: err('an adapt verdict needs the concrete changes (changes: [...])') }
   if (j.verdict === 'reject' && !r.reason && !j.blockers.length) return { out: err('a reject verdict needs a reason') }
-  // the auditor said adopt but the proof fails: not adapted by the thread, decided by the desk (a privacy finding or a bad run line is
+  // the auditor said adopt but the proof fails: not adapted by the thread, decided by the desk
   const waits = r.verdict === 'adopt' && j.verdict === 'adapt' && !now.privacy.length && !runBad && !carried
   const ts = await h.clock.now()
   const audit: Audit = { ts, by, sha, claimed: r.verdict, verdict: j.verdict, reads: r.reads, writes: r.writes, network: r.network, deletes: r.deletes, secrets: r.secrets, hardcoded: r.hardcoded, deterministic: r.deterministic, errorsHandled: r.errorsHandled, generalises: r.generalises, changes: carried ? [] : changes, blockers: j.blockers, reason: r.reason || (j.verdict === 'reject' ? j.blockers.join('; ') : ''), ...(waits ? { waits: true } : {}), ...(carried ? { carried: j.blockers } : {}), ...(via ? { via } : {}) }
@@ -402,7 +402,7 @@ async function evaluate(h: Host, f: Found, pend: Version | undefined, r: Answere
 async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, relay = false): Promise<Out> {
   const f = await find(h, reply.name)
   if (!f) return err(`no script ${reply.name || '(no name in the audit)'}`)
-  // a thread's auditor audits only its own project's scripts and global ones, as propose and update do (an audit may adopt)
+  // a thread's auditor audits only its own project's scripts and global ones, as propose and update do
   const no = by === 'desk' ? null : await mayTouch(h, { kind: 'thread', id: by }, f.meta)
   if (no) return no
   const pend = f.meta.status === 'adopted' ? f.meta.pending : undefined
@@ -411,7 +411,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
   const path = pend ? `${f.dir}/${pend.v}/${pend.file}` : `${f.dir}/${f.meta.file}`
   const sha = pend ? pend.sha256 : f.meta.sha256
   const prior = pend ? pend.audit : f.meta.audit
-  // the auditor was started with exactly the brief the mod generated for this script (and so names exactly this folder): any other
+  // the auditor was started with exactly the brief the mod generated for this script (and so names exactly this folder)
   if (relay) {
     const a = f.meta.auditing
     if (!a || a.sha !== sha || !a.agent) return err(`${reply.name}: the mod saw no auditor start with the brief lean_script audit generates for this text (${sha.slice(0, 12)}...), so there is no audit to record a verdict for; ask lean_script audit and start the auditor with that block unchanged first`)
@@ -421,7 +421,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
     if (!expected || String(prompt ?? '').trim() !== expected || !expected.includes(folder)) return err(`${reply.name}: the auditor was not started with exactly the brief lean_script audit generates for this script (${folder}), so its verdict is ignored; ask lean_script audit again and pass that block unchanged`)
   }
   if (prior && prior.sha === sha) return err(`${reply.name} was already audited at this content (${prior.verdict}); ${pend ? 'send a revised update' : 'propose a revised script'} to audit again`)
-  // the auditor echoes the sha256 of the text it was given: a reply that read an older text (the script was proposed or updated again
+  // the auditor echoes the sha256 of the text it was given: a reply that read an older text
   if (reply.sha.length < 12 || !sha.startsWith(reply.sha)) return err(`${reply.name}: the audit does not carry the sha256 of the stored text (${sha.slice(0, 12)}...), so it may be about an older text; run the auditor again with the current brief`)
   if (reply.verdict === null) return err('audit verdict must be adopt, adapt or reject')
   if (reply.network === null || reply.deletes === null || reply.secrets === null || reply.generalises === null) return err('audit incomplete: network, deletes, secrets and generalises must each be answered true or false')
@@ -446,7 +446,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
     await writeJson(h, `${f.dir}/meta.json`, meta)
     if (j.verdict === 'adopt' && !held) return await adoptVersion(h, { meta, dir: f.dir }, 'audit')
     if (ev.carried) {
-      // a refresh: the only reasons are the ones the user accepted for the current version, matched by the generic blocker text, so the
+      // a refresh: the only reasons are the ones the user accepted for the current version
       const scope = refreshScope({ ...audit, carried: j.blockers }, f.meta.current ?? 'v1')
       return { ok: true, text: `${r.name}: the update ${pend.v} is a refresh of ${f.meta.current} with only reasons the user already accepted, but the generic acceptance may not cover a new host or target, so it ${waitText}, and the adopt needs confirm: true. Check the scope (${scope}).${why}` }
     }
@@ -476,7 +476,7 @@ async function adopt(h: Host, f: Found, via: 'audit' | 'user'): Promise<Out> {
   await mkdirp(h, dest.replace(/\/[^/]+$/, ''))
   const mv = await h.process.run(['mv', f.dir, dest])
   if (mv.exitCode !== 0) return err(`could not move ${f.meta.name} into ${dest}`)
-  // versions: v1/<file> is the audited text; `run` is the stable copy of the current version (rules and skills point at it)
+  // versions: v1/<file> is the audited text; `run` is the stable copy of the current version
   const orig = f.meta.file
   await mkdirp(h, `${dest}/v1`)
   await h.process.run(['mv', `${dest}/${orig}`, `${dest}/v1/${orig}`])
@@ -594,7 +594,7 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
   const badRun = runProblem(pend ? pend.run : f.meta.run)
   if (badRun) return err(`${f.meta.name}: its run line is not on the allowlist (${badRun}), so it is not adopted, not even by the user. Have a thread fix the run line and propose it again`)
   const over = [...(audit.verdict === 'adopt' && !audit.blockers.length ? [] : [`the audit said ${audit.verdict}`]), ...audit.blockers]
-  // A refresh (audit.carried: only reasons accepted for the current version) is matched on the generic blocker text, so it may reach a new
+  // A refresh (audit.carried: only reasons accepted for the current version) is matched on the generic blocker text
   const scope = audit.carried?.length ? ` This update is a refresh of reasons accepted for the current version, but check its scope: ${refreshScope(audit, f.meta.current ?? 'v1')}.` : ''
   if (over.length && i.confirm !== true) return err(`adopting ${f.meta.name}${pend ? ` ${pend.v}` : ''} overrides the audit (${over.join('; ')}).${scope} Tell the user that, and only if they still want it call decide again with confirm: true`)
   const decision: Decision = { value, by: 'user', reason, ts, ...(over.length ? { overrode: over } : {}) }
@@ -717,7 +717,7 @@ async function update(h: Host, who: Who, i: any, io: Io): Promise<Started> {
   if (fields.secrets.length || fields.privacy.length) return err(`purpose or run ${[...fields.secrets, ...fields.privacy].join('; ')}`)
   const changes = [...(purpose !== m.purpose ? [`changes the purpose (was: ${m.purpose})`] : []), ...(run !== m.run ? [`changes the run line (was: ${m.run})`] : [])]
   const ts = await h.clock.now()
-  // a version number is never reused (not after a replaced or rejected update either): an auditor still running on an older text
+  // a version number is never reused (not after a replaced or rejected update either)
   const n = Math.max(m.nextV ?? 0, ...(m.versions ?? []).map(x => vnum(x.v)), m.pending ? vnum(m.pending.v) : 0) + 1
   const v = `v${n}`
   if (m.pending) await h.process.run(['rm', '-rf', `${f.dir}/${m.pending.v}`])
@@ -856,9 +856,9 @@ async function show(h: Host, who: Who, i: any): Promise<Out> {
   return { ok: true, text: JSON.stringify({ ...f.meta, dir: f.dir, script: `${f.dir}/${f.meta.file}`, verdict, uses, ...extra }, null, 2), data: f.meta }
 }
 
-// scripts the auditor judged adopt that the mod's rules did not adopt on their own: they wait for the desk (candidates in status
+// scripts the auditor judged adopt that the mod's rules did not adopt on their own: they wait for the desk
 export type Waiting = { name: string; project: string; why: string; sha: string; update?: string; carried?: boolean; scope?: string }
-// a refresh's scope next to what the current version accepted (one text: the confirm prompt, the audit's answer, the pane's row)
+// a refresh's scope next to what the current version accepted
 export const refreshScope = (a: Pick<Audit, 'network' | 'deletes' | 'reads' | 'writes'> & { blockers: string[]; carried?: string[] }, current: string): string =>
   `this update: network ${a.network ? 'yes' : 'no'}, deletes ${a.deletes ? 'yes' : 'no'}, reads ${a.reads.join(', ') || 'none'}, writes ${a.writes.join(', ') || 'none'}; accepted for ${current}: ${(a.carried ?? a.blockers).join('; ')}`
 export async function waitingScripts(h: Host): Promise<Waiting[]> {
@@ -868,7 +868,7 @@ export async function waitingScripts(h: Host): Promise<Waiting[]> {
     const pend = m.status === 'adopted' ? m.pending : undefined
     const a = pend ? pend.audit : m.status === 'audited' ? m.audit : undefined
     if (a?.waits && a.sha === (pend ? pend.sha256 : m.sha256)) {
-      // a refresh shows "refresh: confirm the scope" first (the row text is cut short) and carries the scope for the pane to draw next to the buttons
+      // a refresh shows "refresh: confirm the scope" first
       const carried = !!pend && !!a.carried?.length
       out.push({ name: m.name, project: m.project, why: carried ? 'refresh: confirm the scope (reasons accepted before; the update may reach a new host or target)' : short(a.blockers.join('; ') || a.reason || 'the mod\'s rules', 140), sha: a.sha, ...(pend ? { update: pend.v } : {}), ...(carried ? { carried: true, scope: refreshScope(a, m.current ?? 'v1') } : {}) })
     }
@@ -965,7 +965,7 @@ export async function scriptTool(h: Host, who: Who, i: any, io: Io = {}): Promis
         const brief = pend ? updateBrief(f.meta, f.dir, pend) : auditBrief(f.meta, f.dir)
         if (who.kind === 'thread') return { ok: true, text: `${brief}\nAudit started; verdict not recorded yet: it is recorded when the auditor returns in the foreground, or when you call lean_script record-audit.` }
         if (!io.startThread) return { ok: true, text: `Route this to a thread (lean_thread new) with this brief:\n${brief}` }
-        // one audit thread per text: claim it under the lock (a second audit while one runs starts nothing), then start it outside the lock
+        // one audit thread per text: claim it under the lock (a second audit while one runs starts nothing)
         const sha = pend ? pend.sha256 : f.meta.sha256
         const running = await queued(h, async () => {
           const g = await find(h, name)
@@ -1183,7 +1183,7 @@ export function doneQuestion(thread: string): string | null {
   return DONE_QUESTION
 }
 
-// 1.0.56 (wtsetup.ts, hooks.worktreeCreated): the argv of an ADOPTED script's current version, for `project` or global.
+// 1.0.56 (wtsetup.ts, hooks.worktreeCreated): the argv of an ADOPTED script's current version
 export async function adoptedRun(h: Host, project: string, name: string): Promise<{ ok: true; name: string; sha: string; argv: string[] } | { ok: false; why: string }> {
   const found = (await allScripts(h)).find(x => x.meta.name === name && x.meta.status === 'adopted' && (x.meta.project === project || x.meta.project === 'global'))
   if (!found) return { ok: false, why: `${name} is not an adopted script of ${project}: only an adopted script can be the worktree hook (lean_script list; propose, audit, then the desk's decide adopt)` }

@@ -2,10 +2,20 @@
 
 ## 1.0.70
 
+### Added
+- **Learn from PRs**: a button on the pane's My open PRs card, next to Check PRs, while a project is registered. It reads your own 5 most recently merged PRs of each registered project (Azure DevOps and GitHub, the project's own repository only) and learns from the reviewers' comments ([review.md](docs/review.md#learn-from-prs-1070)).
+  - By script, in a read-only job: the PRs, their comments (yours, system threads, deleted ones, approvals and typo fixes are dropped as `review-learn` does), and which PRs were learned from before (`~/.lean-agent/<project>/pr-learned.json`): those are skipped. Nothing new: it says so and starts no thread.
+  - The judgement goes to one sonnet thread per project with new comments (at most 3 per press) with a script-made brief, which runs the existing `review-learn` rules and reports the lessons to the desk.
+  - PR text is untrusted: it stands only in a data file, quoted and without control or hidden characters; the brief holds PR numbers and the file's path. A thread that runs `review-learn` is never covered by the approve-all window (requests and pushes are asked).
+- A `review-learn` you start yourself marks the merged PRs it learned from, so the button skips them.
+
 ### Fixed
 - **Closed threads still stay in the Claude desktop app's session list, and lean-agent cannot change that.** 1.0.68 named Remote Control as the likely cause. That was incomplete: turning it off keeps thread sessions off claude.ai/code, but the desktop app also lists local CLI sessions itself ("Terminal sessions": by user reports every transcript of the last 48 h). Claude Code has no command, flag or setting to leave a session out or take its row away, and by its docs the app's own archive tool does not see CLI sessions ([threads.md](docs/threads.md#rows-of-closed-threads-in-the-desktop-app-1070): what is known, from where, and what is not).
   - **To hide the rows:** the list's filter icon (Group and sort in the newer layout), Show, untick Terminal sessions (open threads are hidden there too; the lean-agent pane still shows them). A row should leave by itself about 48 h after the session's last activity. Not tried by us: there is no desktop app in the build container.
   - Close, restart and Clean old sessions say this instead of "archive it there by hand", also when the thread has Remote Control sessions; those are now named for claude.ai/code only. The same correction in `lean_doctor remote-sessions`, the doctor's note, the old-desk reminder, the setting's description and the docs.
+
+### Changed
+- Size: source comments over 118 characters cut at a clause boundary (43 KB of the type-check limit freed, no code changed).
 
 ## 1.0.68
 

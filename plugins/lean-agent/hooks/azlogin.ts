@@ -3,7 +3,7 @@
 // anchor check said only "could not verify the anchor: not sent"). The same way authwatch.ts watches the Claude login, by script, no model:
 //   * every Azure token request (prhost.ts azureToken: a forge read, the anchor check, an ado action) records its outcome: a token error that names the login (AADSTS70043, AADSTS50173,
 //     AADSTS700082, "az login", "Interactive authentication is needed", "Please run 'az login'") starts an episode (desk/az-login.json); a token that works ends it
-//   * a thread's refusal that names az login is shown ONCE to that thread (azThread): the next one is a short line that says the desk knows and to wait, so it neither retries nor asks the user again
+//   * a thread's refusal that names az login is shown ONCE to that thread (azThread)
 //   * the desk's tick (azTick): ONE alert "Azure DevOps login expired: run az login in a terminal (MFA)" with the threads waiting on it, a standing notice (key az-login), a Health FIX finding and
 //     a lean_doctor row (azRows); once a minute while it lasts the desk asks az for a token itself (the user ran az login, nobody else retries); when one works the notice goes and each
 //     thread that waited (still OPEN: a closed, parked or finished thread is never touched or reopened) gets ONE internal message "az works again: continue"
@@ -60,7 +60,7 @@ export async function azWorked(h: Host): Promise<void> {
   }
 }
 
-// What a thread is shown for a refusal text: the text itself when it does not name the login, the full text the first time, then the short line
+// What a thread is shown for a refusal text: the text itself when it does not name the login
 export async function azThread(h: Host, thread: string, text: string): Promise<string> {
   try {
     if (!azExpired(text)) return text
@@ -138,7 +138,7 @@ export async function azRows(h: Host): Promise<string[]> {
   const a = await azHealth(h)
   return a ? [`FIX  az login: ${a.text}. Fix: ${a.fix}`] : []
 }
-// " (cause: ...)" for a refusal that is really the login ('could not verify the anchor: not sent'), '' when the login is fine
+// " (cause: ...)" for a refusal that is really the login ('could not verify the anchor: not sent')
 export async function azSuffix(h: Host): Promise<string> {
   const a = await azHealth(h).catch(() => null)
   return a ? ` (cause: ${AZ_LINE})` : ''

@@ -2,9 +2,9 @@
 // budget.allTimeTokens, hold new work the same way), so it is read
 // from desk/windows.json (windows.ts, written by every session's mod) and acted on:
 //   window.throttleAbove (70): above it every new Agent call must run on haiku (the guard refuses the others), the desk warns on `new` / `start` and refuses a thread
-//     with priority low, and running threads with priority low are PARKED by script (and resumed by script when the window is below again or has reset).
+//     with priority low, and running threads with priority low are PARKED by script
 //   window.blockAbove (92): above it no new thread and no new Agent / reviewer fan-out starts, except for a thread with priority urgent.
-//   window.capFiveHourPct (none): the user's own cap in percent: AT it all new work is held (urgent included) and the desk says when the window resets.
+//   window.capFiveHourPct (none): the user's own cap in percent: AT it all new work is held
 // A reading whose window has reset (resetsAt in the past) counts as nothing measured. No model decides any of this.
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
@@ -83,7 +83,7 @@ async function throttleLine5(h: Host, s: WState): Promise<string> {
 }
 
 // ---- the guard: a new Agent call
-// null = allowed. `model`: the effective model of the call (an override, else the agent type's own, else ''); `urgent`: the calling thread has priority urgent.
+// null = allowed. `model`: the effective model of the call (an override, else the agent type's own, else '')
 // The override a user can give: raise window.throttleAbove (100 = off) in config.json; no thread can write it.
 export async function agentWindowDenial(h: Host, model: string, urgent: boolean): Promise<string | null> {
   const s = await windowState(h)
@@ -113,7 +113,7 @@ export async function newWorkGate(h: Host, priority: Priority): Promise<{ refuse
 // ---- lean_review prepare: the same window rules before any reviewer is started
 // { stop } refuses the prepare (blocked, capped); { note } is a line for the reply (throttled: the reviewer agents must run on haiku, the guard refuses sonnet).
 // review.holdWhenThrottled (default true; 1.0.33): a FULL review the throttle would run on haiku, on a diff one haiku pass cannot read (passBytes, reviewarea.ts), is HELD instead of run: such a
-// pass reads a part of the diff, the record tool refuses green for it, and the attempt is spent. `confirm` is the user's word
+// pass reads a part of the diff, the record tool refuses green for it, and the attempt is spent
 const holdOn = async (h: Host): Promise<boolean> => {
   const v = await cfgRaw(h, 'review.holdWhenThrottled').catch(() => undefined)
   return !(v === false || v === 'false')

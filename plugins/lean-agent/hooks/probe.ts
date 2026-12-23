@@ -1,6 +1,6 @@
 // `lean_doctor overhead probe [tN]` (1.0.20): where does a thread's base go on THIS machine? A handful of one-word `claude -p` calls (haiku,
 // prompt first, flags after) in a thread-shaped folder (the thread's own folder when tN is given, else a throw-away one), each switching ONE
-// thing off, and a table of base tokens (input + cache read + cache creation of the first request). It costs a few cents (haiku, one turn each).
+// thing off, and a table of base tokens (input + cache read + cache creation of the first request)
 // It names the biggest component and the config line that removes it. No claude: say so, nothing runs.
 import { dropDir, parseRun, tempThread } from './compare'
 import { installedPlugins, OWN_SERVER } from './profile'

@@ -1,7 +1,7 @@
 // External review: a ref of someone else's work (a PR number or URL, a branch, a sha) read READ-ONLY. Nothing touches the user's
 // working tree or the project's refs: the mod fetches the ref and the base from the project's origin into its own scratch repository
 // (a bare repo under the lean-agent folder), resolves both to shas at once, and the review reads that scratch repo with `git -C`.
-// The record of such a review has mode "external" and never counts for the push gate (reviewtool.ts says so in its answer).
+// The record of such a review has mode "external" and never counts for the push gate
 import type { Host } from './state'
 import { homeDir, leanDir, mkdirp } from './state'
 import { projectPath, refOk } from './reviewprep'
@@ -60,7 +60,7 @@ export async function fetchExternal(h: Host, project: string, rawRef: string, ba
     label = `PR #${parsed.pr}`
     // The range of a PR is what the forge shows: its merge commit (refs/pull/<n>/merge: parent 1 = the target tip, parent 2 = the source tip)
     // against its FIRST PARENT. The merge base of a default branch and the head is the old branch point of the source: every commit that reached
-    // the target since then would count as "added by the PR". Without a merge ref (conflicts), the source head against the merge base.
+    // the target since then would count as "added by the PR". Without a merge ref (conflicts)
     const src = (await fetch(`refs/pull/${parsed.pr}/head`, HEADREF)) !== null ? await sha(HEADREF) : null
     const MERGEREF = `refs/ext/merge-${stamp}`
     const mrg = (await fetch(`refs/pull/${parsed.pr}/merge`, MERGEREF)) !== null ? await sha(MERGEREF) : null
@@ -100,7 +100,7 @@ export async function fetchExternal(h: Host, project: string, rawRef: string, ba
   return { path: scratch, base, head, label, ...('pr' in parsed ? { pr: parsed.pr } : {}), ...(origin.kind === 'github' ? { forge: `${origin.owner}/${origin.repo}` } : {}), ...(note ? { note } : {}) }
 }
 
-// what record (mode external) needs to find again: the scratch repo and the base of a prepared head sha (the mod's store; newest 20)
+// what record (mode external) needs to find again: the scratch repo and the base of a prepared head sha
 type Entry = { path: string; base: string; label: string; ts: number; pr?: number; forge?: string; note?: string }
 export async function noteExternal(h: Host, project: string, x: External): Promise<void> {
   const v = await h.store.get(extKey(project)).catch(() => undefined)

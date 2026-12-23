@@ -1,5 +1,5 @@
 // The checkpoint a thread can make itself (1.0.29; field: a thread near its context cap wrote "Next: my context is near its cap, so a fresh session continues ..." and
-// ended its turn: the mod restarts only AT the limit and a thread cannot restart itself, so the thread, the desk and the user all waited).
+// ended its turn: the mod restarts only AT the limit and a thread cannot restart itself, so the thread
 //   lean_run {checkpoint: {next: "<the next step, 1-3 sentences>"}}  (the thread's own session only; register.tsx)
 // The mod writes the state snapshot, checks that the thread wrote its notes since the warn line (scratch/notes.md or notes.md; else it writes `next` into scratch/next.md
 // itself), records a marker <thread folder>/checkpoint.json {reason: 'checkpoint', next, ...} and answers "checkpoint saved. End your turn now ...". The desk's timer
@@ -37,7 +37,7 @@ export const restartInstruction = (next: string, workers?: WorkerRef[], dir = ''
 const guardText = (min: number) => `checkpoint refused: this thread was restarted ${min} min ago (one automatic restart per 10 minutes). Keep working from your notes; the mod restarts you at the context limit. Never end your turn asking the desk or the user for a restart.`
 
 // ---- what announces a restart (pure; change the tables here, nowhere else)
-// ASKS: a text that asks for a fresh session / a restart of the thread itself. ANNOUNCE (a short announced "next:" line): the same plus the context-cap words.
+// ASKS: a text that asks for a fresh session / a restart of the thread itself. ANNOUNCE
 // A bare "restart" is not enough ("next: restart the dev server" is a step)
 const ASKS = [
   /\b(?:fresh|new) session\b/,

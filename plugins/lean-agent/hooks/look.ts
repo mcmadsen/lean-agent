@@ -1,5 +1,5 @@
 // An optional look for the app (1.0.30). OFF unless the user's config says `pane.theme: on` (~/.lean-agent/config.json): lean-agent never
-// overrides the user's own look unasked. When it is on, the look (a calm palette, one accent, light and dark) is sent ONCE at session.start with
+// overrides the user's own look unasked. When it is on, the look
 // `$.theme.set`; a theme is display only (a resumed session brings none back), so every session start sets it again, never more often.
 // `$.theme.clear` runs only when the config went from on to off (this file's own record says the mod had set the look): there is one theme
 // per session, so a clear would wipe any other plugin's, and the mod never clears for any other reason.
@@ -42,7 +42,7 @@ const made = makeColors({
 })
 
 export const LOOK: ThemeSetArgs = { colors: made.theme }
-// the lines that would make Desktop ignore the whole theme (the other lines are under the design system's own bar and still paint)
+// the lines that would make Desktop ignore the whole theme
 export const UNPAINTED: string[] = made.problems.filter(l => l.startsWith("Desktop won't paint"))
 
 export type LookRec = { on: boolean; isDrawn?: boolean; reason?: string; at: number }

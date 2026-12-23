@@ -5,7 +5,7 @@ import { deskDir, homeDir, readJson, realPath, threadsDir } from './state'
 import type { Host } from './state'
 
 // `mcp`: what the doctor's `MCP ` rows say (an MCP server needs a variable the desk and threads do not have): not a repair a press
-// can make, so it is neither a problem nor a note; it needs a value from the user (lean_doctor mcp-env, asked by the desk)
+// can make, so it is neither a problem nor a note; it needs a value from the user
 export type SetupOut = { fixed: string[]; checked: string[]; problems: string[]; notes: string[]; mcp?: string[] }
 
 // a step that hangs is given up after `ms` (the engine's own timer, so it works in the mod); the work itself runs on
@@ -37,7 +37,7 @@ export const problemsOf = (lines: string[]): string[] => fixLines(lines).filter(
 export const notesOf = (lines: string[]): string[] => fixLines(lines).filter(l => UNFIXABLE.test(l))
 
 // What "lean-agent is not set up" may say: only rows of the setup itself (desk folder, trust, model line, folder access, opener, launch agent,
-// the 1.0 state). Every other FIX row (a skewed thread, a failed report, a stale worktree entry, a model share ...) is a doctor finding.
+// the 1.0 state). Every other FIX row (a skewed thread, a failed report, a stale worktree entry
 const SETUP_ROW = /^(desk folder|desk model|desk \.claude|desk can(?:not)? open|opener script|launch agent|state is 1\.0)/
 export const missingOf = (problems: string[]): string[] => problems.filter(p => SETUP_ROW.test(p))
 // the `note ` rows of a check: information, nothing to press
@@ -114,11 +114,11 @@ const firstLine = (s: string | undefined): string => ((s ?? '').split('\n').map(
 // a process that could not be started at all (not installed), as opposed to one that started and then timed out or failed
 const NOT_STARTED = /ENOENT|not found|spawn|no such file/i
 
-// The app's deep link that resumes one session (the pane's "Open tN": the user answers the permission check in the thread's own session).
+// The app's deep link that resumes one session
 export const resumeLink = (sid: string): string => `claude://resume?session=${encodeURIComponent(sid)}`
 
 // After the opener returned 0 the mod cannot know what the app showed: it may not resolve a `claude --bg` session id with the resume link
-// and start a new session in the thread folder instead. So the reply says what to look for and how to reach the session another way.
+// and start a new session in the thread folder instead
 async function verifyNote(h: Host, id: string, sid: string): Promise<string> {
   const t = await readJson<{ title?: unknown } | null>(h, `${threadsDir(await homeDir(h))}/${id}/thread.json`, null).catch(() => null)
   const title = typeof t?.title === 'string' ? t.title.replace(/\s+/g, ' ').trim().slice(0, 80) : ''

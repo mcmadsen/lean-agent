@@ -1,4 +1,4 @@
-// What the once-a-day cleanup question could clean (1.0.52): four groups, counted by script, no model call, nothing removed here.
+// What the once-a-day cleanup question could clean (1.0.52): four groups, counted by script, no model call
 //   memory      the retire candidates of memory.ts (rules of closed threads, expired rules = a date that has passed, duplicates, unconfirmed old candidates)
 //   worktrees   the worktrees the dry run of the prune analysis marks SAFE (worktreeprune.ts, the same rules, nothing weaker) and its safe orphan (leftover) folders
 //   branches    local branches whose remote branch is gone (`[gone]`); not the one checked out anywhere, not a default branch, not one an open or parked thread owns

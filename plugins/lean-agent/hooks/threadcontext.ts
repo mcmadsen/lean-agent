@@ -1,7 +1,7 @@
 // A thread's context size and what follows from it ("restart at turn end"). Cache reads of a long conversation dominate a thread's cost,
 // so a thread's context is capped: the thread's own mod records the size at the END of each turn (register.tsx, `session.measure`, which
 // the engine raises after every main-thread turn; the figure is `$.session.usage()` -> `context.tokens`, the input tokens the last request
-// was answered over) into the thread's folder (context.json: tokens, at, sid), written atomically. Nothing ever acts mid-turn: when the
+// was answered over) into the thread's folder (context.json
 // NEXT message for an idle or done session arrives (send, wake, resume, the chaser) and the recorded size is over `threadTokens`, the desk
 // code starts a fresh session with the handover instead of resuming (threads.ts wake). A working session is never touched.
 //
@@ -9,7 +9,7 @@
 //   threadTokens      default 200000 (1.0.35; 120000 before): the limit; a recorded size ABOVE it restarts at the next message (equal is still fine). The EFFECTIVE limit
 //                     is never more than 90% of the model's real context window once the session reported it (context.json `window`): 180000 on a 200k window
 //   threads.softCheckpointTokens  default 80% of the effective limit (160000 of 200000): a work thread this big is told once to checkpoint
-//   threadWarnTokens  default: the soft checkpoint size, at most 83% of the limit: above it the pane shows the size in yellow
+//   threadWarnTokens  default: the soft checkpoint size, at most 83% of the limit
 // A size is only believed for the session it was recorded by (`sid`): an older session's record is ignored, and no record at all (an older
 // thread, a failed write) counts as "unknown", never as over the limit: a session is not restarted on a guess.
 // Keep mode (thread.json `keep: true`): a thread that reported done is RESUMED for follow-ups until its context passes the limit
@@ -27,7 +27,7 @@ import { effectiveLimit } from './deskcompact'
 // configured one but never more than 90% of the model's real context window when the engine reported it (the desk's rule since 1.0.33: deskcompact.ts effectiveLimit;
 // a 200k setting on a 200k window is 180k). Higher limit = each turn re-reads a bigger cached context: `threadTokens` lowers it again.
 export const DEFAULT_LIMIT = 200_000
-export const SOFT_SHARE = 0.8 // the soft checkpoint (threads.softCheckpointTokens) defaults to this share of the effective limit: 160k of 200k, 144k of 180k
+export const SOFT_SHARE = 0.8 // the soft checkpoint (threads.softCheckpointTokens) defaults to this share of the effective limit: 160k of 200k
 export const WARN_SHARE = 0.83 // the warn level (threadWarnTokens) is the soft checkpoint, never above this share of the effective limit
 export const softOf = (limit: number): number => Math.floor((limit * SOFT_SHARE) / 1000) * 1000
 export const MIN_TOKENS = 10_000 // a smaller configured value is ignored (a restart every few turns would be worse than none)
@@ -40,7 +40,7 @@ export const overrideOk = (v: unknown): v is number => typeof v === 'number' && 
 
 type LimitCfg = { threadTokens?: unknown; threadWarnTokens?: unknown; threads?: { softCheckpointTokens?: unknown } | null; 'threads.softCheckpointTokens'?: unknown }
 // the two limits from a config object (pure); the warn level never exceeds the limit. The warn level is the soft checkpoint size (threads.softCheckpointTokens, default 80% of the effective limit)
-// unless the old threadWarnTokens key is set; a per-thread `override` of the hard limit moves the warn level with it (the same share of it: 80%).
+// unless the old threadWarnTokens key is set; a per-thread `override` of the hard limit moves the warn level with it
 // `window`: the model's real context window as the session reported it (context.json `window`); 0 / absent = not known (nothing is capped on a guess).
 // `soft`: the soft checkpoint size, the share of the effective limit unless threads.softCheckpointTokens says another number
 export function limitsOf(cfg: LimitCfg | null | undefined, override?: number | null, window?: number | null): Limits {
@@ -56,7 +56,7 @@ export function limitsOf(cfg: LimitCfg | null | undefined, override?: number | n
 export async function threadLimits(h: Host): Promise<Limits> {
   return limitsOf((await readConfig(h, await homeDir(h)).catch(() => null)) as any)
 }
-// the limits of ONE thread: the same, with the thread's own override (thread.json tokenLimit) when it has one, and the window its session reported
+// the limits of ONE thread: the same, with the thread's own override (thread.json tokenLimit) when it has one
 export async function threadLimitsFor(h: Host, id: string): Promise<Limits> {
   const home = await homeDir(h)
   const ok = /^t\d+$/.test(id)
@@ -92,7 +92,7 @@ export async function recordContext(h: Host, id: string, sid: string, tokens: un
 }
 
 // The recorded size of the thread's CURRENT session, or null (no record, damaged, or recorded by another session id). The mod writes the
-// id its own session resolved to, which can differ from thread.json `sid` after a resume or reload (role.ts recordSid keeps such ids in
+// id its own session resolved to, which can differ from thread.json `sid` after a resume or reload
 // `sids`): that record counts too, but only when it was written since this session was started or woken (`at` >= `lastWake`), so an
 // older session's record is never believed.
 export async function readContext(h: Host, home: string, t: { id: string; sid?: string; sids?: string[]; lastWake?: number }): Promise<ContextRec | null> {
@@ -161,7 +161,7 @@ export function resumedText(why: 'keep' | '', tokens: number | null, _model?: st
   const label = why === 'keep' ? 'resumed (keep mode)' : 'resumed'
   return typeof tokens === 'number' ? `${label}: context ${kTokens(tokens)}, cached re-read ~${fmtTokens(rereadTokens(tokens))} usage tokens (estimate)` : `${label}: context size unknown`
 }
-// the head of the reply of a fresh session that replaced a resume: why (the start text then says the handover size and its cost)
+// the head of the reply of a fresh session that replaced a resume: why
 export const overText = (tokens: number, limit: number) => `context was ${kTokens(tokens)} (limit ${kTokens(limit)}): started a new session with the handover (old conversation kept read-only, not resumed)`
 export const notKeepText = 'new session (not in keep mode)'
 

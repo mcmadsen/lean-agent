@@ -24,7 +24,7 @@ export async function openAsks(h: Host): Promise<OpenAsk[]> {
   return out
 }
 
-// the notices due now (each ask once); an ask that is gone (answered, expired, withdrawn) is forgotten and its notice cleared, so neither the store nor the notices grow
+// the notices due now (each ask once); an ask that is gone
 export async function approvalTick(h: Host): Promise<{ id: string; text: string }[]> {
   const now = await h.clock.now()
   const open = await openAsks(h)

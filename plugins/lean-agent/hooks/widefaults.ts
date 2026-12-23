@@ -1,10 +1,10 @@
 // 1.0.60 (field report: created work items came out with the project's root area and iteration, no assignee, state New, and stayed Reviewing after the merge).
 //   withDefaults  config workitems.defaults {"<ADO project>": {area, iteration, assignedTo, priority, severity, tags, parent, rules: [...]}}: the mod adds these to every
 //                 ado-workitem-create (also in a batch) a thread asks for. A field the request names wins. Rules: an ordered list, EVERY matching rule applies on top of
-//                 the project's fields, a later rule wins per field; a rule matches on type ("Bug|Task"), tag (one tag of the request) and title (a part of it, any case).
-//                 parent "source": the thread's source work item. `defaulted` names what was added: the card and the question mark each one (deskactions.ts).
+//                 the project's fields, a later rule wins per field; a rule matches on type ("Bug|Task"), tag
+//                 parent "source": the thread's source work item. `defaulted` names what was added
 //   doneState     config workitems.mergedState ("Closed", or {"Bug": "Resolved", "*": "Done"}): the state after the thread's PR merged, only one its type has.
-//   genericOf     a work item as a write answered it: the root area / iteration (the project itself) or no assignee, as one line.
+//   genericOf     a work item as a write answered it: the root area / iteration (the project itself) or no assignee
 import { NAMED_FIELDS } from './wifields'
 
 export const DKEYS = ['area', 'iteration', 'assignedTo', 'priority', 'severity', 'tags', 'parent']

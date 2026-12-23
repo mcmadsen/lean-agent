@@ -24,7 +24,7 @@ export const HIDDEN_STORE = 'pane.hidden'
 // one row of the list: an open thread (t) or a closed one (c)
 export type Item = { id: string; title: string; activity: number; cost: number; closed: boolean; needs: boolean; t?: ThreadRow; c?: ClosedRow }
 
-// the states that wait for the user (the same words the widget counts as blocked): they sit on top under "waiting first"
+// the states that wait for the user (the same words the widget counts as blocked)
 const WAITING_WORDS = ['waiting', 'waiting for answer', 'approval', 'asking', 'blocked', 'stuck', 'stalled']
 export const needsUser = (t: ThreadRow, needs: Pick<NeedRow, 'thread'>[] = []): boolean => WAITING_WORDS.includes(stateOf(t).word) || !!t.pending || !!t.noReport /* "idle, no report N min" (endnudge.ts) */ || needs.some(n => n.thread === t.id)
 const num = (id: string) => Number(id.replace(/^\D+/, '')) || 0
@@ -61,7 +61,7 @@ export function sortItems(items: Item[], key: SortKey, dir?: SortDir): Item[] {
 // ---- hidden sessions (1.0.33): a completed session (done, or closed) the user hid
 export type Hidden = Record<string, number>
 export const completed = (i: Item): boolean => i.closed || (!!i.t && i.t.done && !i.t.working && !i.t.needsYou)
-// something that must never be hidden away: an unread message, a request or question waiting for the user, a held send
+// something that must never be hidden away: an unread message, a request or question waiting for the user
 export const mustShow = (i: Item, o: { unread: boolean; held: boolean }): boolean => i.needs || o.unread || o.held || !!i.t?.pending
 export const canHide = (i: Item, o: { unread: boolean; held: boolean }): boolean => completed(i) && !mustShow(i, o)
 export const isHidden = (i: Item, hidden: Hidden, o: { unread: boolean; held: boolean }): boolean => typeof hidden[i.id] === 'number' && canHide(i, o) && i.activity <= hidden[i.id]!

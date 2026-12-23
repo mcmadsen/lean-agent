@@ -209,7 +209,7 @@ test('every job kind runs its work and returns a headline and a text (prune, cle
   }
   expect(out[5]).toContain('live threads')
   expect(out[1]).toContain('cleanup')
-  expect(Object.keys(WORK).sort()).toEqual(['budget', 'check', 'cleanrun', 'cleanscan', 'cleanup', 'export', 'fix', 'index', 'prcheck', 'prune', 'remotes', 'selftest', 'worktrees'])
+  expect(Object.keys(WORK).sort()).toEqual(['budget', 'check', 'cleanrun', 'cleanscan', 'cleanup', 'export', 'fix', 'index', 'prcheck', 'prlearn', 'prune', 'remotes', 'selftest', 'worktrees'])
   // 1.0.43: the doctor's check
   const c = await WORK.check!(h.host, ctx, { root: '/plug', version: '1.0.43', session: { version: '1.0.43' } })
   expect([typeof c.headline, Array.isArray(c.rows), typeof c.text]).toEqual(['string', true, 'string'])

@@ -4,7 +4,7 @@
 // reads), the delivery ledger (deliverledger.ts), the desk's report records and the files themselves (a bounded fs.stat: the desk's own Read is refused under Downloads). prompt.submit
 // of the desk (register.tsx) hands it to the desk as one context block, and the replies of deliver / close hand it over when the news arises inside a turn; the desk only copies it.
 // The show-rule (script, so the table costs tokens only when there is news):
-//   a table is handed over when it differs from the one handed over last AND (a thread finished, closed or delivered since then, or a thread waits for the user, or a delivered file is
+//   a table is handed over when it differs from the one handed over last AND
 //   NOT found), or when the user asked for the list. An unchanged table never repeats; a reply that adds no news adds no table.
 // Cost: light (desknever.ts): at most 16 live + 10 closed thread folders are looked at
 import { homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
@@ -62,7 +62,7 @@ async function setting(h: Host, key: string, dflt: number, max: number): Promise
   return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max ? n : dflt
 }
 
-// the user's words that ask for the list: "list", "threads", "list threads", "show the threads", with or without the slash command
+// the user's words that ask for the list: "list", "threads", "list threads", "show the threads"
 export const askedList = (text: unknown): boolean => typeof text === 'string' && /^\s*(\/(lean-agent:)?(list|threads)|(show( me)?( the)? |list( the)? )?(open |recent )?threads|list|show( me)? the list)(\s+closed)?\s*[?.!]*\s*$/i.test(text)
 
 // the table of the desk's threads: pure of what the files say; nothing is written
@@ -181,12 +181,12 @@ export async function buildTable(h: Host, home?: string): Promise<Built> {
 type Seen = { at: number; sig: string; sid?: string }
 export const seenFile = (home: string): string => `${leanDir(home)}/desk/table-seen.json`
 
-// the model that was handed a table lost it with its context: a compaction forgets what was handed over (register.tsx session.compact)
+// the model that was handed a table lost it with its context: a compaction forgets what was handed over
 export async function forgetSeen(h: Host): Promise<void> {
   await writeJson(h, seenFile(await homeDir(h)), { at: 0, sig: '' }).catch(() => undefined)
 }
 
-// the show-rule. Returns the block for the desk (null: no news, no block) and remembers what it handed over, for THIS desk session
+// the show-rule. Returns the block for the desk (null: no news, no block) and remembers what it handed over
 export async function tableBlock(h: Host, o: { asked?: boolean; sid?: string } = {}): Promise<string | null> {
   const home = await homeDir(h)
   const t0 = Number(await h.clock.now()) // (the time of the look, not of the write: news that lands while the files are read is news at the next look)

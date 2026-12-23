@@ -5,7 +5,7 @@
 // always carried is IGNORED in auto mode ("Ignoring dangerous permission Bash(*) ... (bypasses classifier)"). A mod's tool.call hook can only deny; allow belongs
 // to the permission rules, so the fix is a narrow `permissions.allow` list in the thread folder's settings.json.
 //
-// ONE table, ALLOWS: a class of read-only command, the rule(s) that cover it, why it is safe, the role whose guard permits it and an example the spec runs through the
+// ONE table, ALLOWS: a class of read-only command, the rule(s) that cover it, why it is safe
 // REAL guard (threadallow.test.ts). The guard stays the gate: an allow rule only removes the PROMPT of a call the guard already vetted. Order in the engine
 // (plugin reference, `tool.call`: "next(e) runs the hooks beneath, then core (the permission prompt, the tool itself)"): the hook's deny comes BEFORE the permission
 // check, so no allow rule can run a command the guard refused. Not here, on purpose: rm, mv, cp, git writes (add, commit, push, switch, branch -D, remote add), curl, az,
@@ -23,7 +23,7 @@ export type AllowEntry = {
   rules: string[]
   why: string
   role: AllowRole
-  check: string[] // examples the spec runs through the guard for `role`: {f} a file in the thread's scratch, {dir} its scratch folder, {wt} a registered worktree
+  check: string[] // examples the spec runs through the guard for `role`: {f} a file in the thread's scratch, {dir} its scratch folder
 }
 
 const B = (cmd: string) => `Bash(${cmd})`
@@ -43,7 +43,7 @@ export const ALLOWS: readonly AllowEntry[] = [
 
 // The deny rules that go WITH the allow rules (deny is checked before allow: the Read tool's path in the engine binary tests deny, then ask, then allow; the docs say the same for
 // every tool). They keep a prefix rule from reaching a form that runs a program or writes a file, so the table holds even where the guard is not there (the plugin lost): the
-// thread guard refuses the same flags first (orchestrate.ts SEARCH_RUNS / FIND_WRITES, gitDir), these are the second wall
+// thread guard refuses the same flags first (orchestrate.ts SEARCH_RUNS / FIND_WRITES, gitDir)
 const flag = (cmd: string, ...fs: string[]): string[] => fs.flatMap(f => [B(`${cmd} ${f}*`), B(`${cmd} * ${f}*`)])
 export const DENIES: readonly { id: string; rules: string[]; why: string }[] = [
   { id: 'rg', rules: flag('rg', '--pre', '--hostname-bin'), why: 'rg --pre <program> runs the program on every file it searches' },
@@ -97,7 +97,7 @@ const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'obj
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 
 // ---- the pure merge
-// the settings object with `want` added to permissions.allow / permissions.deny, the entries of `ours` that left the `table` removed, and the entries that are ours afterwards.
+// the settings object with `want` added to permissions.allow / permissions.deny
 // An entry that was already there is not ours (never recorded, never removed); a user's own allow or deny entry is never touched. Every other key, array entry and its order
 // stay. null = not an object.
 const none: Rules = { allow: [], deny: [] }
@@ -127,7 +127,7 @@ export async function readOurs(h: Host, thread: string): Promise<Rules> {
   const v = await readJson<{ allow?: unknown; deny?: unknown } | null>(h, ownsFile(await homeDir(h), thread), null).catch(() => null)
   return { allow: strs(v?.allow), deny: strs(v?.deny) }
 }
-// settings.json was written whole from threadSettings (threads.ts): every rule of the table in it is ours (nothing was there before)
+// settings.json was written whole from threadSettings (threads.ts): every rule of the table in it is ours
 export async function recordAllowOurs(h: Host, thread: string): Promise<void> {
   const home = await homeDir(h)
   if (!threadOk(thread)) return

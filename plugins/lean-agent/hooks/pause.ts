@@ -1,5 +1,5 @@
 // The one way the mod waits inside a tool or a hook: a PROCESS (`sleep`), never `$.clock.sleep`.
-// The engine counts a hook's own time against its budget (10 s per dispatch; a `$.clock.sleep` counts, a `$` call in flight such as
+// The engine counts a hook's own time against its budget
 // `$.process.run` does not), so a poll loop that sleeps with the clock outruns the budget and the call fails ("the hook outran its
 // budget"). A `sleep` process costs the hook nothing. A host without a working `sleep` (or one that refuses it) answers false and the
 // caller stops waiting and returns what it has (never an error).

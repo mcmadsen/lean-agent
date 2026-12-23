@@ -1,6 +1,6 @@
 // The work of the background jobs (scripts/job.mjs, docs/jobs.md). Everything heavy the desk used to do inside a tool call or a timer runs here instead, in a detached
 // node process that loads this file as it is (scripts/job-loader.mjs) and hands it a node host. Nothing here needs the mod: the typed-order gates (prune, cleanup now)
-// are checked by the mod BEFORE it starts the job; the job only does the work. The same functions run in the specs with the fake host.
+// are checked by the mod BEFORE it starts the job; the job only does the work
 import type { Host } from './state'
 import { homeDir, readJson, threadsDir, writeJson } from './state'
 import { analyseWorktrees, gbText, infoOf, pruneConfirm } from './worktreeprune'
@@ -25,6 +25,7 @@ import { refreshSummary } from './budgetsummary'
 import { markTold, runPrCheck } from './prcheck'
 import { PR_LIST_MAX } from './prcheck'
 import { dropMine, leftMine, readMyPrs, refreshMyPrs } from './myprs'
+import { collectLearn } from './prlearn'
 import { mineEntry, reportText, snapEntry } from './prreport'
 import type { Entry } from './prreport'
 import { PROBE_WAIT_MS, renderItems } from '../scripts/selftest-core.mjs'
@@ -34,7 +35,7 @@ export type JobResult = { headline: string; text: string; ok?: boolean; notices?
 export type Work = (h: Host, ctx: WorkCtx, args: Record<string, any>) => Promise<JobResult>
 const BIG = 1000 // in a job there is no per-call cap of 40: the job's own deadline (jobs.maxMinutes) bounds it
 
-// the doctor's worktree rows of a check (what `check` showed when it ran the analysis itself), kept in the job's result for the next check
+// the doctor's worktree rows of a check (what `check` showed when it ran the analysis itself)
 async function checkRows(h: Host, a: Awaited<ReturnType<typeof analyseWorktrees>>): Promise<string[]> {
   const lines: string[] = []
   const { stale, more } = await staleEntriesCapped(h, BIG, GIT_MS).catch(() => ({ stale: [] as Stale[], more: 0 }))
@@ -115,7 +116,7 @@ export const exportWork: Work = async (h, ctx, args) => {
   return { headline: o.path ? `export written: ${o.path}` : o.text.split('\n')[0] ?? 'export finished', text: o.text, ok: o.ok, ...(o.path ? { path: o.path } : {}), ...(o.copy ? { copy: o.copy } : {}) }
 }
 
-// 1.0.43 (desk-handlers-fast): `lean_doctor check` and `fix`, and the pane's Health rows, ran in the mod (2.1 to 3.4 s: four processes, `claude --version` among them, and 900 file operations).
+// 1.0.43 (desk-handlers-fast): `lean_doctor check` and `fix`, and the pane's Health rows, ran in the mod
 // The rows are made here, in the job process, and kept in the job's result for the pane and the tool's "show job".
 const SESSION = (a: Record<string, any>) => (a.session && typeof a.session === 'object' ? (a.session as SessionFacts) : undefined)
 export const checkWork: Work = async (h, ctx, args) => {
@@ -129,7 +130,7 @@ export const fixWork: Work = async (h, ctx, args) => {
   await ctx.progress(0, 1, 'repairing')
   const root = String(args.root ?? '')
   const done = await setupFix(h, root)
-  // the check after the repair runs in this process, which has none of the mod's in-memory facts (the running version, the hooks seen)
+  // the check after the repair runs in this process, which has none of the mod's in-memory facts
   const rows = await check(h, root, { heavy: true, session: SESSION(args) ?? {} })
   const o = { ...done, checked: rows, problems: problemsOf(rows), notes: notesOf(rows), mcp: mcpOf(rows) }
   const text = setupText(o, true)
@@ -142,7 +143,7 @@ export const indexWork: Work = async h => {
   return { headline: `${r.count} live threads of ${r.folders} folders`, text: `live-thread index built: ${r.count} open or parked of ${r.folders} thread folders` }
 }
 
-// 1.0.47: the usage summary of a rollup that was never folded: the fold of a big ledger is this process's work, the desk then answers from the snapshot it writes (budgetsummary.ts)
+// 1.0.47: the usage summary of a rollup that was never folded: the fold of a big ledger is this process's work
 export const budgetWork: Work = async (h, ctx, args) => {
   await ctx.progress(0, 1, 'folding the usage ledger')
   const days = Number(args.days)
@@ -155,7 +156,7 @@ export const budgetWork: Work = async (h, ctx, args) => {
 // 1.0.60: `threads` (the pane's "Check PRs"): at most PR_LIST_MAX PRs, one after the other
 // 1.0.65: `card` (a press on My open PRs): a PR read closed leaves the card at once (prcheck.ts PrSnap.card)
 // 1.0.61: `mine` (the pane's "Check PRs"): the user's own open PRs from the forge, read-only and bounded (myprs.ts)
-// 1.0.67: `report` (which button was pressed): the result carries the desk's report (prreport.ts); without it none is made
+// 1.0.67: `report` (which button was pressed): the result carries the desk's report (prreport.ts)
 async function checkThreads(h: Host, ctx: WorkCtx, list: string[], card: boolean): Promise<{ res: JobResult; entries: Entry[]; wi: string[] }> {
   const outs: { thread: string; head: string; r: Awaited<ReturnType<typeof runPrCheck>> }[] = []
   for (const [i, thread] of list.entries()) {
@@ -223,4 +224,7 @@ export const remotesWork: Work = async (h, ctx, args) => {
   return r
 }
 
-export const WORK: Record<string, Work> = { cleanscan: cleanscanWork, cleanrun: cleanrunWork, worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork, remotes: remotesWork }
+// 1.0.70: Learn from PRs (the pane's button): what is new in the user's last merged PRs, by script; the mod starts the threads from `data` (prlearn.ts startLearn)
+export const prlearnWork: Work = (h, ctx) => collectLearn(h, ctx.progress)
+
+export const WORK: Record<string, Work> = { prlearn: prlearnWork, cleanscan: cleanscanWork, cleanrun: cleanrunWork, worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork, remotes: remotesWork }

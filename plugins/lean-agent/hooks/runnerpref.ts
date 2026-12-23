@@ -1,7 +1,7 @@
-// 1.0.50: the user's preference for the model and effort of the runners (workers: worker-haiku / worker-sonnet, readers: reader-*), enforced on the Agent call.
+// 1.0.50: the user's preference for the model and effort of the runners
 // config.json: workers.model, workers.effort, readers.model, readers.effort (unset = today's behaviour: the desk and thread choose), and per job type (the brief's first line
 // `job: lookup|run|edit|check`, no new tool field) workers.modelByJob.<job>, workers.effortByJob.<job>, readers.modelByJob.<job>, readers.effortByJob.<job>; the job's key wins.
-// A value is the CEILING a runner may use without a stated reason: the guard refuses an Agent call that would run above it and names the call that is allowed. Escalation: a brief line
+// A value is the CEILING a runner may use without a stated reason
 // `why-sonnet: <reason>` lets sonnet run over a haiku ceiling, `why-effort: <reason>` a higher effort over the effort ceiling; each allowed escalation is recorded (refusals.jsonl, rule
 // runner-escalated) and counted in `lean_doctor stats`. The preference never raises anything and never chooses opus: opus stays the user's approval (expensive.ts), and the 5h throttle (throttle.ts) is judged first.
 import { readConfig } from './budgetcfg'

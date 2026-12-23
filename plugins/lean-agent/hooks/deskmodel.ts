@@ -20,7 +20,7 @@ export async function readDeskModel(h: Host): Promise<DeskModelState | null> {
   const v = await readJson<Partial<DeskModelState> | null>(h, stateFile(await homeDir(h)), null)
   return v && typeof v.running === 'string' && v.pin && typeof v.pin.model === 'string' && typeof v.pin.effort === 'string' ? { running: v.running.slice(0, 80), pin: { model: v.pin.model, effort: v.pin.effort }, at: Number(v.at) || 0, ...(typeof v.why === 'string' && v.why ? { why: v.why.slice(0, 200) } : {}), ...(typeof v.session === 'string' && v.session ? { session: v.session } : {}), ...(typeof v.tries === 'number' && v.tries > 0 ? { tries: v.tries } : {}) } : null
 }
-// The record of a switch (kept, unlike model.json): the app started the desk on `from`, lean-agent switched the session to `to` at `at`.
+// The record of a switch (kept, unlike model.json): the app started the desk on `from`
 export type DeskSwitch = { from: string; to: string; at: number; session?: string; count?: number; user?: string; blind?: boolean; how?: 'start' | 'prompt'; userAt?: number }
 const switchFile = (home: string) => `${leanDir(home)}/desk/model-set.json`
 async function writeSwitch(h: Host, s: DeskSwitch): Promise<void> {
@@ -58,7 +58,7 @@ const isModelRow = (r: Row) => /^model$/i.test(r.key) || /^model$/i.test(r.label
 const isEffortRow = (r: Row) => /^effort(level)?$/i.test(r.key) || /^effort$/i.test(r.label ?? '')
 
 export type Applied = { model: boolean; effort: boolean; why: string[] }
-// Sets the rows that differ. `needModel`: the running model is not the pin's. Each refusal is a reason; nothing throws.
+// Sets the rows that differ. `needModel`: the running model is not the pin's. Each refusal is a reason
 let selfSwitch = 0
 export const selfSwitching = () => selfSwitch > 0
 export async function applyPin(eng: Engine, pin: Choice, needModel: boolean): Promise<Applied> {
@@ -130,7 +130,7 @@ export async function checkDeskModel(h: Host, eng: Engine | null, running: strin
     if (!now || modelFamily(now) === pin.model) {
       await clearState(h)
       const n = await noteAppChoice(h, running, pin.model, session, how)
-      // only what was really written is claimed; `$.config.set` is the /config menu's own writer, so the app may keep it as the default
+      // only what was really written is claimed; `$.config.set` is the /config menu's own writer
       const eff = done.effort ? ` / ${pin.effort}` : ` (effort not changed: ${done.why.find(w => /effort/.test(w)) ?? 'it already was the pin'})`
       const text = n > 1 ? appChoseText(running, n, pin.model) : `the desk was on ${running} (the app chose it); lean-agent set ${pin.model}${eff} through /config (the app may keep that as your default for new sessions)`
       await setNotice(h, NOTICE_SET, text)
@@ -186,7 +186,7 @@ export type SwitchIn = { from_model?: string; to_model?: string; source?: string
 export type SwitchState = { user: string; asked: Set<string>; allowed: Set<string>; denied: number }
 export const newSwitchState = (): SwitchState => ({ user: '', asked: new Set(), allowed: new Set(), denied: 0 })
 export type SwitchDecision = { decision?: 'ask' | 'deny'; reason?: string; user?: string }
-// What to answer a PreModelSwitch on the desk. Nothing (pass) for: our own switch, a model that is not expensive, a switch the person made
+// What to answer a PreModelSwitch on the desk. Nothing (pass) for: our own switch, a model that is not expensive
 export function decideSwitch(e: SwitchIn, pin: Choice, st: SwitchState, expensive: (m: string) => boolean, prompted: boolean): SwitchDecision {
   const to = String(e.to_model ?? '')
   if (!to || selfSwitching() || !expensive(to) || modelFamily(to) === pin.model) return {}

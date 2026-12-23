@@ -159,7 +159,7 @@ export function approvalsText(all: Entry[], head = true): string {
   return `${head ? `everything that lets something happen without a question (${all.length}; the user types "revoke all approvals", then lean_thread revoke-all takes it all back):\n` : ''}${lines.join('\n')}`
 }
 // the `allow-mcp-write: <server>` lines of the briefs a thread gave its workers (still inside their TTL): REQUESTS, not approvals (the guard does not honour them alone),
-// unless the user has since allowed that server for that thread through the desk (then the user's grant above is the active one)
+// unless the user has since allowed that server for that thread through the desk
 export async function requestedMcpWrites(h: Host): Promise<string[]> {
   const home = await homeDir(h)
   const user = (await mcpWriteView(h)).grants
@@ -200,7 +200,7 @@ export async function revokeAllNow(h: Host, scope: Scope, who: string, tell?: To
   const left = all.filter(e => !e.revocable)
   const done: Entry[] = []
   const home = await homeDir(h)
-  // 1.0.47: the own-PR default of every thread in the list (its active default and each line of the pane) goes in ONE write
+  // 1.0.47: the own-PR default of every thread in the list
   const ownOk = await revokeOwnThreads(h, [...new Set(todo.filter(e => e.kind === 'own-PR default').map(e => e.thread))]).then(() => true, () => false)
   for (const e of todo) {
     let ok = false

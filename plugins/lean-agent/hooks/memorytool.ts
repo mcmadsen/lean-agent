@@ -1,5 +1,5 @@
-// The tools over the memory store (memory.ts): the desk's `lean_memory` (add, list, get, find, retire, edit, confirm, prune) and the thread's
-// `lean_remember` (extended with scope / kind / trigger / output). Both only forward to the store; the scripts there decide.
+// The tools over the memory store (memory.ts): the desk's `lean_memory`
+// `lean_remember` (extended with scope / kind / trigger / output). Both only forward to the store
 import { readJson, leanDir, threadsDir } from './state'
 import type { Host } from './state'
 import { addItem, confirmItem, editItem, findItems, getItem, listItems, parseIds, pruneSuggestions, retireItem, retireMany, TEXT_MAX } from './memory'
@@ -79,7 +79,7 @@ export async function rememberTool(h: Host, home: string, id: string, i: In & { 
   return { ok: o.ok, text: o.text }
 }
 
-// `lean_run {pull: "memory", section: "<words>"}`: no words = one line per item the thread can see (index and the rest)
+// `lean_run {pull: "memory", section: "<words>"}`: no words = one line per item the thread can see
 export async function memoryPull(h: Host, home: string, id: string, section: string): Promise<string> {
   const ctx = await threadCtx(h, home, id)
   if (section.trim()) return findItems(h, home, section, ctx)

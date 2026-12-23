@@ -1,9 +1,9 @@
 // CHANGE THE TARGET BRANCH OF A PR (1.0.51): ado-pr-update {target}. REST: PATCH pullRequests/{pr} with {targetRefName: "refs/heads/<name>"} (az repos pr update has no
 // --target-branch; the desk sends the REST call like every other ado-pr-update). A bigger change than a title: it is asked EVERY time, never covered by a grant (deskwrites.ts coverOf),
-// and it is read first: when the request is made the PR is read (open? what is its target now?) and the branch is looked up on the remote, before anything is shown to the user.
+// and it is read first: when the request is made the PR is read
 //   - the name is a plain branch name (push.ts nameOk: no leading dash, no .., no refspec syntax, no refs/ prefix); nothing is stripped or rewritten, a name with spaces around is refused
 //   - the PR must be active; a target equal to the current one is a plain no-op message (nothing is shown)
-//   - the branch must exist (GET refs?filter=heads/<name>): a missing one is refused; when that read fails, Azure DevOps reports it on the write instead
+//   - the branch must exist (GET refs?filter=heads/<name>): a missing one is refused; when that read fails
 //   - `targetFrom` is the target as the desk READ it (a thread's own value is never believed)
 import type { Params } from './deskactions'
 

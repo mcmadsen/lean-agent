@@ -1,6 +1,6 @@
-// Job types (execution model, fail fast): the first line of a worker brief names the job, `job: lookup|edit|run|check`. By job:
+// Job types (execution model, fail fast): the first line of a worker brief names the job
 //  - a step budget (tool calls): lookup 12, edit 20, run 6, check 12; config.json `workers.stepsByJob`; `workers.steps` (24) stays the ceiling.
-//    At 75% of the budget the worker's next tool result carries "N tool calls left: finish and answer" (orchestrate.ts); the refusal stays at the budget.
+//    At 75% of the budget the worker's next tool result carries "N tool calls left: finish and answer"
 //  - a return schema, enforced by script: the Agent result is cut to it and marked (trimJobResult / jobResult)
 //  - a retry count per (thread, job hash): the second identical brief needs a `why-sonnet:` line, the third is refused (retryDenial checks, retryRan counts)
 // Pure: no host, no model. A brief without a `job:` line keeps today's rules (workers.steps, no schema).
@@ -61,7 +61,7 @@ const MAX_TRIES = 500
 export const retryReset = (): void => tries.clear()
 
 // null = allow. 1st: allowed. 2nd identical: only with a `why-sonnet:` line. 3rd: refused, never a loop.
-// Only a check: a try is counted by retryRan, when a worker really ran (a denied, rejected or failed call consumes none).
+// Only a check: a try is counted by retryRan, when a worker really ran
 export function retryDenial(thread: string, prompt: unknown): string | null {
   const n = tries.get(`${thread}|${jobHash(prompt)}`) ?? 0
   if (n >= 2) return 'this exact job already ran twice: split the job differently or report blocked (never a third identical try)'
@@ -70,7 +70,7 @@ export function retryDenial(thread: string, prompt: unknown): string | null {
 }
 // how many times this brief already ran in this thread (a second try is a run with count >= 1 before it)
 export const retryCount = (thread: string, prompt: unknown): number => tries.get(`${thread}|${jobHash(prompt)}`) ?? 0
-// a worker ran for this brief (the Agent call returned a real result, or a background launch was accepted): one try used
+// a worker ran for this brief (the Agent call returned a real result, or a background launch was accepted)
 export function retryRan(thread: string, prompt: unknown): void {
   const k = `${thread}|${jobHash(prompt)}`
   if (!tries.has(k) && tries.size >= MAX_TRIES) tries.delete(tries.keys().next().value as string)

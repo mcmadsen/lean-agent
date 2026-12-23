@@ -1,7 +1,7 @@
 // Version skew. A session keeps the hooks module it loaded at start, while skills, agents and templates are read again from
 // the plugin folder: after `claude plugin update` a long-lived session runs OLD code against NEW text (a 1.0.3 guard that
 // refuses what the 1.0.4 explorer skill promises). The mod knows its own version (`running`, set once by register.tsx from
-// pane.tsx VERSION) and compares it with the installed one; a difference is shown (status line, one prompt line, doctor).
+// pane.tsx VERSION) and compares it with the installed one; a difference is shown (status line, one prompt line
 import { homeDir, readJson, threadsDir } from './state'
 import { liveNames } from './threadidx'
 import type { Host } from './state'
@@ -36,7 +36,7 @@ async function manifestVersion(h: Host, file: string): Promise<string | null> {
   }
 }
 
-// The installed version: the highest of (1) the plugin root's own manifest (the folder the engine says the plugin lives in:
+// The installed version: the highest of (1) the plugin root's own manifest
 // a stable path moves with an update) and (2) Claude Code's install registry (~/.claude/plugins/installed_plugins.json,
 // the entries of a plugin called lean-agent: the update writes the new version there even when this session still has
 // the old folder). null = neither could be read.
@@ -74,7 +74,7 @@ export async function installedKeys(h: Host): Promise<string[]> {
 }
 
 // ---- what a THREAD's session really runs ----
-// The thread's own mod writes `running` {version, sid, at} into thread.json when its session starts (role.ts recordRunning): its own
+// The thread's own mod writes `running` {version, sid, at} into thread.json when its session starts
 // VERSION, the code that session loaded. thread.json `version` is only what the DESK saw installed when it started the session, so a
 // session that loaded an older plugin than the one installed was recorded as the new version and nobody could tell. `running` counts
 // only for the session the record names (a restart replaces the session; the old record is then stale and ignored).
@@ -114,11 +114,11 @@ export const SKEW_CAUSE =
   'cause: lean-agent pins no version (a thread\'s settings only switch other plugins off); the Claude background service that starts `claude --bg` sessions keeps the plugin it loaded when it started, and the plugin cache still holds the older version. ' +
   'What you can do: when no thread is working, quit and reopen the Claude app (that restarts the service), then restart the thread from the pane. lean-agent never restarts services itself'
 
-// The doctor's ONE row for the threads whose session loaded an older plugin than the installed one (1.0.33; field: five identical rows of
+// The doctor's ONE row for the threads whose session loaded an older plugin than the installed one
 // 600 characters, one per thread). One thread: its own row. Several: one row naming each with the version it runs, the restart step for every
 // one of them (lean_thread restart <id>: a new session with its handover; only open threads are listed, a closed one is never reopened and a
 // parked one has no session), and the one thing that makes the restart useless (the service still holds the old plugin).
-// `action` (1.0.35, threads.restartOlder: olderrestart.ts modeAdvice): the one step that restarts them, appended; '' = nothing more
+// `action` (1.0.35, threads.restartOlder: olderrestart.ts modeAdvice): the one step that restarts them, appended
 export function skewRow(older: { id: string; run: string; installed: string }[], action = ''): string {
   if (!older.length) return ''
   const first = older[0]!

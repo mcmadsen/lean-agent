@@ -2,7 +2,7 @@
 //   template     the role's CLAUDE.md text (templates/front-desk.md, templates/thread.md; subagents: none here, the project's own CLAUDE.md is not lean-agent's)
 //   agent        the agent definition (agents/<role>.md, whole file)
 //   skills       the skills listing: `name: description` of the plugin's skills whose `roles:` include the role (subagents list none)
-//   lean tools   lean-agent's own tool schemas (name + description + input schema), as the role registers them (a subagent's `tools:` allow-list has none)
+//   lean tools   lean-agent's own tool schemas (name + description + input schema), as the role registers them
 // Tokens are estimated as characters / 4. From a session transcript (optional) the first request's usage is shown against the measured
 // parts: the rest is the engine's system prompt plus the tool schemas of built-ins and MCP servers, which no file holds; the MCP share
 // is what the transcript names (servers, tool names, their instructions text).
@@ -130,7 +130,7 @@ export async function overheadReport(h: Host, root: string, o: { tools?: Tools; 
       if (file) recs = await readRecords(h, file)
     }
     if (recs) out.push(shareText(transcriptShare(recs), (by[thread ? 'thread' : 'desk']?.total ?? 0), thread ? 'thread' : 'desk'))
-    if (thread && o.home) { // the breakdown the thread's own mod recorded at its turn ends (ctxparts.ts), largest first, each with what shrinks it
+    if (thread && o.home) { // the breakdown the thread's own mod recorded at its turn ends (ctxparts.ts), largest first
       const pr = await readParts(h, o.home, thread).catch(() => null)
       out.push(pr ? partsTable(pr, (await threadLimits(h)).limit) : `no context breakdown recorded for ${thread} yet (its own mod writes it at the end of the session's first turn)`)
     }

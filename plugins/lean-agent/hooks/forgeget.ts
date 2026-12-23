@@ -1,7 +1,7 @@
 // lean_run {get}: a forge READ by the mod, so no token is ever needed in a shell. GET only, Azure DevOps (dev.azure.com) or GitHub (via gh api),
 // nothing else. Azure: the bearer token from `az account get-access-token` goes to curl on STDIN (never argv, a log or the output; scrubbed from
 // every error), as in prhost.ts. GitHub: `gh api <path>` (argv, gh holds the login). The answer is the JSON, compact, cut to GET_MAX characters,
-// with `select` (dotted field paths, applied by script) to keep a few lines; `threads: true` is the one-line-per-thread PR check.
+// with `select` (dotted field paths, applied by script) to keep a few lines
 import { azureToken, oneLine } from './prhost'
 import type { Host } from './state'
 

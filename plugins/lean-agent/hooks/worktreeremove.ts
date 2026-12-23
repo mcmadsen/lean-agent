@@ -3,10 +3,10 @@
 //   1 check    git lists it, it is a LINKED worktree (never the main checkout), not locked, nothing uncommitted (untracked files count, ignored ones do not).
 //              A check that does not answer keeps the worktree: nothing is guessed.
 //   2 move     `git worktree move <path> <dir>/.removing-<name>-<n>`: a rename. From here on nothing stands at the old path and the worktree is still
-//              a registered one (git knows the new place), so a stop at any later point leaves a complete, listed, plainly named leftover.
+//              a registered one (git knows the new place), so a stop at any later point leaves a complete, listed
 //   3 ignored  the IGNORED folders of the moved worktree (node_modules, build output: what git itself would delete without asking, and the long part) are
 //              removed with `rm -rf` and their own long limit (EMPTY_MS). Idempotent. Only what git lists as ignored, only a relative path inside the folder.
-//   4 remove   `git worktree remove` of the moved folder, NEVER --force: git itself still refuses a modified or locked one. Its own long limit.
+//   4 remove   `git worktree remove` of the moved folder, NEVER --force
 //   5 verify   `git worktree list` no longer names it and the folder is gone. Anything else is reported as unfinished, never as removed.
 // A step that does not finish leaves `.removing-*` registered with git; resumeRemovals finds those through `git worktree list` (never through a file a session
 // could edit) and carries on from step 3. Branches are never touched. A leftover that git refuses even then (a half-deleted tracked tree after a kill during step 4)

@@ -1,10 +1,10 @@
 // Desk -> thread delivery, by script (1.0.27c; field: a thread asked a question, ended its turn and showed "running"; the answer sat in its inbox file,
-// which a thread reads only at its next tool call, and the desk asked the user whether to restart it. That decision is mechanical: a script makes it).
+// which a thread reads only at its next tool call, and the desk asked the user whether to restart it
 // ONE place for every message to a thread (send, wake, an answer to a question, approve-action / approve-push results, the chaser):
 //   1. DIRECT: the thread's session is alive (a row of `claude agents --json` with a pid, not done): the batch goes to it with `$.session.send` (an idle
 //      session starts a turn for it, a working one reads it at its next step). The inbox rows count as delivered only when the send resolved.
 //      A session with an OPEN permission prompt (waitingFor) cannot take it: said plainly, the inbox keeps it. No live session: the caller wakes it.
-//   2. VERIFY, then ESCALATE (deliveryTick, the desk's timer): the thread's own hooks write activity.json on a prompt / tool call / received message.
+//   2. VERIFY, then ESCALATE (deliveryTick, the desk's timer)
 //      No activity newer than the send within `threads.answerWaitSeconds` (default 45) and the thread is idle or waiting for its answer: the message did
 //      not start a turn, the session is stopped (forced, as the manual restart) and a fresh one starts with the message in its first prompt, ONE notice
 //      afterwards. Never for: an open permission prompt, a message that is only an FYI (no record is kept), a session that works (a long tool call reads
@@ -75,7 +75,7 @@ export async function answered(h: Host, home: string, id: string): Promise<void>
 }
 
 // A refusal that is about THIS SESSION, not about the target ("this session has no SendMessage tool ..."), is remembered: the mod does not try again every few seconds,
-// and a send that never went out is not waited for: the next route (the wake) runs at once. Forgotten after UNAVAILABLE_MS
+// and a send that never went out is not waited for: the next route (the wake) runs at once
 export const UNAVAILABLE_MS = 10 * 60_000
 const sessionLevel = (reason: string) => /has no SendMessage tool/i.test(reason)
 let unavailable: { reason: string; at: number } | null = null
@@ -180,7 +180,7 @@ async function tickOnce(h: Host, deps: DeliveryDeps): Promise<DeliveryNotice[]> 
         // stuck (1.0.31; field: 4 messages unread for 12 min in a session that "worked"): alive, no tool call / report / start for threads.stallMinutes. A message it never
         // reads is no longer left to the desk: the same restart as for an idle one, the text last in the new session's prompt.
         const stuck = !gone && liveOf(row) === 'working' && now - Math.max(act?.at ?? 0, Number(t.lastWake) || 0, 0) >= stallFor((await stallConfig(h, home)).minutes, t) * 60_000
-        // never while a permission prompt is open; a session that works (and asked nothing) reads it at its next step: re-checked
+        // never while a permission prompt is open; a session that works (and asked nothing) reads it at its next step
         if (!gone && (row!.waitingFor || !(idle || waiting || stuck || row!.state === 'blocked'))) {
           /* re-checked at the next tick */
         } else if (!cfg.escalate) {

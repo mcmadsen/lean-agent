@@ -230,7 +230,7 @@ export async function warnGB(h: Host, home: string): Promise<number> {
 
 // Computes what is due (the worktrees size hourly, the other folders daily) and writes the file. The ONLY place that runs `du` on the big folders:
 // call it from an explicit doctor step (check, worktrees, fix, the export), NEVER from a session start, a timer, a render or a hook (a `du` over dozens of GB at
-// the moment the app warms a session is exactly what must not happen: startup.test.ts). `counts` = the folders the caller knows.
+// the moment the app warms a session is exactly what must not happen
 export async function refreshSpace(h: Host, counts: { worktrees: number; orphans: number }, o: { force?: boolean } = {}): Promise<Space | null> {
   try {
     const home = await homeDir(h)
@@ -244,7 +244,7 @@ export async function refreshSpace(h: Host, counts: { worktrees: number; orphans
       const lean = leanDir(home)
       const folders: Space['folders'] = []
       const ledgers: Space['ledgers'] = []
-      const t0 = Date.now() // one budget for all the `du` of this refresh: a step must not wait for minutes (the rest is measured at the next daily refresh)
+      const t0 = Date.now() // one budget for all the `du` of this refresh: a step must not wait for minutes
       for (const en of (await h.fs.list(lean).catch(() => [])).slice(0, 60) as any[]) {
         if (en.kind === 'dir' && en.name !== 'worktrees' && !en.isLink && folders.length < 20 && Date.now() - t0 < REFRESH_BUDGET_MS) {
           const kb = await duKb(h, `${lean}/${en.name}`, DU_BIG_MS)

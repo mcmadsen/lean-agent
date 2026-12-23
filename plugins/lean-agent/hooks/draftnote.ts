@@ -23,7 +23,7 @@ export function draftVersion(text: string): Ver | null {
   return m ? parseVer(m[1]) : null
 }
 export const VERSION_LINE = /^\s*[-*>]*\s*Plugin version:/im
-// the draft's text with a "Plugin version: lean-agent X" line under its title when it has none ("unknown" when X is null)
+// the draft's text with a "Plugin version: lean-agent X" line under its title when it has none
 export function stampVersion(text: string, v: Ver | string | null): string {
   if (VERSION_LINE.test(text)) return text
   const line = `Plugin version: lean-agent ${typeof v === 'string' ? v : v ? verText(v) : 'unknown'}`

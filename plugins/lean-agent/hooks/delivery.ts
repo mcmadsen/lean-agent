@@ -119,12 +119,12 @@ export type DeskRec = { ts: number; from: string; kind: 'report' | 'ask'; text: 
 export const APPROVAL_MAX = 300
 export const approvalOf = (r: DeskRec): string => (r.kind === 'report' && r.state === 'blocked' && typeof r.approval === 'string' ? r.approval.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, APPROVAL_MAX) : '')
 export const approvalHint = (r: DeskRec): string => (approvalOf(r) ? approvalGuidance(r.from, approvalOf(r)) : '')
-// what the desk is told about a thread's `action` request: ask the HUMAN with the question from action-list, then approve-action
+// what the desk is told about a thread's `action` request: ask the HUMAN with the question from action-list
 export const actionHint = (r: { kind: 'report' | 'ask'; state?: string; from: string; action?: DeskAction }): string =>
   r.kind === 'report' && r.action && /^a\d+-\d+$/.test(r.action.id) ? ` [${r.from} asks the desk to send: ${r.action.headline.replace(/\s+/g, ' ').slice(0, 160)} (request ${r.action.id}). Run lean_thread action-list, ask the USER with AskUserQuestion using the question it prints (it names the exact text), and only after their Approve call lean_thread approve-action ${r.action.id}. Never approve it yourself]` : ''
 export type Tool = { name: string; description: string; inputSchema: unknown }
 
-// what a done report should carry so a fresh session can take over: the fields a text does not mention (a heuristic on words)
+// what a done report should carry so a fresh session can take over: the fields a text does not mention
 const HANDOVER_FIELDS: [string, RegExp][] = [
   ['the branch', /\bbranch\b/i],
   ['the worktree path', /worktree|\/worktrees\//i],
@@ -234,7 +234,7 @@ async function doneFollowup(h: Host, id: string, now: number): Promise<{ questio
 }
 
 // ---- thread -> desk, direct
-// The inbox stays the source of truth (pane, dedupe, fallback). On top of it a done / blocked report and every question is ALSO …
+// The inbox stays the source of truth (pane, dedupe, fallback)
 export type Send = (sid: string, text: string) => Promise<{ isDelivered: boolean; reason?: string } | void>
 export const deskFile = (home: string) => `${leanDir(home)}/desk.json`
 const DELIVERED = (home: string) => `${deskState(home)}/inbox-delivered.json`
@@ -293,7 +293,7 @@ export async function recordDeskSid(h: Host, sid: string): Promise<void> {
 }
 
 // The line sent to the desk. `cut`: a report longer than DIRECT_MAX (cut, with a pointer). `keyed`: the line carries the row key, so the
-// row may be marked delivered: always, except a cut report whose full text has no file (`file` = the display path of the written …
+// row may be marked delivered: always, except a cut report whose full text has no file
 export function directLine(r: { ts: number; from: string; kind: 'report' | 'ask'; state?: string; text: string; options?: string[]; approval?: string; action?: DeskAction }, file?: string, dg?: { chars: number; parts?: string[] }): { line: string; cut: boolean; keyed: boolean } {
   const flat = r.text.replace(/\s+/g, ' ').trim().replace(/<!--|-->/g, '‹comment›') // no comment marker of a thread's can pose as the key
   const dig = !!dg && digestable(r, dg.chars)
@@ -424,7 +424,7 @@ async function writeReport(h: Host, home: string, rec: DeskRec): Promise<string 
     await appendJsonl(h, file, rec)
     return null
   } catch (e1) {
-    // only a spawn that was refused is tried again (with the home folder as cwd): any other failure may have written the line already
+    // only a spawn that was refused is tried again (with the home folder as cwd)
     if (!/ENOENT|spawn|is gone/i.test(msgOf(e1))) return msgOf(e1)
     const homed: Host = { ...h, process: { run: (argv, init) => h.process.run(argv, { ...init, cwd: home }) } }
     try {
@@ -476,7 +476,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
     const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
     if (name === 'lean_report') {
       if (!str(i.text)) return { ok: false, text: 'lean_report needs text' }
-      // a done report counts only when every output file it names exists (donecheck.ts): checked by script, before anything is written or sent
+      // a done report counts only when every output file it names exists (donecheck.ts): checked by script
       if (str(i.state) === 'done') {
         const gone = await missingOutputs(h, str(i.text))
         if (gone.length) {
@@ -492,7 +492,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       let standingFail = ''
       let outcomeText = '' // the outcome of a request a grant sent inside this call (id, url, status): in the reply, never also a message
       if (i.action !== undefined) {
-        // a pending request does NOT block the thread (1.0.28): the report goes out as `working` with the request on the desk's Needs-you card
+        // a pending request does NOT block the thread
         if (str(i.state) === 'done') return { ok: false, text: 'lean_report action: a done report ends the session, the request would wait for nobody. Report state working with the action, carry on with other steps, and finish after the result message' }
         const made = await addActionRequest(h, id, i.action)
         if (!made.ok) {
@@ -510,7 +510,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         }
       }
       const approval0 = !action && str(i.state) === 'blocked' ? str(i.approval).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, APPROVAL_MAX) : '' // only a blocked report can wait for the user's yes
-      // a classifier / rule denial has no permission prompt (denial.ts): the mod rewrites the thread's "press Open" into what is true and drops the approval
+      // a classifier / rule denial has no permission prompt (denial.ts)
       const truth = !action && !standing && str(i.state) === 'blocked' ? await blockedTruth(h, id, str(i.text), approval0).catch(() => null) : null
       const approval = truth ? truth.approval : approval0
       const tjf = `${tdir(home, id)}/thread.json`
@@ -540,7 +540,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       const missing = isDone ? handoverGaps(str(i.text)) : []
       const goalNote = await noteGoalReport(h, home, id, rState, str(i.text), ts).catch(() => '') // the goal verdict line of a done report (goalstate.ts); never fails the report
       let sent = await tellDesk(h, home, send, { ts, from: id, kind: 'report', state: rState, text: rText, ...(approval ? { approval } : {}), ...(action ? { action } : {}) }, i.important === true || !!action) // (a request for the user's Approve reaches the desk at once, though the state is working)
-      // a request to the user in the PROSE of the report (no action, no lean_ask): the mod makes the question item and the waiting record
+      // a request to the user in the PROSE of the report (no action, no lean_ask)
       const prose = await proseRequest(h, home, id, { text: rText, state: rState, ts, hasAction: !!action, hasApproval: !!approval, standing: !!standing }).catch(() => null)
       if (prose) {
         await tellDesk(h, home, send, { ts, from: id, kind: 'ask', text: prose.question }, true)
@@ -615,7 +615,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       }
       if (!repo.startsWith('/')) return { ok: false, text: `${i.action} needs repo (an absolute path)` }
       if (i.action === 'sync') {
-        // the adopted scripts' rule lines are rebuilt first (rulelines.ts), then every checkout asked for is synced (1.0.6's all / verbose)
+        // the adopted scripts' rule lines are rebuilt first (rulelines.ts), then every checkout asked for is synced
         const r = await syncWithScripts(h, project, repo, i.all === true)
         return { ok: true, text: i.verbose === true ? JSON.stringify(r.detail) : r.lines.join('\n') }
       }
@@ -639,7 +639,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         const pp = th.project ?? '' // the thread's OWN project only (the project parameter is for register)
         if (!slugOk(pp)) return { ok: false, text: 'lean_worktree prune needs a project name (this thread has none)' }
         const o = { project: pp, self: tdir(home, id) }
-        // with the plugin root (always, in the mod) the analysis and the removal are BACKGROUND JOBS (bgjob.ts): the call answers at once
+        // with the plugin root (always, in the mod) the analysis and the removal are BACKGROUND JOBS (bgjob.ts)
         if (i.action === 'prune' && root) return { ok: true, text: (await askJob(h, { root, version: '', kind: 'worktrees', args: o, key: `project:${pp}` })).text }
         if (i.action === 'prune') return { ok: true, text: (await pruneDryRun(h, o)).text }
         // removing needs the user's own typed order (recorded by the desk), the same gate as lean_doctor prune-worktrees
@@ -674,7 +674,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
 }
 
 // ---- desk side
-// `from` is the real read pointer (rows before it were handed over); recs skips rows the desk already got as a direct message
+// `from` is the real read pointer (rows before it were handed over)
 export async function unreadReports(h: Host): Promise<{ recs: DeskRec[]; upTo: number; from: number }> {
   const home = await homeDir(h)
   const all = await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`)

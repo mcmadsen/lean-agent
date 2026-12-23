@@ -1,5 +1,5 @@
 // The desk's `push`: the push (and an optional pull request) runs where the user said yes, in the desk, never in a thread.
-// A thread's own permission check judges `git push` in the context of ITS session, which never saw the user's yes (it was said
+// A thread's own permission check judges `git push` in the context of ITS session, which never saw the user's yes
 import { appendJsonl, leanDir, readJson, realPath, threadsDir } from './state'
 import type { Host } from './state'
 import { approvalFacts, pushReview, takeApproval } from './reviews'
@@ -37,7 +37,7 @@ export function firstError(r: { stdout?: string; stderr?: string }): string {
   return hit.replace(/\s+/g, ' ').slice(0, 200)
 }
 
-// the "create a pull request" link a host prints after a push (GitHub pull/new, GitLab merge_requests/new, Azure pullrequestcreate)
+// the "create a pull request" link a host prints after a push
 export function compareUrl(output: string): string | null {
   for (const line of output.split('\n')) {
     if (!/pull\/new\/|merge_requests\/new|pullrequestcreate|compare\//i.test(line)) continue
@@ -206,7 +206,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   const id = t.id
   const sha = (i.sha ?? '').trim().toLowerCase()
   const short = sha.slice(0, 8)
-  // a closed thread is over (its worktree may be gone, its approval and review belonged to work it no longer owns): reopen it first.
+  // a closed thread is over (its worktree may be gone, its approval and review belonged to work it no longer owns)
   if (t.state === 'closed' || t.state === 'closing') return err(`${id} is ${t.state}: reopen ${id} first, then push`)
   if (!FULL.test(sha)) return err('push needs the full commit sha the user approved (git rev-parse <ref>)')
   // the PR, validated up front: a bad title must not cost the approval
@@ -235,7 +235,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   const mine = Object.values(reg && typeof reg === 'object' ? reg : {}).filter((w): w is Wt & { path: string } => !!w && typeof w === 'object' && w.thread === id && typeof w.path === 'string' && w.path.startsWith('/'))
   let wt = null as (Wt & { path: string }) | null
   let seen = ''
-  // What makes a worktree the project's is its git common dir (below), not the folder it sits in: a plain `git worktree add ../x` lives
+  // What makes a worktree the project's is its git common dir (below), not the folder it sits in
   const projectReal = await realPath(h, pj.path)
   const pick = async (list: (Wt & { path: string })[]): Promise<Out | null> => {
     for (const w of [...list].reverse()) {
@@ -256,7 +256,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   let adopt: { path: string; branch: string } | null = null
   // The same checks decide a takeover: a worktree registered to another thread is the pushing thread's when every owner is closed (or its
   let takeover: { path: string; branch: string; from: string } | null = null
-  let sharedFrom = '' // 1.0.50: the push runs from another thread's SHARED worktree: the remote branch must then be the one the user saw (approval `name`)
+  let sharedFrom = '' // 1.0.50: the push runs from another thread's SHARED worktree: the remote branch must then be the one the user saw
   if (!wt) {
     let liveMine = 0
     for (const w of mine) if ((await worktreeState(h, w.path)) === 'live') liveMine++

@@ -1,7 +1,7 @@
 // PULL MODE (1.0.27): in core mode (handover.ts) a fresh session's first prompt holds only what changes behaviour; the rest is pulled when the
 // next step needs it, by `lean_run {pull: "reports" | "notes" | "brief" | "snapshot" | "preflight", section?}` (the thread's own read-only tool;
 // a thread has no lean_thread). A pull returns a SECTION, never the whole store: reports as a one-line list, then one report; notes and the
-// brief as headings with line numbers, then one heading's text; the snapshot as field names, then the named fields; the preflight filtered by a word.
+// brief as headings with line numbers, then one heading's text; the snapshot as field names, then the named fields
 // Pure script, no model. Every answer is cut at PULL_MAX characters and says where the full text is.
 import { readJson, readJsonl, threadsDir } from './state'
 import type { Host } from './state'
@@ -34,7 +34,7 @@ export function headingsOf(text: string): Heading[] {
   })
   return out
 }
-// the text under the first heading that contains `name` (case-insensitive), up to the next heading of the same or a higher level
+// the text under the first heading that contains `name`
 export function sectionOf(text: string, name: string): string | null {
   const hs = headingsOf(text)
   const want = name.trim().toLowerCase()

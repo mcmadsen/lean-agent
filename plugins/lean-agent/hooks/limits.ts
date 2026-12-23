@@ -133,7 +133,7 @@ export function parseResetText(text: string, seenAt: number): number | null {
   } else {
     at = wallToUtc(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate(), hour, minute, off)
     // A bare time is a session window's end, a few hours ahead at most: today's occurrence only just past means the limit has reset
-    // already (the desk was off or the machine asleep when it was hit), so that one counts; anything older means the next one.
+    // already (the desk was off or the machine asleep when it was hit), so that one counts
     if (at <= seenAt && seenAt - at > PAST_OK_MS) at = wallToUtc(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate() + 1, hour, minute, off)
   }
   // a reset at most PAST_OK_MS past is a reset that already happened (due now); further past is no answer
@@ -144,7 +144,7 @@ export function parseResetText(text: string, seenAt: number): number | null {
 const ANSI = /\x1b\[[0-9;?]{0,40}[ -/]{0,10}[@-~]|\x1b\][^\x07]{0,200}\x07/g
 const MAX_LINE = 500 // the limit sentence is short; a longer line is not it (and the log is untrusted text: bounded work per line)
 const MAX_RESETS = 80
-// the last limit sentence of the output: "You've hit your session limit · resets 4pm (UTC)", "usage limit reached ... resets at 4pm"
+// the last limit sentence of the output: "You've hit your session limit · resets 4pm (UTC)"
 // `count`: how many such lines the output holds (a limit hit again adds one: the way to tell a new limit from an old line that
 // is still in the log)
 export function findLimitLine(out: string): { line: string; resets: string; count: number } | null {

@@ -1,4 +1,4 @@
-// The model and effort each session start / restart of a thread really used (1.0.35; fix731 gap: a restart can start on another model than the thread's first one
+// The model and effort each session start / restart of a thread really used
 // - an expensive one held, a retry on sonnet, a model named by the restart - and the card only showed the current one). thread.json `restarts`: newest last,
 // at most MAX_RESTARTS entries (the first start is always kept: the card compares with it).
 export type Restart = { model: string; effort: string; ts: number }

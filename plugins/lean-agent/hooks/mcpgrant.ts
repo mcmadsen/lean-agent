@@ -1,6 +1,6 @@
 // MCP access is opt-in per job: a worker or reader of lean-agent has no MCP tools by default (agents/*.md `tools:`), and a thread grants a
-// server for ONE job with brief lines `allow-mcp: <server>[, <server>]` (read-only tools) and, for a write tool, `allow-mcp-write: <server>`.
-// The guard records the lines like allow-cmd (guard.ts parseGrants) and answers here for every MCP tool call of a lean-agent subagent.
+// server for ONE job with brief lines `allow-mcp: <server>[, <server>]` (read-only tools) and, for a write tool
+// The guard records the lines like allow-cmd
 // `reader-mcp` (agents/reader-mcp.md) is the one definition whose tool list can carry MCP tools
 import { isOwn, nameMatches, serverOf } from './profile'
 
@@ -11,7 +11,7 @@ const WRITE_ANY = new Set(['write', 'delete', 'destroy', 'upsert', 'create', 'up
 
 // the tool's own name without `mcp__<server>__`, in snake_case (`createMonitor` -> `create_monitor`)
 export const toolPart = (tool: string): string => tool.replace(/^mcp__.+?__/, '').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().replace(/[^a-z0-9]+/g, '_')
-// a name that writes. The engine's own hint (a tool the server marks readOnly or not) is not part of a tool.call, so the name decides.
+// a name that writes. The engine's own hint (a tool the server marks readOnly or not) is not part of a tool.call
 export function isWriteTool(tool: string): boolean {
   const seg = toolPart(tool).split('_').filter(Boolean)
   return seg.length > 0 && (WRITE_FIRST.has(seg[0]!) || seg.some(s => WRITE_ANY.has(s)))

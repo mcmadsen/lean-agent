@@ -29,8 +29,8 @@ export function squeezeText(text: string, o: SqueezeOpts = {}): { text: string; 
   return { text: out.join('\n'), squeezed: true }
 }
 
-// Squeeze a Bash tool result; the full text is saved under ~/.lean-agent/output/ (output.ts: the same folder as the character cap's).
-// The engine validates what a hook answers against the tool's OUTPUT SCHEMA: for Bash a successful call's `result` is the record
+// Squeeze a Bash tool result; the full text is saved under ~/.lean-agent/output/
+// The engine validates what a hook answers against the tool's OUTPUT SCHEMA
 // `{ stdout, stderr, interrupted, ... }` (BuiltinToolResults.Bash), so that is what is squeezed, and the answer keeps that shape
 // (every other field is carried over). Any other shape passes unchanged: in particular a failed call's `result` is the error TEXT
 // (a string), and a string answer is refused by the schema ("expected object, received string": the whole call then failed

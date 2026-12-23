@@ -1,4 +1,4 @@
-// 1.0.48: the typed desk step `lean_thread pr-check tN` and the card's "Check PR" button (docs/pr.md). Both do the same thing, and neither waits for the forge: the desk stays
+// 1.0.48: the typed desk step `lean_thread pr-check tN` and the card's "Check PR" button (docs/pr.md)
 // O(milliseconds) (docs/timers.md). The step shows the last snapshot (pr-check.json, with its age) and STARTS the detached job that reads the PR and writes the next one; a snapshot
 // younger than FRESH_MS is shown again instead (a double press does not ask the forge twice). No timer calls this
 import { homeDir, readJson, threadsDir } from './state'
@@ -21,7 +21,7 @@ export async function prRowOf(h: Host, thread: string, pr: unknown): Promise<PrR
   return { url, label: prLabelOf(pr) || 'PR', ...(snap ? { check: { at: snap.at, lines: snap.lines, ok: snap.ok, ...(snap.news ? { news: snap.news } : {}), state: snap.state, unresolved: snap.unresolved, comments: snap.comments, conflict: snap.conflict, x: snap.x, ...(snap.card ? { card: true as const } : {}) } } : {}) }
 }
 
-// `card` (1.0.65): the press of a My open PRs row; `press` (1.0.67): a button, its check reports to the desk (prreport.ts)
+// `card` (1.0.65): the press of a My open PRs row; `press` (1.0.67): a button, its check reports to the desk
 export async function prCheckStep(h: Host, root: string, thread: string, card = false, press: Press | undefined = card ? 'Check' : undefined): Promise<{ ok: boolean; text: string }> {
   if (!/^t\d+$/.test(thread)) return { ok: false, text: 'pr-check: tN names a thread (t5)' }
   const home = await homeDir(h)

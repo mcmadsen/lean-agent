@@ -155,6 +155,25 @@ test('My open PRs from the forge list: thread or no thread, Fix on comments / co
   await ui.unmount()
 })
 
+// 1.0.70
+test('Learn from PRs: on the card header while a project is registered, one job, no forge read', { timeoutMs: 20_000 }, async ($, on) => {
+  const h = setup(on)
+  await inDesk($, h)
+  let ui = await $.ui.mount(PANE as any)
+  expect((await ui.find({ type: 'Button', key: 'prs-learn' }))?.text).toContain('Learn from PRs')
+  await ui.press({ key: 'prs-learn' })
+  expect(h.calls.filter(c => c.argv[0] === 'sh' && JSON.stringify(c.argv).includes('prlearn'))).toHaveLength(1)
+  expect(h.calls.some(c => ['gh', 'az', 'curl'].includes(c.argv[0]!))).toBe(false)
+  expect(await ui.find({ type: 'Text', text: /Learn from PRs: started j1/ })).toBeTruthy()
+  await ui.unmount()
+  h.files.set('/h/.lean-agent/projects.json', '{}')
+  resetViewCache()
+  ui = await $.ui.mount(PANE as any)
+  expect(await ui.find({ type: 'Button', key: 'prs-check' })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'prs-learn' })).toBeFalsy()
+  await ui.unmount()
+})
+
 const L = '/h/.lean-agent'
 // 1.0.65: the card folds
 const MR = (n: number, o: object = {}) => ({ key: `app-${n}`, n, title: `T${n}`, url: `https://github.com/acme/app/pull/${n}`, project: 'app', host: 'github', mine: true, merge: 'no', active: 0, ...o })

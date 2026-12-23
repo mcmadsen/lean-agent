@@ -2,7 +2,7 @@
 //  - forgeFiles: the PR's own changed file list from GitHub (`gh api .../pulls/<n>/files`). When the git range holds more files than the forge
 //    lists, the forge list wins: the review is cut to those files and says so. (Azure DevOps: the first-parent rule of reviewext.ts gives the
 //    same range as the PR view; no extra read.)
-//  - rangeLooksWrong: more changed files than 20x the files the PR's own commits touch, or than config review.maxFiles (default 150).
+//  - rangeLooksWrong: more changed files than 20x the files the PR's own commits touch
 import type { Host } from './state'
 import type { Range } from './reviewprep'
 

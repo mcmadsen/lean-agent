@@ -1,4 +1,4 @@
-// Adopted scripts in the learned rules (scripts.ts adopts, this keeps the rules in step). The source of truth is the script store:
+// Adopted scripts in the learned rules (scripts.ts adopts, this keeps the rules in step)
 // between the markers <!-- lean-agent:scripts --> ... <!-- /lean-agent:scripts --> of a project's rule files the mod writes ONE line
 // per adopted script, regenerated from the store at every sync, so adopt, retire, update, rollback and "needs update" never need a
 // hand edit and a learn / trim rewrite of the rule loses nothing. A script goes to the rule of the area its declared inputs/outputs
@@ -71,7 +71,7 @@ async function lineOf(h: Host, r: Row): Promise<string> {
   const run = expandRun(r.meta, r.dir)
   const build = (p: string, tail: string) => `- ${p}: run \`${run}\`${tail}${suffix}`
   // the line must fit the width cap (a line over it makes the whole rule skipped or the line dropped): the purpose is cut to fit, then
-  // the explanation after the run line goes; only a run line that is itself too long leaves the line over (and the caller says so)
+  // the explanation after the run line goes; only a run line that is itself too long leaves the line over
   const TAIL = ' (script, do not compute this by reading files)'
   const SHORT = ' (script)' // the fixed short tail: the purpose is cut first, the marker that says "script" stays
   for (const tail of [TAIL, SHORT]) {
@@ -125,7 +125,7 @@ async function rebuildLocked(h: Host, project: string): Promise<string[]> {
     written.push(file)
   }
   // Every cap of the rule holds (lines, characters, line width: rules.ts ruleProblems), because sync skips a rule over any of them
-  // and the learned rule would stop loading: a script line that does not fit goes to _project, and there to one pointer line.
+  // and the learned rule would stop loading: a script line that does not fit goes to _project
   // A script line is never dropped for a rule that is ALREADY at or over a soft cap (a learned _project of 8 lines / 626 characters has no
   // room under 600): the block may take cap.lines lines and cap.chars (config scripts.ruleChars) characters above the soft cap (or above what the rule already
   // has), as long as the rule stays under the hard cap (HARD_FACTOR x, which sync still copies, with a warning) and every script line stays
@@ -190,7 +190,7 @@ async function rebuildLocked(h: Host, project: string): Promise<string[]> {
     if (ptext !== null && BLOCK.test(ptext)) await save('_project.md', ptext, (final = pbase)) // not even the one line fits: the old block (a retired script's line) must not stay
     dropped.push(...scripts.map(l => nameOf.get(l) ?? '?'))
   }
-  // never silent: what the caps dropped is kept for the answer of the sync, lean_rules check and lean_doctor (rules.ts readDropped)
+  // never silent: what the caps dropped is kept for the answer of the sync, lean_rules check and lean_doctor
   const dropFile = droppedFile(home, project)
   const names = [...new Set(dropped)]
   if (names.length) {

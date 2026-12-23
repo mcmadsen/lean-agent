@@ -46,7 +46,7 @@ export function lastDays(now: number, days: number): string[] {
 }
 
 // top TOP by usage tokens, the rest in one line
-// extra: one more column per row (1.0.47: the thread table's tokens per request and context); total: the tail line says its share of it
+// extra: one more column per row (1.0.47: the thread table's tokens per request and context); total
 function table(title: string, d: Dim, w: Weights, top = TOP, extra?: (k: string, a: Agg) => string, total?: number): string[] {
   const rows = Object.entries(d).sort((a, b) => tokensOf(b[1], w) - tokensOf(a[1], w) || a[0].localeCompare(b[0]))
   if (!rows.length) return []
@@ -97,7 +97,7 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   out.push(`lean-agent stats: last ${n} day(s) to ${today}`)
   const ws = await windowState(h)
   if (ws.level !== 'ok' || ws.weekly) out.push(await throttleLine(h))
-  // the period and the files this report read, and a warning when the live file starts inside the window (a rotation moved older rows)
+  // the period and the files this report read, and a warning when the live file starts inside the window
   const read = Object.keys(ro.files).sort()
   out.push(`period: ${span[0]} 00:00Z to now; ledger files read: ${read.join(', ') || 'none'} (rows: ${ro.rows})`)
   const start = await firstRow(h, `${leanDir(home)}/${LEDGER}`).catch(() => null)
@@ -112,7 +112,7 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   out.push(`daily: ${span.map(d => `${d.slice(5)} ${fmtTokens(tokensOf(ro.days[d]?.t, w))}`).join(' · ')}`)
   if (await cfgBool(h, 'stats.showUsd').catch(() => false)) out.push(`estimated cost (API list prices, not what a plan charges): today ${usd(td?.t[0] ?? 0)} · ${n}d ${usd(sum.t[0])}`)
   out.push(...table(`by model (${n}d)`, sum.model, w))
-  // opus is the expensive model (the user approves it per thread at the desk): its share of the window, and the threads that run on it
+  // opus is the expensive model (the user approves it per thread at the desk): its share of the window
   const os = await opusShare(h, n).catch(() => null)
   if (os && os.total > 0) out.push(`opus share (${n}d): ${Math.round(os.pct)}% of usage tokens (${fmtTokens(os.tokens)} of ${fmtTokens(os.total)})${os.threads.length ? `; threads ${os.threads.join(', ')} used opus or are on it (on opus now: ${os.now.join(', ') || 'none'})` : '; no open thread is on opus'}`)
   out.push(...table(`by role x model (${n}d; a model you did not configure shows here)`, Object.fromEntries(Object.entries(sum.rm).map(([k, a]) => [k.replace('|', ' / '), a])), w))
@@ -173,7 +173,7 @@ export async function statsText(h: Host, opts: { days?: number; project?: string
   return out.join('\n')
 }
 
-// Threads by the model/effort they were started with (thread.json, written into each ledger row since the version that added it):
+// Threads by the model/effort they were started with
 export async function threadChoices(h: Host, home: string, tme: Dim, threadTokens: number, n: number, w: Weights): Promise<string[]> {
   const rows = Object.entries(tme).map(([k, a]) => {
     const [tN = '', model = '', effort = ''] = k.split('|')
@@ -202,7 +202,7 @@ export async function threadChoices(h: Host, home: string, tme: Dim, threadToken
   return out
 }
 
-// The share of the last `days` days' usage tokens that went to opus (any model whose family is opus), and the threads that run on it
+// The share of the last `days` days' usage tokens that went to opus (any model whose family is opus)
 export const OPUS_SHARE_FIX = 40
 // threads: used opus in the window or open on it (history)
 export type OpusShare = { tokens: number; total: number; pct: number; threads: string[]; now: string[] }
@@ -269,7 +269,7 @@ export async function threadSpendLine(h: Host, id: string): Promise<string | nul
   return c ? costLine(c) : null
 }
 
-// the window's reviewer, restart, main and worker tokens per thread, from the window's ledger rows (usage.ts windowUsage keeps them)
+// the window's reviewer, restart, main and worker tokens per thread, from the window's ledger rows
 export type SpendParts = { reviews: number; restarts: number; main: number; workers: number }
 export async function threadSpendParts(h: Host): Promise<Record<string, SpendParts>> {
   const u = await windowUsage(h)
@@ -289,7 +289,7 @@ export async function threadSpendParts(h: Host): Promise<Record<string, SpendPar
 
 export const spendText = (s: Spend): string => headerText(s)
 
-// the scopes of `lean_doctor stats`: the current window (with the engine's percentage, by kind and by thread), all time since budget.since, and the optional caps
+// the scopes of `lean_doctor stats`: the current window (with the engine's percentage, by kind and by thread)
 async function usageScopeLines(h: Host, w: Weights): Promise<string[]> {
   const out: string[] = []
   const u = await windowUsage(h)
@@ -318,9 +318,9 @@ async function usageScopeLines(h: Host, w: Weights): Promise<string[]> {
   return out
 }
 
-// Sessions on a model lean-agent did not configure: spend today per role x model against the desk's pinned model and the
+// Sessions on a model lean-agent did not configure
 const family = modelFamily
-// `info`: spend of today on the model the app started the desk on, when lean-agent switched that session to the pin (deskmodel.ts keeps
+// `info`: spend of today on the model the app started the desk on, when lean-agent switched that session to the pin
 async function deskSpendSince(h: Host, home: string, since: number, desk: string, now: number, w: Weights): Promise<Record<string, number> | null> {
   try {
     const file = `${leanDir(home)}/${LEDGER}`
@@ -353,7 +353,7 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
   const out: string[] = []
   const info: string[] = []
   const desk = (await deskChoice(h, home)).model
-  // switched today, and the switch is not undone by a later session that could not be set (deskmodel.ts keeps model.json for that)
+  // switched today, and the switch is not undone by a later session that could not be set
   const sw = await readDeskSwitch(h)
   const switched = sw && family(sw.to) === desk && dayOf(sw.at) === dayOf(now) && !(await readDeskModel(h)) ? sw : null
   // the app choosing again: ONE line with the count
@@ -375,14 +375,14 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
   } catch {
     /* no listing: the ledger below is what there is */
   }
-  // "started before setup pinned the model" is said only when it is KNOWN: the live desk session started before the pin was written
+  // "started before setup pinned the model" is said only when it is KNOWN
   const deskLive = (listing ?? []).find(a => isRunning(a) && !sids.has(a.sid) && a.cwd.replace(/\/$/, '') === deskDir(home))
   const pinRec = await readJson<{ at?: number; model?: string } | null>(h, `${leanDir(home)}/desk/pinned.json`, null)
   const beforePin = !!deskLive && deskLive.startedAt > 0 && typeof pinRec?.at === 'number' && pinRec.at > 0 && pinRec.model === desk && deskLive.startedAt < pinRec.at && !(deskLive.model && family(deskLive.model) === desk)
   const deskWhy = beforePin ? 'that session started before setup pinned the model; close it and open the desk again' : `the app chose another model for this session: pick ${desk.charAt(0).toUpperCase() + desk.slice(1)} in its model menu${deskLive?.model && family(deskLive.model) === desk ? ` (the live desk session runs ${desk} now)` : ''}`
   const ro = await syncRollup(h, now)
   const rm = ro.days[dayOf(now)]?.rmm ?? {}
-  // The desk row counts only what was spent AFTER lean-agent pinned the desk model (desk/pinned.json `at`): money spent on the app's model
+  // The desk row counts only what was spent AFTER lean-agent pinned the desk model (desk/pinned.json `at`)
   const pinAt = pinRec?.model === desk && typeof pinRec.at === 'number' && pinRec.at > 0 ? pinRec.at : 0
   const w = await weightsOf(h)
   const afterPin = pinAt && dayOf(pinAt) === dayOf(now) ? await deskSpendSince(h, home, pinAt, desk, now, w) : null

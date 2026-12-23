@@ -1,9 +1,9 @@
-// 1.0.36: the desk's minute tick for the 7-day window (weeklycap.ts), by script, no model turn. Each event is ONE line for the desk:
+// 1.0.36: the desk's minute tick for the 7-day window (weeklycap.ts), by script, no model turn
 //   * config window.capWeeklyPct reached: the desk is told ONCE per window; every OPEN thread that is working now (priority urgent excepted) gets ONE checkpoint message. The gates
 //     (throttle.ts) already refuse new threads, agents and reviewers until the window resets.
-//   * a thread's own `weekly N` (thread.json weeklyUntil, `lean_thread budget tN weekly 97`): at N% it is told ONCE to checkpoint and report; once it is idle (or 15 minutes later) it is
+//   * a thread's own `weekly N` (thread.json weeklyUntil, `lean_thread budget tN weekly 97`)
 //     PARKED by script (threads.ts weekly-park: the wish is spent, nothing resumes it by itself: the user continues it after the reset).
-// What was sent is recorded per thread and per window (<thread>/weekly.json, keyed by the window's reset time), so a restart of the desk repeats nothing and a new window starts clean.
+// What was sent is recorded per thread and per window (<thread>/weekly.json, keyed by the window's reset time)
 import { homeDir, readJson, threadsDir, writeJson } from './state'
 import { liveNames } from './threadidx'
 import type { Host } from './state'

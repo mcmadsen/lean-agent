@@ -34,10 +34,10 @@ export const projectDir = (home: string, project: string) => `${leanDir(home)}/$
 const learnFile = (home: string, project: string) => `${projectDir(home, project)}/learn.json`
 // the adopted scripts whose rule line the size caps dropped at the last rebuild
 export const droppedFile = (home: string, project: string) => `${projectDir(home, project)}/scripts-dropped.json`
-// what the last rebuild recorded about the cap (rulelines.ts): the _project rule's size and its maximum, the config keys, the retire suggestion
+// what the last rebuild recorded about the cap (rulelines.ts): the _project rule's size and its maximum
 export type DropInfo = { chars: number; max: number; lines: number; maxLines: number; reserve: number; retire?: { name: string; uses: number; idleDays: number | null }[] }
 // the ONE formatter of "rule lines dropped by the size cap" (the sync answer says "rule", check / doctor / the thread's rules line "script rule");
-// with the recorded cap (1.0.59) it names the cap, its config key, the size now and the maximum, how to raise it, and a retire suggestion
+// with the recorded cap (1.0.59) it names the cap, its config key, the size now and the maximum, how to raise it
 export const capText = (i: DropInfo) => `the project rule _project.md holds ${i.chars} of at most ${i.max} characters, ${i.lines} of ${i.maxLines} lines; the cap is config scripts.ruleChars (${i.reserve} characters for script lines above the rule's own ${MAX_PROJECT_CHARS}, at most ${MAX_PROJECT_CHARS * (HARD_FACTOR - 1)}): raise it with lean_config set scripts.ruleChars <n>; the most used lines stay (then the most recently used, then the name), lean_config set scripts.pinned [names] keeps lines first`
 export const retireText = (i: DropInfo) => (i.retire?.length ? `; retire candidates (a suggestion: nothing is retired by itself; the desk asks you first, then lean_script retire <name>): ${i.retire.map(r => `${r.name} (${r.uses ? `${r.uses} use(s), idle ${r.idleDays} days` : '0 uses'})`).join(', ')}` : '')
 export const dropText = (names: string[], what: 'rule' | 'script rule' = 'rule', tail = true, info?: DropInfo | null) => `${names.length} ${what} line(s) dropped by the size cap: ${names.join(', ')}${info ? ` (${capText(info)}${retireText(info)})` : ''}${tail ? ' (the recipe skills still list them; shorten the rule: learn --trim)' : ''}`
@@ -80,7 +80,7 @@ export function expandBraces(g: string): string[] {
 }
 
 // A `paths:` pattern is text a thread's learn run wrote, and the loader tests it on every tool call: a pattern past these caps is not
-// compiled (brace groups multiply: ten `{a,b}` are 1024 alternatives) and never matches. Real globs are far below them.
+// compiled (brace groups multiply: ten `{a,b}` are 1024 alternatives) and never matches
 export const MAX_GLOB_LEN = 200
 export const MAX_GLOB_STARS = 4 // `**` runs
 export const MAX_GLOB_BRACES = 4
@@ -353,7 +353,7 @@ export async function syncAll(h: Host, project: string, repo: string, all: boole
   return { lines, detail, over: [...over], skipped: [...skipped] }
 }
 
-// The thread's first-context line about rules the caps touch (empty = nothing to say): what `learn --trim` / `lean_rules check` fix
+// The thread's first-context line about rules the caps touch (empty = nothing to say)
 export function capLine(s: { over: string[]; skipped: string[]; dropped?: string[] }): string | null {
   const drop = s.dropped?.length ? dropText(s.dropped, 'script rule', false) : ''
   if (!s.over.length && !s.skipped.length) return drop ? `rules: ${drop}; run learn --trim or lean_rules check` : null
@@ -710,11 +710,11 @@ export async function logRuleLoad(h: Host, e: any): Promise<boolean> {
   await appendJsonl(h, RULES_LOG(home), { ts: Math.floor((await h.clock.now()) / 1000), src: 'mod', e: { file_path: f, load_reason: e.load_reason, trigger_file_path: e.trigger_file_path, memory_type: e.memory_type } })
   return true
 }
-// A reported gap that reads like mechanical work (count, list, sum, find all, which files ...): a script could have done it.
+// A reported gap that reads like mechanical work (count, list, sum, find all, which files ...)
 const MECHANICAL = /\b(?:count(?:ing)?|how many|number of|list(?:ing)? (?:all|every|the)|find(?:ing)? all|every (?:file|place|usage|caller)|all (?:the )?(?:files|usages|occurrences|callers)|sum(?:ming)?|total(?:s|ling)?|which files|aggregat\w*|tally|enumerat\w*)\b/i
 export const looksMechanical = (text: string) => MECHANICAL.test(text)
 
-// What `stats` and `compare` may say about rule loading (rulesStats): `events` = loads recorded for this project; with none, loading is
+// What `stats` and `compare` may say about rule loading (rulesStats): `events` = loads recorded for this project
 // UNVERIFIED (the log is absent or empty) and "never loaded" proves nothing; `never` lists the rules with no load, `neverConfirmed` only
 // those a recorded load came after (the log has an event from after the rule was written)
 export type RulesStats = { loaded: Record<string, number>; never: string[]; neverConfirmed: string[]; events: number; verified: boolean; logRows: number; scriptCandidates: string[]; overCap: string[] }
@@ -784,7 +784,7 @@ export async function rulesStats(h: Host, project: string): Promise<RulesStats> 
     const bad = ruleProblems(n, t)
     if (bad.length) overCap.push(`${n}: ${bad.join(', ')}`)
   }
-  // gaps whose text looks mechanical are candidates for a script (lean_script propose); one line each, repeats counted once
+  // gaps whose text looks mechanical are candidates for a script (lean_script propose); one line each
   const seenGap = new Set<string>()
   const scriptCandidates: string[] = []
   for (const g of await readJsonl<{ path?: string; text?: string }>(h, `${projectDir(home, project)}/gaps.jsonl`)) {

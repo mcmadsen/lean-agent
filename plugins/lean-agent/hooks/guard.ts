@@ -115,7 +115,7 @@ export const DEFAULT_PUSH_DENY = ['release/*', 'develop', 'main', 'master']
 const globRe = (g: string) => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$')
 export const guardedBy = (branch: string, pats: string[]) => pats.find(p => globRe(p).test(branch.replace(/^refs\/heads\//, ''))) ?? null
 
-// a project's own `guards.push-deny` list (even an empty one), else the defaults; a lean-agent worktree counts as its project
+// a project's own `guards.push-deny` list (even an empty one), else the defaults
 export async function patternsFor($: Host, dir: string): Promise<string[]> {
   const home = await homeDir($)
   const projs = await readJson<Record<string, any>>($, `${leanDir(home)}/projects.json`, {})
@@ -449,7 +449,7 @@ export function recordGrant($: Host, role: Role, call: string, type: string | un
   })
 }
 
-// The Agent call returned. A foreground call is the subagent's whole life: the unbound grant goes, the bound one is released
+// The Agent call returned. A foreground call is the subagent's whole life: the unbound grant goes
 export function releaseGrant($: Host, role: Role, call: string, o: GrantOpts & { async?: boolean; agentId?: string } = {}): Promise<void> {
   return mutate($, role, o, d => {
     if (o.async) {
@@ -470,7 +470,7 @@ export const releaseAgent = ($: Host, role: Role, agentId: string, o: GrantOpts 
 
 // the job type of the brief a worker was started with (the refusal and missing-tool records name it)
 export const workerJob = async ($: Host, ctx: Ctx): Promise<string | undefined> => (await grantFor($, ctx).catch(() => ({}) as Grants)).job
-// the job type and the size (characters) of the brief: the step-budget refusal record carries both, so an export can tell a job that is too big for its budget from a brief that is too big
+// the job type and the size (characters) of the brief: the step-budget refusal record carries both
 export const workerBrief = async ($: Host, ctx: Ctx): Promise<{ job?: string; chars?: number }> => {
   const g = await grantFor($, ctx).catch(() => ({}) as Grants)
   return { ...(g.job ? { job: g.job } : {}), ...(g.chars ? { chars: g.chars } : {}) }
@@ -511,7 +511,7 @@ const BAD_LONG = (o: string, sub: string) =>
   (o.length > 0 && ('output'.startsWith(o) || 'ext-diff'.startsWith(o) || 'exec-path'.startsWith(o) || 'help'.startsWith(o) || 'no-index'.startsWith(o))) || /^exec/.test(o) || /^ext-d/.test(o)
 // -o <file> (git has no -o for log/diff/show, the spec refuses it anyway) and -h (help starts a pager)
 const SHORT_O = (a: string) => a.startsWith('-o') || a === '-h'
-// where `git -C <dir>` and the search commands may reach: ~/.lean-agent (thread folders, worktrees) and the registered projects' folders
+// where `git -C <dir>` and the search commands may reach: ~/.lean-agent
 async function cRoots($: Host, ctx: Ctx): Promise<string[]> {
   const home = await homeDir($)
   const projs = await readJson<Record<string, { path?: unknown }>>($, `${leanDir(home)}/projects.json`, {})
@@ -525,13 +525,13 @@ async function cRoots($: Host, ctx: Ctx): Promise<string[]> {
 const SEARCH_CMDS = new Set(['rg', 'grep', 'find', 'ls', 'wc', 'head', 'tail', 'cat'])
 // more plain read-only file commands, only for the readers and the reviewer (not the explorer, the auditor or the desk):
 const MORE_CMDS = new Set(['sed', 'stat', 'file', 'diff', 'jq', 'tree', 'sort', 'uniq', 'cut', 'tr', 'nl'])
-// the commands whose plain file operands may be an unquoted glob (readers and the reviewer; the words are expanded and checked by globOk)
+// the commands whose plain file operands may be an unquoted glob
 const GLOB_CMDS = new Set(['rg', 'grep', 'ls', 'wc', 'head', 'tail', 'cat', 'sort', 'cut', 'nl'])
 export const builtinMore = (t?: string): boolean => {
   const n = ownName(t) ?? ''
   return /^reader-/.test(n) || n === 'reviewer' || n === 'auditor'
 }
-// Every flag a built-in search command may carry is listed here; ANY other flag (or abbreviation, or cluster letter) refuses the
+// Every flag a built-in search command may carry is listed here; ANY other flag
 type Spec = { no: string; val: string; lnone: string[]; lval: string[]; digits?: boolean }
 const SPECS: Record<string, Spec> = {
   rg: { no: 'nNiSslcvwxFoqIuUHha', val: 'ABCmgtTMde', digits: true,
@@ -550,14 +550,14 @@ const SPECS: Record<string, Spec> = {
   file: { no: 'bIi', val: '', lnone: ['brief', 'mime', 'mime-type', 'mime-encoding'], lval: [] },
   diff: { no: 'uqsbBwiyEZaNpTtc', val: 'UC', digits: true, lnone: ['unified', 'context', 'brief', 'report-identical-files', 'ignore-all-space', 'ignore-space-change', 'ignore-blank-lines', 'ignore-case', 'ignore-trailing-space', 'new-file', 'text', 'side-by-side', 'expand-tabs', 'initial-tab', 'minimal', 'show-c-function'], lval: ['unified', 'context'] },
   tree: { no: 'adfiFqhpusgDtrCNJx', val: 'LIP', lnone: ['noreport', 'dirsfirst', 'prune', 'du', 'si', 'inodes', 'device'], lval: ['filelimit'] },
-  // sort: no -o / --output (writes a file), -T / --compress-program / --random-source / --files0-from (name a file or run a program)
+  // sort: no -o / --output (writes a file), -T / --compress-program / --random-source / --files0-from
   sort: { no: 'bdfghiMnruVcCmsz', val: 'kt', lnone: ['reverse', 'numeric-sort', 'unique', 'ignore-case', 'ignore-leading-blanks', 'dictionary-order', 'ignore-nonprinting', 'general-numeric-sort', 'human-numeric-sort', 'month-sort', 'version-sort', 'stable', 'check', 'merge', 'zero-terminated'], lval: ['key', 'field-separator'] },
   uniq: { no: 'cdDiuz', val: 'fsw', digits: true, lnone: ['count', 'repeated', 'ignore-case', 'unique', 'zero-terminated'], lval: ['skip-fields', 'skip-chars', 'check-chars'] },
   cut: { no: 'snz', val: 'bcfd', lnone: ['only-delimited', 'complement', 'zero-terminated'], lval: ['bytes', 'characters', 'fields', 'delimiter', 'output-delimiter'] },
   tr: { no: 'cCdst', val: '', lnone: ['complement', 'delete', 'squeeze-repeats', 'truncate-set1'], lval: [] },
   nl: { no: 'p', val: 'bhfdilnsvw', lnone: ['no-renumber'], lval: ['body-numbering', 'header-numbering', 'footer-numbering', 'number-format', 'number-width', 'number-separator', 'starting-line-number', 'line-increment', 'join-blank-lines', 'section-delimiter'] },
 }
-// ---- sed -n: a script of print / delete / quit / hold-space commands and s / y, nothing that writes, reads or runs ----------------
+// ---- sed -n: a script of print / delete / quit / hold-space commands and s / y, nothing that writes
 function sedScriptOk(s: string): boolean {
   const n = s.length
   let i = 0
@@ -693,7 +693,7 @@ async function globOk($: Host, ctx: Ctx, roots: string[], marked: string): Promi
   const pat = marked.slice(1)
   if (!pat || pat.startsWith('-') || pat.split('/').includes('..')) return false
   const parts = pat.split('/')
-  // a bracket set the scan above cannot size exactly (`[]a]`, `[!]]`, `[[:alpha:]]`: a `]` or `[` inside the set) matches one character in the
+  // a bracket set the scan above cannot size exactly
   if (/\[[!^]?\]|\[[^\]]*\[/.test(pat)) return false
   const first = parts.findIndex(hasGlob)
   if (first < 0) return pathOk($, ctx, roots, pat)
@@ -710,7 +710,7 @@ async function globOk($: Host, ctx: Ctx, roots: string[], marked: string): Promi
       if (!roots.some(r => within(real, r))) return false
       const names = await $.fs.list(real).catch(() => [] as { name: string; kind: string }[])
       const re = segRe(parts[k]!)
-      // a segment led by a literal dot (`.*`, `.?`, `..*`) matches `.` and `..` in older shells (bash before 5.2, macOS bash 3.2), which a
+      // a segment led by a literal dot (`.*`, `.?`, `..*`) matches `.` and `..` in older shells
       if (parts[k]!.startsWith('.') && (re.test('.') || re.test('..'))) return false
       for (const n of names) {
         if (!re.test(n.name)) continue
@@ -812,7 +812,7 @@ type Refusal = { prog: string; why: string }
 const WHY_CMD = 'not a built-in read-only command'
 const WHY_ARGS = 'a flag that writes or runs a program, a path outside the allowed folders, or a missing operand / -n'
 const WHY_SHELL = (more: boolean) => `redirect, ;, &&, ||, substitution, ${more ? '' : 'glob, '}& or another shell form is not allowed${more ? ' (allowed: 2>/dev/null, 2>&1, a leading ~/, a pipe between allowed commands, and a glob that stays inside the allowed folders)' : ''}`
-// the first word as a name (`npm`, `/usr/bin/ls`): leading name characters only, so no argument, variable or substitution is echoed
+// the first word as a name (`npm`, `/usr/bin/ls`): leading name characters only, so no argument
 const progName = (word: string | undefined): string => (/^[A-Za-z0-9_.+/-]{1,40}/.exec(word ?? '')?.[0] ?? '?')
 async function builtinReadOnly($: Host, ctx: Ctx, c: string): Promise<Refusal | null> {
   const git = builtinGit(ctx.agentType)
@@ -886,7 +886,7 @@ export function tagWrite(c: string): boolean {
     const w = m[1]!.split(/\s+/).map(x => x.replace(/^['"`(]+|['"`)]+$/g, '')).filter(Boolean)
     let i = 0
     while (i < w.length && w[i]!.startsWith('-')) i += GIT_VALUE_OPTS.has(w[i]!) ? 2 : 1
-    // the other ways to make or delete a tag (1.0.35): `git update-ref [-d] refs/tags/x`, `git push <remote> <ref>:refs/tags/x`
+    // the other ways to make or delete a tag (1.0.35): `git update-ref [-d] refs/tags/x`
     if (w[i] === 'update-ref' && w.slice(i + 1).some(a => /(^|:|\+)refs\/tags\//.test(a))) return true
     if (w[i] === 'push') {
       const pos = w.slice(i + 1).filter(a => !a.startsWith('-'))
@@ -918,7 +918,7 @@ export function tagWrite(c: string): boolean {
 const SETTINGS_CMD = /\bclaude\s+(config|mcp|plugin|permissions|settings|login|logout|setup-token)\b|(^|[\s/'"])(\.claude\/settings(\.local)?\.json|managed-settings\.json)/
 const SETTINGS_PATH = /(^|\/)\.claude\/settings(\.local)?\.json$|(^|\/)managed-settings\.json$/
 const TEMP_OK = /^(\/tmp\/|\/private\/tmp\/|\/var\/folders\/|\/dev\/(null|stderr|stdout)$|\$\{?TMPDIR\}?\/|[^\0]*\/\.claude\/jobs\/[^/]+\/tmp\/|[^\0]*\/\.lean-agent\/tmp\/)/
-// `scratch`: the calling thread's own `<thread folder>/scratch` (the one place under the lean home a subagent may write notes and drafts)
+// `scratch`: the calling thread's own `<thread folder>/scratch`
 const VAR_SEG = /^\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})$/
 const TMPDIR_SEG = /^\$\{?TMPDIR\}?$/
 const tempRoot = (p: string, scratch?: string): boolean => TEMP_OK.test(p) || (!!scratch && p.startsWith(`${scratch}/`))
@@ -1044,7 +1044,7 @@ export function chainParts(c: string): string[] {
   return out
 }
 const READ_ONLY_CMD = /^(cat|ls|head|tail|grep|rg|wc|stat|jq|diff|cut|tr)$/ // (not sort -o / uniq in out / find -delete / sed -i: those write)
-// a part that only reads: every pipe stage starts with a plain reader, and nothing in it redirects, substitutes, backgrounds or starts a group
+// a part that only reads: every pipe stage starts with a plain reader, and nothing in it redirects, substitutes
 const readsOnly = (part: string): boolean => !/[`()>&{};\n]|\|\|/.test(UNQUOTED(part)) && !/`|\$\(|\s--pre\b/.test(part) && part.split('|').every(st => READ_ONLY_CMD.test(st.trim().split(/\s+/)[0] ?? ''))
 const INTERP_WRITES = /\b(python3?|node|ruby|perl)\b/
 async function leanStateShell($: Host, c: string, own?: string): Promise<string | null> {
@@ -1122,7 +1122,7 @@ async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?
   }
   return null
 }
-// 1.0.51: thread.json is the mod's own record of a thread (state, session ids, and in worktree mode the `wt` its ROLE rests on, threadwt.ts roleByWorktree):
+// 1.0.51: thread.json is the mod's own record of a thread
 async function threadJsonDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if (ctx.role.kind !== 'thread') return null
   const lean = leanDir(await homeDir($))
@@ -1348,7 +1348,7 @@ async function decideRaw($: Host, ctx: Ctx, e: Call, note: EscNote = {}): Promis
       if (conn.length) return `lean-agent: this Agent call asks for ${conn.join(', ')} (allow-mcp), but ${connectorsOffText(conn)}. Report blocked to the desk with that, or use a server that is not a connector`
     }
   }
-  // the script auditor judges what it is given: its prompt is exactly the brief the mod generated (a thread cannot add instructions)
+  // the script auditor judges what it is given: its prompt is exactly the brief the mod generated
   if ((e.tool === 'Agent' || e.tool === 'Task') && /^(lean-agent:)?auditor$/.test(sub)) {
     const p = await auditorPromptProblem($, String(e.prompt ?? ''))
     if (p) return p

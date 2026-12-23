@@ -1,5 +1,5 @@
 // The two flows around a work item that a thread must not get wrong (1.0.31):
-//   createCheck      an `ado-workitem-create` request: (a) the requesting thread already has a work item -> REFUSED (link it instead)
+//   createCheck      an `ado-workitem-create` request: (a) the requesting thread already has a work item -> REFUSED
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { setNotice } from './notices'
@@ -20,7 +20,7 @@ const enc = encodeURIComponent
 // the own-PR default (ownpr.ts registers itself here: deskactions.ts imports this file, so this file cannot import ownpr.ts -> deskwrites.ts before deskactions.ts has run)
 type OwnRunner = (h: Host, id: string) => Promise<{ sent: boolean; line: string; final?: boolean } | null>
 let runOwn: OwnRunner | null = null
-// the approve-all window (approveallrun.ts registers itself): asked before the own-PR default, and for the after-merge update
+// the approve-all window (approveallrun.ts registers itself): asked before the own-PR default
 let runWindow: OwnRunner | null = null
 export const setWindowRunner = (f: OwnRunner | null): void => {
   runWindow = f
@@ -143,7 +143,7 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
 // 1.0.60 (widefaults.ts): the thread's own PR merged (its PR check read it completed): ONE ado-workitem-update of its own Task or Bug, asked at the desk like any request
 // (never sent without the user's Approve or their approve-all window; workitems.afterMerge off: never). Only for a PR the signed-in user created, an open thread, a work item the user may move (workitems.onlyOwn).
 // The item is read first: the state (workitems.mergedState) only when it differs; area / iteration (workitems.defaults) only where the item still has the project root;
-// the assignee only when it has none. Once per PR (thread.json afterMerge); every refusal that may pass later takes the mark back
+// the assignee only when it has none. Once per PR (thread.json afterMerge)
 const merging = new Set<string>()
 export async function afterPrMerged(h: Host, thread: string, pr: number, rd: { item?: ItemReader; states?: StatesReader; mine?: boolean } = {}): Promise<string | null> {
   const key = `${thread}:${pr}`

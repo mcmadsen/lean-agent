@@ -6,7 +6,7 @@ import { NAMED_FIELDS, REF_SHAPE, SAFE_FIELDS, protectedWhy } from './wifields'
 export const isRuleError = (msg: string): boolean => /\bTF40(?:1320|1347|1349|1350|1352|1337)\b|Rule Error for field|Error code:\s*(?:Required|InvalidNotEmpty|InvalidListValue)/i.test(msg)
 const MAX_VALUES = 25
 const enc = encodeURIComponent
-// the field names the server's message points at: "Rule Error for field Product Area. Error code: Required, InvalidNotEmpty."
+// the field names the server's message points at
 export function ruleFields(msg: string): { field: string; code: string }[] {
   const out: { field: string; code: string }[] = []
   const re = /Rule Error for field\s+['"“]?([A-Za-z][^'"”]{0,80}?)['"”]?\.(?:\s+Error code:\s*([A-Za-z, ]+?)\.(?:\s|$)|\s|$)/gi

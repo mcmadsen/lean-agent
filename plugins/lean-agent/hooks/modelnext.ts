@@ -1,8 +1,8 @@
 // 1.0.35: a thread's model or effort changes by `lean_thread set tN model haiku` / `set tN effort low` (no new field: set already took workitem and pr).
-// The change is STORED on the thread (nextModel / nextEffort) and applied by ONE restart from the handover (threads.ts auto-restart) when its session next goes idle:
+// The change is STORED on the thread (nextModel / nextEffort) and applied by ONE restart from the handover
 //   modelChangeTick (the desk's timer): an open thread with a stored change, a live session that is idle (never a working one, never one on a prompt) for
-//   IDLE_MS, at most one try per 10 minutes. `restart tN` applies it at once (a fresh session reads the stored change: threads.ts withPending).
-// Nothing here calls a model. A session that is gone needs nothing from the tick: its next start reads the stored change.
+//   IDLE_MS, at most one try per 10 minutes. `restart tN` applies it at once
+// Nothing here calls a model. A session that is gone needs nothing from the tick
 import { threadsDir, readJson } from './state'
 import { liveNames } from './threadidx'
 import type { Host } from './state'

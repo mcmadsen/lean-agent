@@ -2,7 +2,7 @@
 // by a desk instruction). By script, no model: a `working` / `waiting` report whose normalised text equals the thread's previous report, or that names the SAME WAIT TARGET
 // ("waiting for the worker") in a short text, is RECORDED here (a counter and the time of the first one) and NOT written to the desk's inbox or sent to the desk. The thread is
 // told so in its tool result. The list shows "waiting for worker since 13:42 (3 repeats)" while nothing else happened since (threads.ts list, waitLine).
-// Never deduplicated: done, blocked, a report with an approval, an action request, `important`, a question mark, or a state that changed.
+// Never deduplicated: done, blocked, a report with an approval, an action request, `important`, a question mark
 // 1.0.44 (waitwords.ts holds the words): a wait RUN: a short plain waiting report with no new fact ("nothing removed yet" after "waiting for a worker") is held while the previous
 // report was a wait too, and ONE waiting report goes through per WAIT_THROTTLE_MS (30 minutes); the card keeps counting. Every report is also counted in report-stats.json
 // (forwarded, held, characters held), the data of scripts/waiting-reports.mjs.
@@ -15,7 +15,7 @@ const WAIT_LINE_MAX_MS = 6 * 3_600_000 // a wait line older than this is not sho
 
 export type LastReport = { state: string; norm: string; target: string; since: number; last: number; repeats: number; wait?: boolean; fwd?: number; words?: string[]; nums?: string[] }
 export const lastReportFile = (home: string, id: string) => `${threadsDir(home)}/${id}/last-report.json`
-// the counters of one thread (the data of scripts/waiting-reports.mjs): forwarded / held reports and the characters held, since `since`
+// the counters of one thread (the data of scripts/waiting-reports.mjs)
 export type ReportStats = { since: number; forwarded: number; held: number; heldChars: number }
 export const reportStatsFile = (home: string, id: string) => `${threadsDir(home)}/${id}/report-stats.json`
 async function countReport(h: Host, home: string, id: string, ts: number, held: boolean, chars: number): Promise<void> {

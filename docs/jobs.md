@@ -12,6 +12,7 @@ Since 1.0.41 the desk's mod never runs a heavy step itself ([timers.md](timers.m
 | `selftest` | once per version, or "run the selftest" | the checks (60 s at most), then the wait for the probe thread's answer (5 minutes at most): in the job, never in a desk timer |
 | `export` | `/lean-agent-feedback`, the pane's Feedback export, `lean_doctor export` | builds the anonymised export file (it reads ledgers and transcripts) |
 | `remotes` | `lean_doctor remote-sessions` (1.0.68) | lists the Remote Control sessions closed threads left (ids, titles), read from their transcripts; changes nothing ([threads.md](threads.md#remote-control-sessions-on-claudeaicode-1068)) |
+| `prlearn` | the pane's **Learn from PRs** (1.0.70) | reads your 5 newest merged PRs per registered project and writes the new reviewer comments to `~/.lean-agent/<project>/pr-learn/`; the desk's job timer starts the threads ([review.md](review.md#learn-from-prs-1070)) |
 | `index` | a 60 s check, silent | rebuilds `threads-live.json`, the list of live threads the desk's timers walk |
 | `check`, `fix` | `lean_doctor check` / `fix` (1.0.43), and for `check` the 15 s "doctor rows" timer (key `pane`, silent: no notice) | the doctor's check (or the setup repair, then a check) in a process of its own; the rows are in the job's result and in `doctor-rows.json`, which the pane reads. 1.0.42 ran them in the tool call (2.1 to 3.4 s) and the pane's render ran the check every 30 s |
 
@@ -35,7 +36,7 @@ Since 1.0.41 the desk's mod never runs a heavy step itself ([timers.md](timers.m
 
 - A job waits only for a running job that writes the same state (1.0.66; up to 1.0.65 every job waited for any other): a job of its own kind, or one of its group.
   Groups (`GROUPS` in `scripts/bgjob-core.mjs`): `wt` = `worktrees`, `prune`, `cleanup`, `cleanrun`, `fix` (worktrees, branches, the registry `worktrees.json`, `space.json`);
-  `doctor` = `check`, `fix` (`doctor-rows.json`, the setup files). The read-only kinds (`prcheck`, `check`, `cleanscan`, `budget`, `index`, `export`, `selftest`) run beside a
+  `doctor` = `check`, `fix` (`doctor-rows.json`, the setup files). The read-only kinds (`prcheck`, `prlearn`, `check`, `cleanscan`, `budget`, `index`, `export`, `selftest`) run beside a
   cleanup. `jobs/lock-<group>.json` names the pid of each; a second job of the group refuses while that process lives, and the mod answers "job j1 is still running ...
   to stop it: lean_doctor job j1 cancel" instead of starting one. Two jobs that run at once share the pointer (the Health line); every end is also a row of `jobs/ended.json` (the newest 12), which the 15 s timer reads when it changed, so the desk is told of each end once (`jobs/told.json` keeps the ids).
 - Files, all written atomically: `jobs/<id>.json` (kind, started, pid, state, progress done / total, partial lines, result, finished, error), `jobs/current.json` (a pointer under 4 KB:

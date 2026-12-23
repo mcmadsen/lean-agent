@@ -3,7 +3,7 @@
 //     never over an existing file, never a delete, no subfolder, a safe plain name, at most DRAFT_BYTES. (A thread's own Write is not judged here: orchestrate.ts inLean lets it write
 //     anything under the lean home but the settings, grants, approvals and review records.)
 //   * a PROJECT RULES file: an existing or new *.md directly inside ~/.lean-agent/<project>/rules (content the user asked for, not state), when the brief of the worker or of its thread names
-//     that exact path, or the thread is a review-learn / compare thread. The size caps and the lint are untouched: rules.ts sync skips a file over the hard cap and the doctor lists it.
+//     that exact path, or the thread is a review-learn / compare thread. The size caps and the lint are untouched
 // Pure text helpers: no host, no file reads (the guard supplies the briefs and the "exists" fact).
 export const DRAFT_BYTES = 256 * 1024
 export const DRAFT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(md|txt)$/
@@ -42,7 +42,9 @@ export function rulePathsIn(brief: unknown): string[] {
 }
 // a review-learn or compare thread: its brief names the skill (the thread skill starts it with "Run lean-agent:review-learn for <project> ...")
 // (anchored to the start of the brief: "do not run review-learn" further down is not it)
-export const learnsRules = (brief: unknown): boolean => /^\s*(?:#[^\n]*\n\s*)?(?:run\s+)?\/?lean-agent:(review-learn|compare)\b/i.test(typeof brief === 'string' ? brief.slice(0, 400) : '')
+const startsWith = (brief: unknown, names: string): boolean => new RegExp(`^\\s*(?:#[^\\n]*\\n\\s*)?(?:run\\s+)?/?lean-agent:(?:${names})\\b`, 'i').test(typeof brief === 'string' ? brief.slice(0, 400) : '')
+export const learnsRules = (brief: unknown): boolean => startsWith(brief, 'review-learn|compare')
+export const learnsReviews = (brief: unknown): boolean => startsWith(brief, 'review-learn')
 // does one of the briefs' named paths (each ~/ or absolute, normalised by the caller) equal the file's absolute path
 export const namesPath = (named: readonly string[], abs: string, home: string): boolean =>
   named.some(p => (p.startsWith('~/') ? `${home}/${p.slice(2)}` : p) === abs)

@@ -1,12 +1,12 @@
 // The report rule and its enforcement (1.0.32; field: a thread ended its turn with a plain summary that handed over a worker's claim ("mv exited 0 ... ls failed") and
 // said "I haven't re-checked that myself"; it never called lean_report, so the desk and the user saw nothing. 1.0.31's alerts did not catch it: keep-going answered the
-// summary with a bare "Continue" and went silent after 6 (continuepending.ts), the idle alert is off for a keep-going thread and counts ANY earlier report of the session as
+// summary with a bare "Continue" and went silent after 6
 // "reported" (threadstate.ts idleNoReport), and nothing read the text.) No model decides any of this.
 // A. THE RULE (REPORT_RULE): one fixed text, injected first in every thread session's system prompt (register.tsx prompt.compose), at the top of the thread guide template and
-//    of every plugin agent file (REPORT_RULE_SENTENCE). Never written into the user's CLAUDE.md, rules folders or project files.
+//    of every plugin agent file (REPORT_RULE_SENTENCE). Never written into the user's CLAUDE.md
 // B. Enforcement. Thread side (continuepending.ts noteTurnEnd): a turn that ends with no final report (done / blocked / question), not waiting (waitevent.ts), not hard-stopped,
 //    and with no open task / announced next step to continue, is "ended without a report": the record <thread folder>/ended-noreport.json {at, first, sid, hint?, alerted?}
-//    and one line in end-log.jsonl (lean_doctor counts them). It also gets ONE internal nudge by the desk's continue timer (kind 'end', NUDGE_TEXT; at most
+//    and one line in end-log.jsonl (lean_doctor counts them)
 //    MAX_NUDGES_PER_HOUR a thread an hour). Desk side (stall.ts): the thread is idle, still without a report and waits for nothing threads.idleAlertMinutes after the turn end:
 //    ONE desk alert (the desk sees it in its next turn; `lean_thread list` says "ended without a report, N min"). Config threads.endNudge (default true; false = no nudge, no alert).
 // Unverified claims: an ending text that matches UNVERIFIED_PHRASES (and no tool call followed it) makes the nudge say: verify it first.
@@ -31,7 +31,7 @@ export const REPORT_RULE = [
 
 export const REPORT_RULE_ID = 'lean-agent:report-rule'
 // prompt.compose (register.tsx): a thread session's sections with the rule FIRST (a fixed text, so a `shared` section: the engine wants every shared section before the session ones; never trimmed: it does not pass through the memory size caps); a desk and
-// anything that is not a thread are left as they are. Never throws; a result without a sections list is returned unchanged.
+// anything that is not a thread are left as they are. Never throws
 export function withReportRule<T>(r: T, kind: string): T {
   const x = r as unknown as { sections?: { id?: string }[] } | null
   if (kind !== 'thread' || !x || !Array.isArray(x.sections)) return r
@@ -116,7 +116,7 @@ export async function endedCount(h: Host, days = 7): Promise<number> {
   }
   return n
 }
-// (1.0.33) open threads whose last turns ended with no tool call twice or more in a row, each with its reason line (turnreason.ts)
+// (1.0.33) open threads whose last turns ended with no tool call twice or more in a row, each with its reason line
 export async function endedAtOnceRows(h: Host): Promise<string[]> {
   const home = await homeDir(h)
   const out: string[] = []
@@ -146,7 +146,7 @@ export async function endDue(h: Host, home: string, t: { id: string; state?: str
 }
 // the pane chip (1.0.32): "idle, no report 12 min"
 export const noReportChip = (ms: number): string => `idle, no report ${mins(ms)} min`
-// the 1.0.31 idle alert's condition as ms (threadstate.ts idleNoReport), for the pane: a thread that waits for something
+// the 1.0.31 idle alert's condition as ms (threadstate.ts idleNoReport), for the pane
 export async function idleNoReportMs(h: Host, home: string, t: { id: string; keepGoing?: unknown; lastWake?: unknown; created?: unknown }, o: { word: string | undefined; lastAt: number | null; now: number; minutes: number; lastRec?: { ts: number; kind: string; state?: string } }): Promise<number | null> {
   const idle = idleNoReport({ word: o.word, keepGoing: t.keepGoing === true, lastAt: o.lastAt, now: o.now, minutes: o.minutes, since: Math.max(Number(t.lastWake) || 0, Number(t.created) || 0), lastRec: o.lastRec })
   return idle && !(await waitingOn(h, home, t.id)) ? idle.ms : null

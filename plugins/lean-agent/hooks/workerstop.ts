@@ -1,7 +1,7 @@
 // A worker that ends on its turn limit (1.0.50). Field (1.0.49): "worker ran out of steps with partial uncommitted edits and a broken build"; threads
 // re-briefed it 2-3 times for one commit, blind to what was already edited. At the subagent's end the MOD (a script, no model turn) reads the worker's tree
 // (`git status --short`) and the thread's Agent result gets one note: the changed files, that build / test state is unknown, the worker's last command,
-// and one line of advice. Display only: nothing is reset, checked out or committed; a failing git status degrades to a plain note.
+// and one line of advice. Display only: nothing is reset, checked out or committed
 // Also here: the oversize-brief warning for an edit worker (a warning line, never a refusal).
 import type { Host } from './state'
 

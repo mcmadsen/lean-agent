@@ -29,7 +29,7 @@ export async function readOurs(h: Host): Promise<string[]> {
   return strs(v?.ask).filter(t => BASELINE_ASK.includes(t))
 }
 
-// what of the baseline a parsed settings object lacks (a Bash that is denied outright is stricter than ask: nothing is added for it)
+// what of the baseline a parsed settings object lacks
 export function baselineMissing(cur: unknown, withAsk = true): string[] {
   const perm = isObj(cur) && isObj(cur.permissions) ? cur.permissions : {}
   const deny = strs(perm.deny)
@@ -73,7 +73,7 @@ async function readSettings(h: Host, path: string): Promise<{ state: 'missing' }
   }
 }
 
-// write the baseline into the desk folder's settings.json: 'written' (changed), 'present' (nothing to do), 'unparsable' (left alone)
+// write the baseline into the desk folder's settings.json: 'written' (changed), 'present' (nothing to do)
 export async function ensureDeskBaseline(h: Host): Promise<'written' | 'present' | 'unparsable'> {
   const home = await homeDir(h)
   const path = deskSettingsPath(home)

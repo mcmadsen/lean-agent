@@ -13,7 +13,7 @@ import { setNotice } from './notices'
 
 export const finishedText = (id: string) => `${id} finished: next message starts a new session`
 
-// is the thread's LAST report to the desk a done report of its current session (written since the session was last started or woken)?
+// is the thread's LAST report to the desk a done report of its current session
 // A question or a later progress report after the done report means more work followed: not done.
 export async function doneSession(h: Host, home: string, t: Thread): Promise<boolean> {
   const recs = await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`)
@@ -26,7 +26,7 @@ export async function doneSession(h: Host, home: string, t: Thread): Promise<boo
 }
 
 // The desk's tick: open threads with a session that are not finished yet and whose last report is done; `run` is leanThread's `finish`
-// action (it checks again under the thread's lock, leaves a working session alone and stops an idle one). Returns the ids it finished.
+// action (it checks again under the thread's lock, leaves a working session alone and stops an idle one)
 let sweeping = false // ticks overlap when a stop is slow (it waits up to 8 s): one sweep at a time
 // a finish that FAILED (the stop was refused, the session runs outside the thread folder, the listing failed) is tried again after
 // RETRY_MS and given up after MAX_TRIES (a notice says so; the next message still starts a new session)

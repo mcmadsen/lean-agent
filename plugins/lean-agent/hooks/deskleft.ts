@@ -1,4 +1,4 @@
-// What a desk that lost its tools LEFT UNDONE, found by script from the records (never from a model): the new desk's first notice names it.
+// What a desk that lost its tools LEFT UNDONE, found by script from the records (never from a model)
 // Field (1.0.38): a thread checkpointed and ended its turn; the desk's timer
 import { homeDir, readJson, threadsDir } from './state'
 import { liveNames } from './threadidx'

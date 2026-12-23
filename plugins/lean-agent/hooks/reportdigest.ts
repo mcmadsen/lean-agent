@@ -2,7 +2,7 @@
 // conversation is paid for on every later turn. Whatever path delivers it (the direct send, the auto relay, the inbox read at the next
 // prompt), the desk gets: the thread id and state, the first `desk.reportChars` characters (default 400) cut at a sentence end, the
 // structured parts one line each when known (sha, branch, review verdict: from the thread's snapshot, never from the prose), and the path
-// of the full report file. `lean_thread report tN` returns more on demand (`section`, `full: true`). 0 = the full text, as before.
+// of the full report file. `lean_thread report tN` returns more on demand (`section`, `full: true`)
 // A question, an approval request and a blocked report are never digested: the user must see them exactly.
 import { atomicWrite, homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'

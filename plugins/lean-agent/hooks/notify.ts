@@ -1,5 +1,5 @@
 // Desk notifications, by script (no model): a toast when a thread enters "waiting" (an approval, a question, a report ready to push,
-// a blocked thread) or reports done, once per event. The events are the pane's own (view.ts `needsOf`, the done reports), so a toast
+// a blocked thread) or reports done, once per event. The events are the pane's own (view.ts `needsOf`
 import { readConfig } from './budget'
 import { budgetEvents } from './budgetalert'
 import { deskState } from './delivery'
@@ -23,7 +23,7 @@ export type NoteEvent = { key: string; text: string }
 const one = (s: string, n = 140) => (s.replace(/\s+/g, ' ').trim().length > n ? s.replace(/\s+/g, ' ').trim().slice(0, n - 1) + '…' : s.replace(/\s+/g, ' ').trim())
 const LEAD: Record<string, string> = { approval: 'needs your yes', question: 'question', push: 'ready to push', blocked: 'blocked' }
 
-// what is toast-worthy in a view: its needs (not the ones that say notify: false), and the threads whose last record is a done report
+// what is toast-worthy in a view: its needs (not the ones that say notify: false)
 export function eventsOf(v: Pick<View, 'needs' | 'threads'>): NoteEvent[] {
   const out: NoteEvent[] = v.needs.filter(n => n.notify).map(n => ({ key: n.key, text: `${LEAD[n.kind] ?? 'waiting'}: ${one(n.text)}` }))
   const pushing = new Set(v.needs.filter(n => n.kind === 'push').map(n => n.thread))
@@ -45,7 +45,7 @@ export async function notifyTick(h: Host, toast: (text: string) => void, view?: 
     const first = !file
     const seen = new Set<string>(Array.isArray(file?.keys) ? file.keys.filter((k): k is string => typeof k === 'string') : [])
     const fresh = events.filter(e => !seen.has(e.key))
-    // A key whose event is over is forgotten, so the same kind of event can come again (a thread that waits on a prompt, resumes, and
+    // A key whose event is over is forgotten, so the same kind of event can come again
     const complete = !v.errors.some(m => /^(agents|threads|answers|questions|scripts):/.test(m))
     const now = new Set(events.map(e => e.key))
     const kept = [...seen].filter(k => !complete || now.has(k))

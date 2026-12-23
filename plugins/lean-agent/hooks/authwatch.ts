@@ -2,7 +2,7 @@
 // background sessions' login (expired / missing session); `claude auth login` fixed it, and nothing in the mod said so: only nudges, 8 turn ends in 5 minutes).
 // By script, no model. The thread's own mod writes <thread>/turn-reason.json at every turn end (turnreason.ts): `auth` 'yes' when the engine named the login (classic.StopFailure's
 // authentication_failed ... or an error text such as "not logged in" / "no session" / 401), 'maybe' when only the facts say it (no model call, ended within seconds, twice in a row).
-// A thread with such a record is NOT nudged (continuepending.ts). The desk's tick (register.tsx, every 15 s) does the rest:
+// A thread with such a record is NOT nudged (continuepending.ts). The desk's tick
 //   1. ONE alert when the first such thread shows up: "N threads cannot run: not logged in (t1, t2). Run claude auth login in a terminal, then restart them"; the notice stays in the pane
 //      (key `auth-login`) and the state in desk/auth-alert.json; threads that join later are added to the notice, never alerted again.
 //   2. When ANY thread's later turn has model usage the login works again: the notice and the state go, and every thread that was waiting (still open, same session, still failing) is restarted ONCE by

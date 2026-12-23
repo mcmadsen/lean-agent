@@ -1,4 +1,4 @@
-// The state snapshot of a thread (user requirement: the store is the memory). At every main-thread turn end the thread's own mod writes
+// The state snapshot of a thread (user requirement: the store is the memory)
 // <thread folder>/state.json by script, atomically, with no model turn: branch, HEAD, `git status --short`, the diff stat, the files edited
 // this turn, the task list, the last report, the open questions and the context size. A session started from scratch (handover.ts) reads
 // it, so it knows the real state of the work without the old conversation. A failed git call leaves its field empty, never an error.
@@ -127,7 +127,7 @@ export const GIT_LINE = 'git as of '
 export const atText = (ms: number): string => (Number.isFinite(ms) ? `${new Date(ms).toISOString().slice(0, 19).replace('T', ' ')}Z` : '?')
 // The state of `cwd` for the preflight: the snapshot's own git fields when it was taken (or last refreshed) less than FRESH_MS ago in the same
 // folder, else computed once and written back to the snapshot (its other fields untouched), so the handover never prints two numbers for one file.
-// With no snapshot the state is computed and nothing is written (a snapshot is the thread's own record of a turn end).
+// With no snapshot the state is computed and nothing is written
 export async function sharedGit(h: Host, home: string, id: string, cwd: string): Promise<{ facts: GitFacts; at: number; reused: boolean }> {
   const now = await h.clock.now()
   if (!cwd) return { facts: { branch: '', head: '', headLine: '', status: [], diffStat: '', ok: false }, at: now, reused: false }

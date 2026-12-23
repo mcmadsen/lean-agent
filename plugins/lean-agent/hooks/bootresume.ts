@@ -1,4 +1,4 @@
-// Auto-resume of threads a machine restart killed (docs/boot-resume.md; config threads.bootResume, bootResumePerHour, bootResumePerDay, bootResumeMax).
+// Auto-resume of threads a machine restart killed
 // The decision is scripts/bootresume-core.mjs (shared with scripts/resume-failed.mjs, so the dry run prints what the desk does); this file collects the
 // facts, keeps the marks and runs the desk's tick. The resume itself is the `boot-resume` action of threads.ts (not in the tool's schema: only this tick
 // calls it): inside the thread's lock, full session id, NO flag, from the thread's folder.
@@ -109,9 +109,9 @@ export async function bootRun(h: Host, deps: BootDeps, o: { dry?: boolean } = {}
     const act = await readActivity(h, home, id)
     const lastEventAt = lastEventOf(act?.at, t.lastWake)
     const marked = !!mark.stopped && mark.stopped.sid === t.sid
-    // a shutdown can leave the session `stopped` instead of `failed`: when nobody marked it before the boot, it is a restart victim
+    // a shutdown can leave the session `stopped` instead of `failed`: when nobody marked it before the boot
     const victim = stoppedByRestart({ rowState: row?.state, markedStopped: marked, bootAt, lastEventAt, now })
-    // the user stopped it (`claude stop`, the app): a mark only a script wrote (this store), lifted by any later sign of life
+    // the user stopped it (`claude stop`, the app): a mark only a script wrote (this store)
     if (row?.state === 'stopped' && !marked && !victim && !o.dry) await writeMark(h, home, id, { ...mark, stopped: { sid: t.sid, at: now } })
     if (row?.state !== 'failed' && !victim) {
       if (mark.queued) await writeMark(h, home, id, { ...mark, queued: undefined }) // no longer a candidate (resumed by hand, working, done): the "queued" note goes
@@ -167,7 +167,7 @@ export async function bootRun(h: Host, deps: BootDeps, o: { dry?: boolean } = {}
   return { notices, rows: out }
 }
 
-// the typed note a thread's `lean_thread list` line carries: "resumed after a machine restart 12:03" for a day, or "auto-resume queued"
+// the typed note a thread's `lean_thread list` line carries: "resumed after a machine restart 12:03" for a day
 export async function bootNote(h: Host, id: string, now: number): Promise<string> {
   const m = await readMark(h, id)
   if (m.last?.ok && now - m.last.at < DAY_MS) {

@@ -1,16 +1,16 @@
 // The desk that "Restart desk" left behind. No engine call archives a session, and a Desktop (SDK) desk is not in `claude agents`, so the
-// mod cannot close it. A desk started with `claude --bg` IS listed, and `claude stop` / `claude rm` reach it. What the mod does:
-//  - restartDesk records the old session's id and title here (desk/old-desk.json) AFTER the handover is saved and BEFORE the new desk opens;
+// mod cannot close it. A desk started with `claude --bg` IS listed, and `claude stop` / `claude rm` reach it
+//  - restartDesk records the old session's id and title here
 //  - the new desk's session start, then at most once per new desk turn, say "archive it in the Claude app (right-click, Archive)"
 //    (the pane lists the notice `old-desk` until it is settled; the doctor has a note row) until `claude agents --json --all` no longer
 //    lists the old id as an active row;
-//  - a desk session usually never appears in that listing. Then the mod cannot tell whether it was archived: the reminder stops by itself
-//    24 h after "restarted at", or when the user dismisses it (lean_doctor dismiss-old-desk). It cannot repeat forever;
+//  - a desk session usually never appears in that listing. Then the mod cannot tell whether it was archived
+//    24 h after "restarted at", or when the user dismisses it (lean_doctor dismiss-old-desk)
 //  - config desk.closeOld (stop by default | remove | off): when the listing has the recorded id as an ACTIVE background row that runs in the
 //    desk folder, the new desk's start runs `claude stop <id>` (remove: then `claude rm <id>` once the row shows no pid). Only the recorded id,
 //    only after the handover was saved and only from a different (the new) session; a row that is working is never stopped (the next desk
 //    turn tries again, 3 tries in all, then the reminder stays); a failure is logged, never thrown, and the reminder stays. closedAt / how
-//    are recorded so it happens once. A stopped or removed desk is not mentioned again; one that is stopped but still listed gets one quiet line.
+//    are recorded so it happens once. A stopped or removed desk is not mentioned again
 // Never --discard-unpushed / --force-remove-worktree, never the new desk, never a thread
 import { homeDir, leanDir, readJson, realPath, writeJson, deskDir } from './state'
 import type { Host } from './state'
@@ -128,7 +128,7 @@ async function closable(h: Host, rec: OldDesk, row: Row | undefined): Promise<bo
 }
 const failed = (r: { exitCode: number; stdout?: string; stderr?: string } | null, what: string) => (r ? flat(r.stderr || r.stdout, 120) || `exit ${r.exitCode}` : `${what} could not be started`)
 
-// One try. 'done' = closed (rec.closedAt / how are set), 'again' = counted as a try (working, a failed stop: the next desk turn tries again,
+// One try. 'done' = closed (rec.closedAt / how are set), 'again' = counted as a try
 // CLOSE_TRIES in all), 'no' = nothing to do or not allowed. Never throws, and never touches a row that is working.
 async function closeOld(h: Host, rec: OldDesk, row: Row, mySid: string, mode: CloseMode): Promise<'done' | 'again' | 'no'> {
   try {
@@ -189,7 +189,7 @@ async function settle(h: Host, rec: OldDesk, why: string): Promise<void> {
 
 let skipTurn = false // the session start already said it: the first turn of that session does not repeat it
 const QUIET = 'stopped; archive it in the app when you like'
-// Called by the new desk: `start` at its session start, `turn` at each of its turns. Returns the line for its next prompt (or null).
+// Called by the new desk: `start` at its session start, `turn` at each of its turns
 // A session that is the old desk itself, an unknown id, a settled or dismissed record: nothing happens (and no process is run).
 export async function oldDeskStep(h: Host, sid: string, phase: 'start' | 'turn'): Promise<string | null> {
   try {

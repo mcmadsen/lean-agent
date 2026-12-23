@@ -1,5 +1,5 @@
 // Answers from the store (user requirement: the store is the memory, scripts not model turns):
-//   lean_thread find <words|PR|branch|project>  script search over titles, goals, branches, reports, notes, remembered items and the state …
+//   lean_thread find <words|PR|branch|project>  script search over titles, goals, branches, reports, notes
 import { leanDir, mkdirp, readJson, readJsonl, threadsDir } from './state'
 import type { Host } from './state'
 import { deskState, reportFile } from './delivery'
@@ -61,7 +61,7 @@ export async function findText(h: Host, home: string, query: string): Promise<Ou
   const all = await storeLines(h, home)
   const hit = all.filter(l => ws.every(w => (l.text + ' ' + l.file).toLowerCase().includes(w)))
   const threads = new Set(hit.map(l => l.id))
-  // a work item or PR number (4210, WI 4210, PR 4271): the threads that OWN it come first (workitems.json), then the lines
+  // a work item or PR number (4210, WI 4210, PR 4271): the threads that OWN it come first (workitems.json)
   const num = /^\s*(?:(wi|work\s?items?|pr|pull\s?requests?)\s*)?#?(\d{1,9})\s*$/i.exec(query)
   const owned: string[] = []
   if (num) {
@@ -121,13 +121,13 @@ export async function askText(h: Host, home: string, id: string, question: strin
 }
 
 // ---- report
-// a heading line of a report: `## Title`, `**Title**` or `Title:` alone on its line; level = the number of #s (the others count as 1)
+// a heading line of a report: `## Title`, `**Title**` or `Title:` alone on its line; level = the number of #s
 const HEADING = /^\s{0,3}(?:(#{1,6})\s+(.+?)\s*#*|\*\*(.+?)\*\*:?|([A-Z][\w /&()-]{0,50}):)\s*$/
 const headingOf = (line: string): { level: number; title: string } | null => {
   const m = HEADING.exec(line)
   return m ? { level: m[1] ? m[1].length : 1, title: (m[2] ?? m[3] ?? m[4] ?? '').trim() } : null
 }
-// the lines under the heading that contains `want` (case-insensitive), up to the next heading of the same or a higher level; null = none
+// the lines under the heading that contains `want`
 export function sectionOf(text: string, want: string): { title: string; body: string } | { titles: string[] } {
   const lines = text.split('\n')
   const heads = lines.map((l, i) => ({ i, h: headingOf(l) })).filter((x): x is { i: number; h: { level: number; title: string } } => !!x.h)

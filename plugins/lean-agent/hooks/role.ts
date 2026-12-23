@@ -50,7 +50,7 @@ export async function roleBySid($: Host, sid: string): Promise<Role | null> {
 // `cd` into the project repo; a session id another open thread holds moves it there); a session not resolved yet is decided by its FOLDER
 // first (the desk folder is the desk, ~/.lean-agent/threads/tN is thread tN, WHATEVER its session id: the app may resume a thread as a copy
 // with a new id, and an unknown id in a thread folder is that thread, never a desk), then by its session id (a thread's sid, from any folder),
-// then by the root when asked. One exception to folder-first: an id that ANOTHER open thread holds beats a thread folder
+// then by the root when asked. One exception to folder-first
 export async function resolveRole($: Host, o: { cwd: string; root?: string; sid?: string; current?: Role; useRoot?: boolean }): Promise<Role> {
   if (o.current && o.current.kind === 'desk') return o.current // a desk is never swapped by a sid match
   const bySid = await roleBySid($, o.sid ?? '')
@@ -82,9 +82,9 @@ export async function recordSid($: Host, id: string, sid: string): Promise<boole
   return true
 }
 
-// The thread's session says which lean-agent code it runs (its own VERSION), once per session: thread.json `running` {version, sid, at}.
-// The desk reads it (list, the start reply, the doctor) and shows "running X, installed Y" when they differ (skew.ts runningOf).
-// Written onto the latest record (the desk saves too); a closed thread's record is left alone. true = the record says it now.
+// The thread's session says which lean-agent code it runs (its own VERSION), once per session
+// The desk reads it (list, the start reply, the doctor) and shows "running X, installed Y" when they differ
+// Written onto the latest record (the desk saves too); a closed thread's record is left alone
 export async function recordRunning($: Host, id: string, sid: string, version: string): Promise<boolean> {
   if (!sid || !version || !/^t\d+$/.test(id)) return false
   const file = `${threadsDir(await homeDir($))}/${id}/thread.json`

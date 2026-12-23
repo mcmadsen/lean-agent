@@ -7,7 +7,7 @@
 // Desk side (autoRestartTick, the desk mod's timer): the thread is restarted by script (leanThread auto-restart: a fresh session with the
 // handover, the snapshot and the pending worker results, the old one removed) as soon as its session is idle (IDLE_MS after the record) or,
 // whatever the session shows (then with force: the session is stopped exactly like the manual restart), `threads.stopGraceMinutes` (default 3) after it;
-// a failed restart is retried at the next tick (5 tries, then one notice with the reason that offers `restart`); the tick returns the notice text.
+// a failed restart is retried at the next tick (5 tries, then one notice with the reason that offers `restart`)
 // Guards: one automatic restart per thread per 10 minutes, a fresh session that starts over the limit stops and asks the user, only while the
 // desk runs (its timer), config threads.autoRestart (default true). The hard stop itself does not depend on any of these.
 import { appendJsonl, homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
@@ -101,7 +101,7 @@ export async function hardStop(h: Host, id: string, o0: { sid: string; tokens: n
       return 'ask'
     }
     if (st === 'done') return 'none' // done: stopped, but the next message starts the fresh session (wake)
-    // work left: the one record to the desk. Waiting (blocked / a question): none, the open question or request stays as it is at the desk
+    // work left: the one record to the desk. Waiting (blocked / a question)
     if (st === 'work') await appendJsonl(h, inbox, { ts: now, from: id, kind: 'report', state: 'checkpoint', mod: true, text: stopRecordText(o.tokens, o.limit), restart: { tokens: o.tokens, limit: o.limit, sid: o.sid } })
     if (!mk.stopped && (await autoRestartOn(h, home))) await writeJson(h, markerFile(home, id), { ...mk, pending: { ts: now, sid: o.sid, tokens: o.tokens, limit: o.limit } } satisfies Marker)
     return st === 'work' ? 'checkpoint' : 'none'
@@ -191,9 +191,9 @@ async function tickOnce(h: Host, deps: RestartDeps): Promise<Notice[]> {
       continue
     }
     // A real open prompt (a permission prompt, a question) is left alone. The engine also labels a session `blocked` when its last turn says it
-    // could not finish, which is exactly what a hard-stopped thread says: that label alone never holds the restart back (seen live).
+    // could not finish, which is exactly what a hard-stopped thread says: that label alone never holds the restart back
     if (row.waitingFor) continue
-    if (isWorking(row) && now - p.ts < grace) continue // idle first; after the grace minutes a session that still shows as working is restarted too (the stop refuses all its tool calls)
+    if (isWorking(row) && now - p.ts < grace) continue // idle first; after the grace minutes a session that still shows as working is restarted too
     const r = await deps.restart(id, `Its context was ${p.tokens} tokens (limit ${p.limit}): checkpointed at the end of its turn and restarted by script.`, isWorking(row))
     if (r.ok && (r.data as { fresh?: boolean } | undefined)?.fresh) {
       await setNotice(h, `restart-${id}`, null) // an earlier give-up is over

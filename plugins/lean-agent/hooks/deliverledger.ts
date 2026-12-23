@@ -1,7 +1,7 @@
 // 1.0.36: what `deliver` did, remembered by script. Field: "to the question 'Save <file> to Downloads?' the user typed 'overwrite'; deliver never overwrites and offers no such option, so a thread
-// had to copy the file itself and later could not tell from the mtime whether the copy was its own; the save question also came back for the same file saved minutes earlier", and
+// had to copy the file itself and later could not tell from the mtime whether the copy was its own
 // "finished work redone after a context restart: the new session treated an already finished file step as pending".
-//   <thread>/deliveries.json: { items: [{ path, sha256, size, at, source, kind? }] }, the latest delivery per target path (30 kept)
+//   <thread>/deliveries.json: { items: [{ path, sha256, size, at, source, kind? }] }
 //   * the same file already at the target (same sha256): "already delivered, identical", no question, no copy
 //   * a different file at the target: the answer says whether it is the mod's own earlier delivery (its sha equals the ledger's) or was edited since / is not ours; the question offers Overwrite
 //   * handover and restart prompts carry "already delivered, do not redo: <path> sha <8 chars> at 13:42" (stepLines), plus the other one-shot steps the mod knows by script
@@ -50,7 +50,7 @@ export const hhmm = (at: number): string => {
 export const short = (sha: string): string => sha.slice(0, 8)
 // "already delivered, do not redo: /h/Downloads/deck.pptx sha 1a2b3c4d at 13:42"
 export const deliveredLine = (d: Delivery): string => `already ${d.kind === 'draft' ? 'saved' : 'delivered'}, do not redo: ${d.path} sha ${short(d.sha256)} at ${hhmm(d.at)}`
-// the lines of a handover / restart prompt: the ledger's deliveries and saved drafts (the newest 8), then the other one-shot steps the mod knows by script from the thread's history:
+// the lines of a handover / restart prompt: the ledger's deliveries and saved drafts (the newest 8)
 // the last commit the desk pushed for it, and the PRs that push opened or found
 type HistRow = { ts?: number; kind?: string; ok?: boolean; sha?: string; remote?: string; branch?: string; pr?: string | null }
 export async function stepLines(h: Host, home: string, thread: string): Promise<string[]> {

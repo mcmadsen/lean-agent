@@ -9,7 +9,7 @@
 //       at       a commit sha (7 to 64 hex), verified to exist in that repository; the request is rewritten to the FULL sha before it is shown, and the run checks it again
 //       checkout false = only create the branch (`git branch --no-track`); default true = `git switch --no-track -c`
 //   Pushes nothing, fetches nothing, never forces (-f, -B, -C, -D are never in the argv), never reads a remote.
-// The checks run twice: when the thread asks (before anything is shown to the user) and right before the command runs.
+// The checks run twice: when the thread asks
 import { homeDir, leanDir, realPath } from './state'
 import type { Host } from './state'
 import { readRegistry, worktreeState } from './worktreereg'

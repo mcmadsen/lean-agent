@@ -1,5 +1,5 @@
 // 1.0.52: `since` and "is this sha green?", by script (no model, no plan). Before, a `since` that did not resolve (the head itself, not an ancestor, an unknown name)
-// fell back to the whole range without a word, the plan described the whole range even for a delta, and nothing answered "does this sha have a green record" cheaply.
+// fell back to the whole range without a word, the plan described the whole range even for a delta
 import type { Host } from './state'
 import { pushReview, readReview } from './reviews'
 import { refOk } from './reviewprep'

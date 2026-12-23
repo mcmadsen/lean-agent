@@ -1,10 +1,10 @@
-// The READ allow-list for az / gh (1.0.34). Pure: no host, no I/O, no imports (shell.ts and forgewrite.ts both use it).
+// The READ allow-list for az / gh (1.0.34). Pure: no host, no I/O, no imports
 // az: under repos / boards / devops / pipelines / artifacts only a command whose LAST path word is a read verb runs; every other one (add, remove, create,
 // update, delete, set-vote, reviewer add, abandon, complete, queue, run, invoke with a method, import ...) is a write. gh: under pr / issue / release / repo /
 // workflow / run / secret / variable / label / gist / ruleset / project / org the verb (second word) must be a read verb; `gh api` is a write with a method
-// but GET or a field / input. A new write verb is therefore refused until someone lists it as a read: nothing to forget in a deny-list.
+// but GET or a field / input. A new write verb is therefore refused until someone lists it as a read
 // Two ways in: the WORDS of one command the shell scanner found at a program position (azWrite / ghWrite: quotes already resolved), and a TEXT scan
-// (textForgeWrite: az / gh after a space, an operator or a quote) for prose, a brief, a memory item and the strings of python / node -c.
+// (textForgeWrite: az / gh after a space, an operator or a quote) for prose, a brief
 export const HOST = /dev\.azure\.com|\.visualstudio\.com|api\.github\.com|github\.com|\/_apis\/|\/pullRequests\/\S*\/threads/i // (a note that gives only the path `.../pullRequests/<pr>/threads/<id>` is the same write)
 // a request method that is not GET / HEAD (a `$VAR` method counts: it cannot be read, so it is a write)
 export const METHOD = /(?:^|[\s'"])(?:-X|--request|--method|--http-method)[\s=]*['"]?(?!(?:GET|HEAD)(?:$|[\s'"]))[^\s'"]/i

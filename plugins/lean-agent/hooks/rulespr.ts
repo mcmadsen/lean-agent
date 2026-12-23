@@ -88,7 +88,7 @@ export const isClaudeFile = (p: string): boolean => {
   return k === 'claude' || k === 'local' || k === 'rule' // (a .claude/rules folder at any depth; the synced copies of lean-agent's own rules are not the team's)
 }
 
-// a Repo, or the reason there is none (a string): an incomplete listing is never used (an empty file list would make every path "gone")
+// a Repo, or the reason there is none (a string): an incomplete listing is never used
 export async function openRepo(h: Host, root: string, ref?: string): Promise<Repo | string> {
   const dir = root.replace(/(.)\/+$/, '$1')
   if (ref) {
@@ -446,7 +446,7 @@ function dropEmptyHeadings(lines: string[]): string[] {
 // ---- the map of the repo's setup
 type Sec = { file: string; title: string; words: Set<string>; low: string }
 type Mapped = { entries: MapEntry[]; texts: Map<string, string>; lines: (Content & { file: string })[]; sections: Sec[] }
-// every CLAUDE.md, AGENTS.md and .claude/{rules,skills,agents,commands} file at any depth, the docs they link, docs/*.md and READMEs
+// every CLAUDE.md, AGENTS.md and .claude/{rules,skills,agents,commands} file at any depth, the docs they link
 async function readMap(h: Host, repo: Repo, claude: { path: string; text: string; paths: string[] }[], notes: string[]): Promise<Mapped> {
   const texts = new Map<string, string>(claude.map(c => [c.path, c.text]))
   const entries = new Map<string, MapEntry>()
@@ -497,7 +497,7 @@ function sectionCover(text: string, sections: Sec[]): Sec | null {
   }
   return null
 }
-// the closest line already in the map, loosely (word overlap alone): shown to the writer, who reads the file and decides
+// the closest line already in the map, loosely (word overlap alone): shown to the writer
 function nearest(q: Q, pool: Pool): { i: number; sim: number } | null {
   const hits = new Map<number, number>()
   for (const w of q.words) for (const i of pool.idx.get(w) ?? []) hits.set(i, (hits.get(i) ?? 0) + 1)
@@ -651,7 +651,7 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
     const u = usage.byRule[r.name]
     lean.push({ name: r.name, tokens: r.tokens, paths: r.paths, loads: u?.loads ?? 0, sessions: u?.sessions ?? 0, spanDays: u?.spanDays ?? 0, first: u ? day(u.first) : '', last: u ? day(u.last) : '', triggers: u?.triggers ?? [], dupShare: dupShare.get(r.name) ?? 0, lines: r.content.length })
   }
-  // a lean line whose names are all gone is not carried into the repo (the stale check of the repo's own lines, run on the rule texts)
+  // a lean line whose names are all gone is not carried into the repo
   const leanGone = new Set((await staleOf(exists, rules.map(r => ({ path: r.name, text: r.text })))).filter(s => s.action === 'remove').map(s => `${s.file}:${s.line}`))
   const learnRec = await readJson<Learn>(h, `${projectDir(home, project)}/learn.json`, { sha: '', areas: {} })
   const planLines: PlanLine[] = []
@@ -790,12 +790,12 @@ export async function prPlanTool(h: Host, project: string, i: PlanIn): Promise<{
   let stem = `${dir}/plan-${r.plan.date}`
   for (let n = 2; n < 1000 && (await h.fs.exists(`${stem}.json`)); n++) stem = `${dir}/plan-${r.plan.date}-${n}`
   const md = renderPlan(r.plan)
-  // 1.0.56: a plan made in a worktree on a `rules/<date>-<slug>` branch carries the signed rules-PR marker (rulesbranch.ts)
+  // 1.0.56: a plan made in a worktree on a `rules/<date>-<slug>` branch carries the signed rules-PR marker
   const wtBranch = i.repo ? await h.process.run(['git', '-C', i.repo, 'symbolic-ref', '--quiet', '--short', 'HEAD'], { timeoutMs: 15_000 }).then(x => (x.exitCode === 0 ? x.stdout.trim() : ''), () => '') : ''
   const marker = wtBranch ? await rulesMarker(h, project, wtBranch).catch(() => null) : null
   await atomicWrite(h, `${stem}.json`, JSON.stringify(marker ? { ...r.plan, rulesPr: marker } : r.plan, null, 2) + '\n')
   await atomicWrite(h, `${stem}.md`, md + '\n')
-  // the trace: for every learned line the rule it came from, its owner file and what was decided (a kept line is a line to write)
+  // the trace: for every learned line the rule it came from, its owner file and what was decided
   if (r.plan.lines.length) await atomicWrite(h, `${stem}.lines.jsonl`, r.plan.lines.map(l => JSON.stringify({ ...l, plan: `${stem.slice(stem.lastIndexOf('/') + 1)}.json` })).join('\n') + '\n')
   const worth = r.plan.moves.length + r.plan.upstream.length + r.plan.stale.filter(s => s.action === 'remove').length + r.plan.duplicates.repoVsRepo.length
   const head = `plan written: ${stem}.json (the plan) and ${stem}.md (this text)${r.plan.lines.length ? `, ${stem}.lines.jsonl (the line trace)` : ''}. ${worth ? `${worth} change(s) proposed.` : 'NOTHING to propose: do not open a PR.'}`
