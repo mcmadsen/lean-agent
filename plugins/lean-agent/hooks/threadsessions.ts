@@ -5,6 +5,7 @@ import type { Host } from './state'
 import { viewNames } from './threadidx'
 import { listAgents, saveThread } from './threads'
 import type { AgentRow, Thread } from './threads'
+import { listedFile } from './remotesessions'
 import { RENAME_NOTE, SIDEBARS, cleanOld, nameProblem, rmBlock, sessionName, threadsConfig, wtsOf } from './threadstate'
 
 type Found = { threads: Thread[]; rows: AgentRow[] | null; stale: { id: string; sid: string; row: AgentRow }[]; kept: string[]; current: Set<string> }
@@ -52,7 +53,8 @@ export async function threadSessionRows(h: Host): Promise<string[]> {
     out.push(`${keep ? 'note' : 'FIX '} stale thread sessions: ${stale.length} stopped session(s) of threads that have a newer session stay in the app's list (${[...by].map(([id, n]) => `${id}: ${n}`).join(', ')})${why.length ? `; ${why.slice(0, 3).join('; ')}` : ''}${keep ? '; threads.removeOld is false, so they are kept (lean_config unset threads.removeOld removes them next time)' : '; doctor fix removes them with claude rm (their conversations are kept, nothing is forced; a refusal is left as it is)'}`)
   } else out.push('ok   no stale thread sessions')
   if (kept.length) out.push(`note ${kept.length} old thread session(s) stay in the app's list, not removed by lean-agent (${kept.slice(0, 3).join('; ')})`)
-  const far = threads.filter(t => t.state === 'closed' && t.remotes?.length)
+  const listed = Number((await readJson<{ at?: number } | null>(h, listedFile(home), null))?.at) || 0
+  const far = threads.filter(t => t.state === 'closed' && t.remotes?.length && (t.closedAt ?? 0) >= listed)
   if (far.length) out.push(`note ${far.reduce((n, t) => n + t.remotes!.length, 0)} remote session(s) of ${far.length} closed thread(s) may still show in the Claude app's sidebar (Remote Control registered them): lean_doctor remote-sessions lists them, archive them by hand`)
   // the app lists a session under the name it was started with
   const odd = threads.filter(t => t.state === 'open' && t.sid).flatMap(t => {

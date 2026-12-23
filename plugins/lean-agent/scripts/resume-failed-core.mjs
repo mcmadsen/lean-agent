@@ -42,8 +42,10 @@ export function collect(io) {
 function remoteInFile(io, file, lean) {
   const cfg = io.json(`${lean}/config.json`, {})
   const s = io.json(file, null)
-  if ((cfg?.threads?.remoteControl ?? cfg?.['threads.remoteControl']) === 'on' || !s || typeof s !== 'object' || s.remoteControlAtStartup === false) return
-  try { io.write(file, JSON.stringify({ ...s, remoteControlAtStartup: false }, null, 2) + '\n') } catch { /* the resume goes on */ }
+  const on = (cfg?.threads?.remoteControl ?? cfg?.['threads.remoteControl']) === 'on'
+  if (!s || typeof s !== 'object' || s.remoteControlAtStartup === (on ? undefined : false)) return
+  const { remoteControlAtStartup: _was, ...rest } = s
+  try { io.write(file, JSON.stringify(on ? rest : { ...rest, remoteControlAtStartup: false }, null, 2) + '\n') } catch { /* the resume goes on */ }
 }
 
 export function run(io, dry) {

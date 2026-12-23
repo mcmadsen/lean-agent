@@ -98,10 +98,11 @@ export async function recordOldDesk(h: Host, sid: string, title = ''): Promise<b
   if (!SID.test(sid)) return false
   try {
     const rec: OldDesk = { sid, title: flat(title, 80), restartedAt: await h.clock.now(), handover: true } // (only called once the handover was written)
-    if ((await remotesOf(h, await homeDir(h), [sid]).catch(() => [])).length) rec.remote = true
     await logLine(h, rec, 'restart desk: this desk session is recorded as the old desk')
     await writeJson(h, file(await homeDir(h)), rec)
     await setNotice(h, NOTICE_KEY, null) // a notice about an earlier restart ends with the new record
+    // after the record is safe: a slow or failed read never costs it
+    if ((await remotesOf(h, await homeDir(h), [sid]).catch(() => [])).length) await save(h, { ...rec, remote: true })
     return true
   } catch {
     return false

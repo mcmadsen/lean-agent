@@ -737,7 +737,9 @@ async function remoteInFile(h: Host, home: string, id: string): Promise<void> {
   const { remoteControlAtStartup: was, ...rest } = s && typeof s === 'object' ? s : {}
   const on = await remoteOn(h)
   if (!s || typeof s !== 'object' || was === (on ? undefined : false)) return
-  await writeThreadSettings(h, f, JSON.stringify(on ? rest : { ...rest, ...REMOTE_OFF }, null, 2) + '\n', await userOnlyFile(h, f))
+  const priv = await userOnlyFile(h, f) // (it may hold MCP secrets: threadallow.ts refreshThreadAllow)
+  await atomicWrite(h, f, JSON.stringify(on ? rest : { ...rest, ...REMOTE_OFF }, null, 2) + '\n')
+  if (priv) await h.process.run(['chmod', '600', f]).catch(() => undefined)
 }
 
 // "new session: handover about 3.2k usage tokens (first turn, estimate); the old session's conversation is not resumed". The estimate:

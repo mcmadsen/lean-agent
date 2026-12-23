@@ -5,6 +5,7 @@ import { leanThread, resetLocks } from './threads'
 import { threadSpawnArgv } from './leantools'
 import { removeStaleSessions, threadSessionRows } from './threadsessions'
 import { REMOTE_MAX, keepRemotes, remoteList, remoteNote, remotesOf } from './remotesessions'
+import { WORK } from './jobwork'
 import { SIDEBAR } from './threadstate'
 import { recordOldDesk, reminder, readOldDesk } from './olddesk'
 import { run as scriptRun } from '../scripts/resume-failed-core.mjs'
@@ -78,11 +79,16 @@ test('a wake carries no flag: an older thread gets the key in its settings file 
     x.s.rows = [row(A)]
     const { [KEY]: _was, ...before } = x.file()
     x.h.files.set(`${T1}/.claude/settings.json`, JSON.stringify(on ? { ...before, [KEY]: false } : before))
+    const run = x.h.host.process.run
+    x.h.host.process.run = async (a: string[], o: any) => (a[0] === 'stat' && a[2] === '%a' ? { exitCode: 0, stdout: '600\n', stderr: '' } : run(a, o)) // a user-only file
+    x.h.writes.length = 0
     x.h.clock.t += 60_000
     expect((await x.call({ action: 'send', tN: 't1', text: 'go on' })).ok).toBe(true)
     const r = x.h.claudeCalls().filter((a: string[]) => a.includes('--resume'))
     expect(r.map((a: string[]) => a.slice(0, 4))).toEqual([['--bg', '--resume', A, '--']])
     expect(x.file()).toEqual(on ? before : { ...before, [KEY]: false })
+    expect(x.h.writes).not.toContain(`${T1}/.claude/settings.json`) // a temporary file, then mv
+    expect(x.h.calls.some(c => c.argv.join(' ') === `chmod 600 ${T1}/.claude/settings.json`)).toBe(true)
   }
 })
 
@@ -97,8 +103,11 @@ test('the resume script writes the key too, no flag', () => {
   expect(wrote).toEqual([[`${T1}/.claude/settings.json`, { env: { X: '1' }, [KEY]: false }]])
   files['/h/.lean-agent/config.json'] = { threads: { remoteControl: 'on' } }
   scriptRun(io, false)
-  expect(calls).toHaveLength(2)
   expect(wrote).toHaveLength(1)
+  files[`${T1}/.claude/settings.json`] = { env: { X: '1' }, [KEY]: false }
+  scriptRun(io, false)
+  expect(wrote[1]).toEqual([`${T1}/.claude/settings.json`, { env: { X: '1' } }])
+  expect(calls).toHaveLength(3)
 })
 
 test('remotesOf: ids and titles, one per remote session, a bad id is never asked, a failed read throws', async () => {
@@ -168,6 +177,13 @@ test('Clean old sessions keeps the ids too; the doctor counts those of closed th
   expect((await threadSessionRows(x.h.host)).some(l => l.includes('remote-sessions'))).toBe(false)
   x.h.files.set(`${T1}/thread.json`, JSON.stringify({ ...x.thread(), state: 'closed' }))
   expect((await threadSessionRows(x.h.host)).find(l => l.includes('remote-sessions'))).toContain('note 1 remote session(s) of 1 closed thread(s)')
+  // the listing acknowledges it; a thread closed after it is counted again
+  const noted = async () => (await threadSessionRows(x.h.host)).some(l => l.includes('remote-sessions'))
+  x.h.clock.t += 1000
+  await WORK.remotes!(x.h.host, { progress: async () => undefined, partial: async () => undefined }, {})
+  expect(await noted()).toBe(false)
+  x.h.files.set(`${T1}/thread.json`, JSON.stringify({ ...x.thread(), closedAt: x.h.clock.t + 1 }))
+  expect(await noted()).toBe(true)
 })
 
 test('remoteNote groups equal titles', () => {
@@ -197,6 +213,8 @@ test('the listing: closed threads only, from record and transcripts; the desk an
 test('the old desk reminder names Remote Control when the desk was registered', async () => {
   for (const remote of [{ [A]: [['cse_example1', 'desk']] }, {}] as Record<string, [string, string][]>[]) {
     const x = setup({}, remote)
+    const was = x.h.exec.handler!
+    x.h.exec.handler = (a, c) => { if (a[3] === 'lean-agent-remotes') expect(x.h.files.has('/h/.lean-agent/desk/old-desk.json')).toBe(true); return was(a, c) } // the record is written first
     expect(await recordOldDesk(x.h.host, A, 'desk')).toBe(true)
     expect(reminder((await readOldDesk(x.h.host))!, true).includes('Remote Control')).toBe(A in remote)
   }

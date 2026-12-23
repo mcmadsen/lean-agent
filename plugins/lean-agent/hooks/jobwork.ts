@@ -2,7 +2,7 @@
 // node process that loads this file as it is (scripts/job-loader.mjs) and hands it a node host. Nothing here needs the mod: the typed-order gates (prune, cleanup now)
 // are checked by the mod BEFORE it starts the job; the job only does the work. The same functions run in the specs with the fake host.
 import type { Host } from './state'
-import { homeDir, readJson, threadsDir } from './state'
+import { homeDir, readJson, threadsDir, writeJson } from './state'
 import { analyseWorktrees, gbText, infoOf, pruneConfirm } from './worktreeprune'
 import { refreshSpace } from './worktreespace'
 import { closedOwnerRows, staleEntriesCapped } from './worktreereg'
@@ -14,7 +14,7 @@ import { exportFeedback } from './feedbackexport'
 import { GIT_MS } from './heavy'
 import { buildIndex } from './threadidx'
 import { pause } from './pause'
-import { remoteList } from './remotesessions'
+import { listedFile, remoteList } from './remotesessions'
 import { runCleanup, scanCleanup } from './cleanscan'
 import type { Offered } from './cleanscan'
 import { check, checkReply } from './doctor'
@@ -217,7 +217,10 @@ export const cleanrunWork: Work = async (h, ctx, args) => {
 
 export const remotesWork: Work = async (h, ctx, args) => {
   await ctx.progress(0, 1, 'reading the transcripts')
-  return remoteList(h, typeof args.self === 'string' ? args.self : '')
+  const at = await h.clock.now() // (before the read: a thread closed meanwhile is still counted)
+  const r = await remoteList(h, typeof args.self === 'string' ? args.self : '')
+  await writeJson(h, listedFile(await homeDir(h)), { at })
+  return r
 }
 
 export const WORK: Record<string, Work> = { cleanscan: cleanscanWork, cleanrun: cleanrunWork, worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork, remotes: remotesWork }

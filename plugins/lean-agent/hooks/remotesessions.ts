@@ -16,10 +16,11 @@ const SCRIPT = [
   'for s do',
   '  for f in projects/*/"$s".jsonl; do',
   '    [ -f "$f" ] || continue',
-  '    b=$(grep -F "\\"type\\":\\"bridge-session\\"" "$f" | ids); [ -n "$b" ] || continue',
-  '    printf "%s\\n" "$b"; grep -F "\\"type\\":\\"custom-title\\"" "$f" | tail -n 1 | sed "s/^/T $s /"',
+  '    b=$(grep -F "\\"type\\":\\"bridge-session\\"" "$f"); [ $? -le 1 ] || exit 3; [ -n "$b" ] || continue',
+  '    printf "%s\\n" "$b" | ids; grep -F "\\"type\\":\\"custom-title\\"" "$f" | tail -n 1 | sed "s/^/T $s /"',
   '  done',
-  '  j="jobs/$(printf %.8s "$s")/state.json"; [ -f "$j" ] && grep -oE "\\"bridgeSessionId\\": *\\"[^\\"]+\\"" "$j" | ids',
+  '  j="jobs/$(printf %.8s "$s")/state.json"; [ -f "$j" ] || continue',
+  '  b=$(grep -oE "\\"bridgeSessionId\\": *\\"[^\\"]+\\"" "$j"); [ $? -le 1 ] || exit 3; printf "%s\\n" "$b" | ids',
   'done; :',
 ].join('\n')
 
@@ -58,6 +59,7 @@ const titles = (l: Remote[], max: number): string => {
 export const remoteNote = (l: Remote[] = []): string => l.length ? `Remote Control registered ${l.length} session${l.length > 1 ? 's' : ''} of this thread, the likely reason the Claude app's sidebar still shows ${titles(l, 5)}; claude rm does not end ${l.length > 1 ? 'them: archive them' : 'it: archive it'} by hand there or on claude.ai/code` : ''
 
 const LINES = 100
+export const listedFile = (home: string) => `${leanDir(home)}/remote-listed.json` // { at }: the last listing; the doctor counts only threads closed after it
 // `lean_doctor remote-sessions` (a job: every thread folder is read): closed threads only
 export async function remoteList(h: Host, self = ''): Promise<{ headline: string; text: string; remotes: Remote[] }> {
   const home = await homeDir(h)
