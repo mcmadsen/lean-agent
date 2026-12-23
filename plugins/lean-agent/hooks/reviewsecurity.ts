@@ -1,5 +1,5 @@
 // 1.0.57: the built-in security pass of a review. By script (no model): a change whose paths or added lines touch auth, routes, permissions,
-// crypto or gateway config gets the security checklist (templates/security-checklist.md) in the reviewer's prompt. config review.security:
+// crypto or gateway config gets the security checklist (templates/security-checklist.md) in the reviewer's prompt
 // auto (default: on when detected), on (every review), off.
 import type { Host } from './state'
 import { isTestPath } from './reviewprep'
@@ -25,7 +25,7 @@ const CONTENT: [string, RegExp][] = [
 const wordsOf = (p: string) => p.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
 const isDoc = (p: string) => /\.(md|rst|txt|adoc)$/i.test(p) || /(^|\/)docs?\//i.test(p)
 
-// why the change is security-relevant ([] = it is not): path words of the changed code files, then patterns of the added lines
+// why the change is security-relevant ([] = it is not): path words of the changed code files
 export function securityHits(changed: string[], diff: string): string[] {
   const out: string[] = []
   const code = changed.filter(p => !isDoc(p) && !isTestPath(p))

@@ -1,6 +1,6 @@
 // 1.0.56 hooks.worktreeCreated: a per-project ADOPTED script (lean_script) that lean-agent itself runs after it creates or adopts a worktree (thread start,
 // config: hooks.worktreeCreatedTimeoutMin (minutes, default 10), hooks.worktreeCreatedEnv ({"NAME": "value"}, the only variables besides PATH, HOME, LANG, TZ;
-// 1.0.58: PATH may be set there too, and "$PATH" in its value stands for the default one (1.0.59: schedule-core.mjs basePath): {"PATH"
+// 1.0.58: PATH may be set there too, and "$PATH" in its value stands for the default one
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'

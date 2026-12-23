@@ -1,4 +1,4 @@
-// A turn that ends with "next: ..." is a stall at once, and continues by script (1.0.28; field: a thread under the standing order "keep going" wrote a report ending
+// A turn that ends with "next: ..." is a stall at once, and continues by script
 // "next: ...", did nothing for 20 minutes, its context was 112k of 120k, and the user asked why it did not just continue). No model decides any of this.
 // Thread side (noteTurnEnd, the thread's own mod at every main-thread turn end, register.tsx): the LAST assistant text of the turn is looked at; when it ends in a line
 // that announces a next action (nextwords.ts), nothing came after it, and the thread is not done / blocked / asking / waiting / hard-stopped / parked, the record
@@ -7,14 +7,14 @@
 // Desk side (continueTick, a timer): `threads.continueSeconds` (default 20) after the record, with no activity newer than it, the message is delivered by script
 // (the desk's `send`, deliver-to-thread.ts): "Do the next step now: <text>. Do not report again before you have made progress." (kind 'next') or "Continue with the
 // next step of your task." (kind 'keep'). Limits (continue-state.json, the desk's file): 'next' at most 3 in a row without a tool call between them, then ONE desk notice
-// "t5 keeps stopping after 'next:'" and the stall state (stall.ts reads `halted`); 'keep' at most 30 per hour, then ONE notice per hour.
+// "t5 keeps stopping after 'next:'" and the stall state (stall.ts reads `halted`); 'keep' at most 30 per hour
 // A 'next' text that says the thread wants a fresh session / a restart / that its context is near the cap is not continued: it is a checkpoint restart (checkpoint.ts, 1.0.29).
 // 1.0.31: kind 'todo' (an open item in the thread's task list: structural, no phrase; "Continue: <title>. Do it now ...", 6 in a row, then one notice), kind 'remind' (a
 // last paragraph conditional on an event while waitevent.ts finds nothing that wakes the thread; at most 2 per thread), and NO continue of any kind while waitingOn() holds.
-// Keep-going is on by default (config threads.keepGoing, `keep-going off` wins; keepGoingOf). Every todo / next / remind continue is one line in continue-log.jsonl and counted.
+// Keep-going is on by default (config threads.keepGoing, `keep-going off` wins; keepGoingOf)
 // 1.0.32: kind 'end' (endnudge.ts: the report rule): a turn that ends with no final report and nothing above to continue is nudged ONCE ("end with lean_report ...", at most 2 an hour a
 // thread, threads.endNudge), takes precedence over 'keep', and is recorded for the desk's alert (stall.ts).
-// Config: threads.autoContinue (default true; false = no 'next' / 'todo' / 'remind' continues), threads.continueSeconds (default 20), threads.keepGoing (default true). Every check is repeated when the tick acts:
+// Config: threads.autoContinue (default true; false = no 'next' / 'todo' / 'remind' continues)
 // only an OPEN thread whose session is the recorded one (never parked, closed, finished) is continued.
 import { appendJsonl, homeDir, readJson, readJsonl, threadsDir, writeJson, leanDir } from './state'
 import { liveNames } from './threadidx'
@@ -97,7 +97,7 @@ export const isQuestion = (text: string): boolean => /\?\s*[)"'*_`]*\s*$/.test(t
 // the announced next action of a turn's last text, or null (no announcement, or the text ends in a question)
 // the last paragraph of a text, flattened and lower-cased
 const lastParagraph = (text: string): string => flat(text.trim().split(/\n\s*\n/).pop() ?? '').toLowerCase()
-// the last paragraph is conditional on an external event ("once the desk reports the push, ...", "waiting for ...": nextwords.ts NEXT_CONDITIONAL)
+// the last paragraph is conditional on an external event
 export const isConditional = (text: unknown): boolean => typeof text === 'string' && !!text.trim() && !isQuestion(text) && NEXT_CONDITIONAL.some(re => re.test(lastParagraph(text)))
 export function announcedNext(text: unknown): string | null {
   if (typeof text !== 'string' || !text.trim() || isQuestion(text) || isConditional(text)) return null
@@ -144,14 +144,14 @@ async function tasksOfTurn(h: Host, home: string, id: string, o: TurnEndIn): Pro
 
 // ---- thread side
 export type TurnEndIn = { sid: string; since: number; lastText?: string | null; tasks?: unknown; human?: boolean /* the user's own typed words started or joined this turn: a chat reply is not an unreported end */ }
-// Returns what was recorded: 'next' | 'keep' | 'todo' | 'remind' | 'end' (the report-rule nudge, endnudge.ts) | 'none'
+// Returns what was recorded: 'next' | 'keep' | 'todo' | 'remind' | 'end'
 export async function noteTurnEnd(h: Host, id: string, o: TurnEndIn): Promise<Kind | 'none'> {
   try {
     const home = await homeDir(h)
     const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)
     if (!t || t.state !== 'open' || t.finished || !o.sid) return await drop(h, home, id)
     if (await readStop(h, home, id, o.sid)) return await drop(h, home, id) // hard-stopped at the context limit: the restart path's
-    // the turn ended because the login does not work (turnreason.ts auth): a nudge cannot help, the desk gets ONE alert for all such threads
+    // the turn ended because the login does not work (turnreason.ts auth): a nudge cannot help
     const tr = await readTurn(h, home, id)
     if (tr && tr.sid === o.sid && tr.auth) return await drop(h, home, id)
     if (tr && tr.sid === o.sid && isFlagged(tr)) return await drop(h, home, id) // a safeguard flag stopped it: a nudge is a reword to get past it; the alert says so to the user (turnreason.ts)
@@ -320,7 +320,7 @@ async function tickOnce(h: Host, deps: ContinueDeps): Promise<ContinueNotice[]> 
       }
       continue
     }
-    // 'todo': the same open list again and again with no tool call between is a loop: at most MAX_TODO_CONSECUTIVE, then ONE notice
+    // 'todo': the same open list again and again with no tool call between is a loop: at most MAX_TODO_CONSECUTIVE
     const sameList = p.kind === 'todo' && p.sig === cs.todoSig
     const todoRun = p.kind === 'todo' && sameList ? (cs.todoRun ?? 0) : 0
     if (p.kind === 'todo' && !sameList && cs.halted) {
@@ -347,7 +347,7 @@ async function tickOnce(h: Host, deps: ContinueDeps): Promise<ContinueNotice[]> 
       continue
     }
     // ONE shared counter (1.0.33): at most MAX_NUDGES_RUN nudges of any kind (end, keep, next, todo; a reminder has its own cap) with no tool call or report between. At the cap the thread is
-    // "stuck: ended at once N times": no more nudges, ONE alert to the desk with the turn's reason line and what to do. A changed task list
+    // "stuck: ended at once N times": no more nudges, ONE alert to the desk with the turn's reason line and what to do
     const run = p.kind === 'todo' && !sameList ? 0 : cs.nudgeSid === t.sid ? (cs.nudgeRun ?? 0) : 0
     if (p.kind !== 'remind' && run >= MAX_NUDGES_RUN) {
       await clearPending(h, home, id)

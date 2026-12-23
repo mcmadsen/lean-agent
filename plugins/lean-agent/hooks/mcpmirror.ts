@@ -6,7 +6,7 @@
 // start brief's `allow-mcp` lines) that exist only as a local definition of the project folder or in its .mcp.json, the definition is copied to
 // <thread folder>/mcp-mirror.json and the session's `claude --bg` start gets `--mcp-config <that file>` (a resume carries no flag: the session keeps its
 // saved options, and any flag would start a copy). (Checked live, 2.1.332: `enabledMcpjsonServers` in a
-// folder's settings.json, shared or local, does NOT approve that folder's .mcp.json: the server stays "Pending approval"; `--mcp-config` loads it.)
+// folder's settings.json, shared or local, does NOT approve that folder's .mcp.json
 //   - only servers asked for, never another one; a user-scope or plugin server and a claude.ai connector are visible anyway: never copied
 //   - header / env / argument values are copied as written when they are `${VAR}` references or plain; a LITERAL secret (a token in a header, a key in the
 //     query) is never copied: that server is skipped and named, with the way to fix it

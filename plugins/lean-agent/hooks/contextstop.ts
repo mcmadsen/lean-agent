@@ -1,5 +1,5 @@
 // The hard stop at the context limit (1.0.19; field: a thread that had "checkpointed" kept working and reported the checkpoint again at every
-// turn). Once a thread's context is AT or OVER `threadTokens` (the figure of session.measure at a turn end, and `$.session.usage()` every
+// turn). Once a thread's context is AT or OVER `threadTokens` (the figure of session.measure at a turn end
 // 10 tool calls of the main loop, so a long turn cannot run past it) the thread's own mod: writes the snapshot, ONE record to the desk per
 // session (autorestart.ts hardStop), and then refuses every further tool call of the thread itself except `lean_report` with one line (the
 // refusal record, rule `context-limit`). Workers already running finish; their results are put into the snapshot's pending list by script
@@ -37,7 +37,7 @@ export async function hardStopped(h: Host, home: string, t: { id: string; sid?: 
 }
 export const writeStop = (h: Host, home: string, id: string, rec: StopRec) => writeJson(h, stopFile(home, id), rec)
 
-// The pane / list word "restarting": the open thread is hard-stopped and the mod's restart is still pending (a give-up drops the marker's `pending`:
+// The pane / list word "restarting": the open thread is hard-stopped and the mod's restart is still pending
 // then the existing notice and Restart apply). Nothing for the user to do.
 export async function isRestarting(h: Host, home: string, t: { id: string; sid?: string; sids?: string[]; lastWake?: number; state?: string; finished?: unknown }): Promise<boolean> {
   if (t.state !== 'open' || !t.sid || (typeof t.finished === 'number' && t.finished > 0) || t.finished === true) return false
@@ -53,7 +53,7 @@ export const isNotice = (text: unknown, state: unknown): boolean => {
   return !!t && t.length <= 400 && NOTICE.test(t) && state !== 'done' && state !== 'blocked' && state !== 'waiting'
 }
 
-// exempt from the stop: the last report or question of the thread is a question to the user, or `blocked` (it waits for an answer)
+// exempt from the stop: the last report or question of the thread is a question to the user, or `blocked`
 export async function isExempt(h: Host, home: string, id: string): Promise<boolean> {
   const recs = (await readJsonl<DeskRec>(h, `${deskState(home)}/inbox.jsonl`)).filter(r => r.from === id && (r.kind === 'report' || r.kind === 'ask') && !(r as any).mod)
   const last = recs[recs.length - 1]

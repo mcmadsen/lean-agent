@@ -1,7 +1,7 @@
 // The report gate of a kind-review thread (reviewkind.ts): a `done` report is refused unless a lean_review record exists for the sha the
 // thread prepared (a prepare WITH a ref; the record must be newer than it), at the full level with a reviewer verdict, and the mod
 // appends the evidence from the store to the report itself (never from what the thread wrote).
-// register.tsx calls reviewReport before threadTool's lean_report; other reports pass unchanged. A failure of the gate itself refuses.
+// register.tsx calls reviewReport before threadTool's lean_report; other reports pass unchanged
 import type { Host } from './state'
 import { LIGHT_TEXT, belowHigh, readReview } from './reviews'
 import { prepareText, rangeWrong, requiredAreas, wasReset } from './reviewprepared'

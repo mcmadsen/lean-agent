@@ -2,13 +2,13 @@
 // hooks source and fails when any other file spells `--resume` into an argv).
 //
 // RESUME carries NO flag: `claude --bg --resume <full session id> -- <message>`. Checked live on Claude Code 2.1.332: a background session keeps the
-// options it started with ("the flags you passed started a copy"), and ANY other flag on a resume (--tools, --settings, --mcp-config, --permission-mode,
+// options it started with ("the flags you passed started a copy"), and ANY other flag on a resume
 // --plugin-dir, --model, --effort, -n ...) starts a COPY of the thread instead of continuing it. A thread started before a version that added a flag
 // (the connectors setting, the project-local MCP mirror) keeps its old flags until it is restarted.
 //
 // START (a new session) and RESTART (a new session from the handover) carry the full set: name, model, effort, remote control, the tool list, the
 // connectors setting (`--settings`, leantools.ts threadSpawn; since 1.0.43 its value is PER THREAD: true only when the thread asks for a claude.ai connector, connectors.ts, and a
-// restart asks again with the thread's current needs) and the project-local MCP mirror (`--mcp-config`, mcpmirror.ts). A resume still carries none of them.
+// restart asks again with the thread's current needs) and the project-local MCP mirror (`--mcp-config`
 
 /** the argv of a resume: exactly `claude --bg --resume <id> -- <message>` */
 export const resumeArgv = (sid: string, prompt: string): string[] => ['claude', '--bg', '--resume', sid, '--', prompt]

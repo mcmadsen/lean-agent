@@ -1,7 +1,7 @@
 // Bounds for work that runs git, du or the network: every such command has a short timeout, an analysis looks at a capped number of
 // worktrees per call, and what it found is kept for 5 minutes (by what it was computed from). The heavy analysis (the doctor's worktree
 // rows) runs only from an explicit step (lean_doctor check / worktrees / fix, /lean-agent-setup, the feedback export), NEVER from the pane's
-// refresh or a timer: those only PEEK at a fresh cached answer (a 1.0.37 pane re-ran the whole analysis every 30 s and a timed-out run kept going).
+// refresh or a timer: those only PEEK at a fresh cached answer
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 

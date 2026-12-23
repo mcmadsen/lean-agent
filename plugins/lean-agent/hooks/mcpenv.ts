@@ -1,7 +1,7 @@
 // MCP servers that need a variable (a site, a domain, a token). A plugin's MCP config can say `https://${DD_MCP_DOMAIN:-not-setup}/..`:
 // Claude Code fills `${VAR}` from the session's environment, and the desk (started by the Claude app) and every thread are NOT started
-// from the user's shell, so a variable exported in ~/.zshrc never reaches them. What a session does get is the `env` block of
-// ~/.claude/settings.json (user settings), which Claude Code puts into its environment for every session: app, terminal, desk, threads.
+// from the user's shell, so a variable exported in ~/.zshrc never reaches them
+// ~/.claude/settings.json (user settings), which Claude Code puts into its environment for every session: app
 //
 // This module is the whole feature, all of it plain code (no model reads configs or values):
 //   detect   mcpRows        which enabled plugin / user / project MCP servers reference an unset ${VAR} (names only, never values)
@@ -356,7 +356,7 @@ export async function threadEnv(h: Host, home: string): Promise<ThreadEnv> {
     }
     pending.push({ name, argv })
   }
-  // the commands run side by side (one slow keychain prompt costs 15 s, not 15 s each); results are applied in file order
+  // the commands run side by side (one slow keychain prompt costs 15 s, not 15 s each)
   const results = await Promise.all(pending.map(p => h.process.run(p.argv, { cwd: home, timeoutMs: COMMAND_MS, stdin: '' }).catch(() => null)))
   pending.forEach((p, i) => {
     const r = results[i]

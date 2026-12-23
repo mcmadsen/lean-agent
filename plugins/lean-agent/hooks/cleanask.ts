@@ -1,5 +1,5 @@
 // THE ONCE-A-DAY CLEANUP QUESTION (1.0.52, docs/cleanup.md "The daily question"). lean-agent asks whether to clean up instead of waiting until the user thinks of it
-// or a limit is hit: ONE question a day, at the desk's first quiet moment, only when there is something to clean, with one choice per group:
+// or a limit is hit: ONE question a day, at the desk's first quiet moment, only when there is something to clean
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -223,7 +223,7 @@ export function sanitizeScan(x: any, at: number): Scan {
   return s
 }
 export type TickDeps = { runJob?: (offered: Offered) => Promise<{ started?: boolean }>; idle: boolean; lastScan: () => Promise<{ finished: number; data: unknown } | undefined>; start: () => Promise<unknown> }
-// returns the line for the desk (the question to show), or null. At most one per day: opening the offer writes the day.
+// returns the line for the desk (the question to show), or null. At most one per day
 export async function cleanAskTick(h: Host, d: TickDeps): Promise<string | null> {
   if (!d.idle) return null
   const kept = (await readState(h)).run

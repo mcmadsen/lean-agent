@@ -1,7 +1,7 @@
 // 1.0.44: `/lean-agent:budget show` (lean_doctor `budget`): the SHORT read, at most 12 lines, in ONE time zone (the machine's local one, named once in the first line):
-//   both plan windows (5 h and 7 d): used / limit / percent / reset time, the 7 d pace, the top 5 threads by tokens (7 d), the desk under its own name.
+//   both plan windows (5 h and 7 d): used / limit / percent / reset time, the 7 d pace, the top 5 threads by tokens
 // The full dump (`/lean-agent:budget stats` = lean_doctor `stats`) is the old behaviour. By script, no model. Numbers are usage tokens (weighted, usage.ts); the plan's own limit is not
-// known in tokens: it is DERIVED = used / percent the engine reports ("~5.7M"), so it moves a little with every reading and is marked with a "~".
+// known in tokens: it is DERIVED = used / percent the engine reports
 import { fmtTokens } from './formatusage'
 import { reading, shortReset } from './weeklycap'
 import { rowsSinceX, splitRows, threadCreated, weightsOf, windowUsage } from './usage'
@@ -34,7 +34,7 @@ const dur = (ms: number): string => {
 }
 const pctText = (n: number | null): string => (n === null ? '' : `${Math.round(n)}%`)
 
-// "1.5M of ~5.7M (26%), resets 19:10 (in 3h 20m)": the limit is derived from the engine's percent (needs at least 1 %)
+// "1.5M of ~5.7M (26%), resets 19:10 (in 3h 20m)": the limit is derived from the engine's percent
 function windowText(used: number, pct: number | null, resetsAt: number, now: number, rolling = false): string {
   const limit = pct !== null && pct >= 1 ? ` of ~${fmtTokens((used / pct) * 100)}` : ''
   const p = pct !== null ? ` (${pctText(pct)})` : ''

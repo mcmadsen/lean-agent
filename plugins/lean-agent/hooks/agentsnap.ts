@@ -1,9 +1,9 @@
 // The agents snapshot (1.0.43, desk-handlers-fast, docs/timers.md): the desk's timers, the pane's render and the doctor's rows read ~/.lean-agent/agents-live.json instead of
 // running `claude agents --json --all` themselves. Field (1.0.42): that one command took 2 to 4 s on a desk with hundreds of sessions, and every timer that wanted the running
-// sessions (checkpoint restart 4.3 and 6.0 s, delivery sweep 6.1 s, usage-limit resume 2.2 s) and every pane render (2.0 to 4.1 s) waited for it, or for the one listing already in flight.
+// sessions (checkpoint restart 4.3 and 6.0 s, delivery sweep 6.1 s, usage-limit resume 2.2 s) and every pane render
 // Now a detached `sh` (one spawn that returns at once, low priority, never more than one at a time) writes { at, rows } atomically; the handlers read the file (one stat, a read only
 // when it changed) and ask for a fresh one when it is older than FRESH_MS. They never wait for it: a snapshot older than STALE_MS is "no listing" (null), which every caller already
-// reads as "do not act on a guess". A caller that ACTS on the answer right away (a stop, a restart, a resume) still asks `listAgents`
+// reads as "do not act on a guess". A caller that ACTS on the answer right away
 import { homeDir, leanDir } from './state'
 import type { Host } from './state'
 import { parseAgents } from './threads'
@@ -14,7 +14,7 @@ export const FRESH_MS = 10_000 // older than this: a refresh is asked for (at mo
 export const STALE_MS = 60_000 // older than this: no listing (the refresher is stuck or the CLI is down): callers do not act
 export const REFRESH_TAG = 'lean-agents-refresh'
 
-// One detached process: it returns at once; the listing runs on at low priority and replaces the file atomically (the file carries its own time: the clock of the writer).
+// One detached process: it returns at once; the listing runs on at low priority and replaces the file atomically
 // `$1` the snapshot, a run marker beside it keeps one refresh alive (a marker older than 2 minutes is a dead one).
 export const refreshArgv = (file: string): string[] => [
   'sh',
@@ -38,7 +38,7 @@ async function kick(h: Host, file: string, now: number): Promise<void> {
   await h.process.run(refreshArgv(file), { timeoutMs: 5_000 }).catch(() => undefined) // (returns at once: the listing runs on detached)
 }
 
-// The latest listing, never waiting for one. `ask`: when it is older than FRESH_MS, start a refresh (a pressed button, a timer)
+// The latest listing, never waiting for one. `ask`: when it is older than FRESH_MS, start a refresh
 export async function agentsSnapshot(h: Host, ask = true): Promise<Snap> {
   const home = await homeDir(h)
   const file = SNAPSHOT(home)

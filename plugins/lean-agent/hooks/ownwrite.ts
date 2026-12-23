@@ -3,7 +3,7 @@
 //     never over an existing file, never a delete, no subfolder, a safe plain name, at most DRAFT_BYTES. (A thread's own Write is not judged here: orchestrate.ts inLean lets it write
 //     anything under the lean home but the settings, grants, approvals and review records.)
 //   * a PROJECT RULES file: an existing or new *.md directly inside ~/.lean-agent/<project>/rules (content the user asked for, not state), when the brief of the worker or of its thread names
-//     that exact path, or the thread is a review-learn / compare thread. The size caps and the lint are untouched: rules.ts sync skips a file over the hard cap and the doctor lists it.
+//     that exact path, or the thread is a review-learn / compare thread. The size caps and the lint are untouched
 // Pure text helpers: no host, no file reads (the guard supplies the briefs and the "exists" fact).
 export const DRAFT_BYTES = 256 * 1024
 export const DRAFT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(md|txt)$/

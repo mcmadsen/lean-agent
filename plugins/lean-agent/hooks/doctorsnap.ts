@@ -1,6 +1,6 @@
 // The pane's doctor rows (1.0.43, desk-handlers-fast): the pane's render used to run the whole doctor check itself every 30 s (four processes, `claude --version` among them, and 900
 // file operations: 2.0 to 4.1 s per render in the field, and it piled up behind `lean_doctor check`). Now a background JOB (jobwork.ts checkWork / fixWork) makes the rows and writes
-// ~/.lean-agent/doctor-rows.json { at, rows }; the render reads what this module holds in memory (O(1); one small file read when it holds none yet, e.g. after a desk restart), and a
+// ~/.lean-agent/doctor-rows.json { at, rows }; the render reads what this module holds in memory
 // 15 s timer (doctorTick: one stat of that file, one read when it changed, one job start when the rows are old or were dropped) keeps it current. A press that changes the setup drops
 // the rows: the old ones stay on screen until the new ones are there.
 import { askJob } from './bgjob'

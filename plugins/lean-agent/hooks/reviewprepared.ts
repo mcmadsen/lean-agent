@@ -26,7 +26,7 @@ async function load(h: Host, thread: string): Promise<Record<string, Slot>> {
 const save = (h: Host, thread: string, all: Record<string, Slot>) => h.store.set(key(thread), all).catch(() => undefined)
 
 // the area records of a head that an earlier prepare listed move out of the record into `superseded` (history): the next prepare's areas
-// (named area-1.. again, but a different partition) start without records. The record's verdicts are cleared with them
+// (named area-1.. again, but a different partition) start without records
 async function supersedeRecords(h: Host, project: string, head: string, prepare: string): Promise<void> {
   const rec = await readReview(h, project, head).catch(() => null)
   if (!rec?.areas || !Object.keys(rec.areas).length) return
@@ -56,7 +56,7 @@ export async function lastPrepared(h: Host, thread: string, head: string): Promi
   const mine = Object.values(await load(h, thread)).map(s => s?.last).filter((p): p is Prepared => !!p && p.head === head)
   return mine.sort((a, b) => b.ts - a.ts)[0] ?? null
 }
-// a prepare of this head that was reset or replaced (so the gate can say so instead of falling back to the old head-keyed list)
+// a prepare of this head that was reset or replaced
 export async function wasReset(h: Host, thread: string, head: string): Promise<boolean> {
   return isThread(thread) && Object.values(await load(h, thread)).some(s => s?.older?.some(p => p.head === head))
 }

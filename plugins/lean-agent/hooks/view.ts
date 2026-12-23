@@ -1,4 +1,4 @@
-// The desk pane's data (design 2.5): read straight from the files, never throws; every failure becomes a line in `errors`.
+// The desk pane's data (design 2.5): read straight from the files, never throws
 import { homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { NEEDS_LOOK, goalLine, goalState } from './goalstate'
@@ -343,7 +343,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
         }
         // a closed thread is a row of the pane's list (1.0.32): the newest CLOSED_MAX, and always one that still has an unread message
         if (v.closed.length < CLOSED_MAX || unreadFrom.has(t.id)) v.closed.push({ id: t.id, title: t.title, last: lastLine(typeof notes === 'string' ? notes : '') || owner.get(t.id) || '', activity: Math.max(Number(t.closedAt) || 0, lastRec.get(t.id)?.ts ?? 0, Number(t.lastWake) || 0, Number(t.created) || 0), cost: v.spend?.byThread[t.id] ?? 0, ...(t.model ? { model: t.model } : {}), ...(t.effort ? { effort: t.effort } : {}) })
-        // 1.0.60: a closed thread's own PR is still a row of the pane's PR list (its last check; at most 2 x PR_LIST_MAX reads)
+        // 1.0.60: a closed thread's own PR is still a row of the pane's PR list
         if (t.pr && closedPrs++ < PR_LIST_MAX * 2) prRows.push({ id: t.id, pr: t.pr, row: await prRowOf(h, t.id, t.pr).catch(() => null) })
         continue
       }
@@ -384,7 +384,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const truth = truthOf({ threadState: t.state, finished: typeof t.finished === 'number' && t.finished > 0, row: t.sid ? ag?.agent : undefined, queued, now, stuckMinutes, stallMinutes: stallFor(stallMinutes, t), activityAt: actAt, waitingSince: (await readWaiting(h, home, t.id))?.since ?? null })
       const stale = agentsOk && !!lr && lr.kind === 'report' && staleWorking(lr.state, truth.word)
       const mine = recsOf.get(t.id) ?? []
-      // "idle, no report N min" (1.0.32): the turn ended with no final report (endnudge.ts) or nothing reported since the start
+      // "idle, no report N min" (1.0.32): the turn ended with no final report
       const idleOpen = agentsOk && t.state === 'open' && !!t.sid
       const noRepMs = !idleOpen || idleAlertMinutes <= 0 ? null : (await endDue(h, home, t, { word: truth.word, now, minutes: idleAlertMinutes, recs: mine }))?.ms ?? (await idleNoReportMs(h, home, t, { word: truth.word, lastAt: actAt, now, minutes: idleAlertMinutes, lastRec: lr }))
       const synth = idleOpen ? await readSynth(h, home, t.id, { idle: truth.word === 'idle', lastReportTs: lr?.ts ?? 0 }) : null
@@ -395,7 +395,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const liveNote = !agentsOk || t.state !== 'open' || !t.sid ? '' : [answerText(ans.open, now), truth.word === 'idle' && truth.unread ? `${truth.unread} unread queued: wake or restart it` : '', isStuck(truth.word) ? `${truth.text}: ${stuckAdvice(ag?.agent)}` : '', stale ? 'its last [working] report is stale: the session is not running' : '', ended ? ENDED_AT_ONCE : ''].filter(Boolean).join(' · ')
       const oldN = agentsOk ? new Set((t.sids ?? []).filter(s => s && s !== t.sid && rows.has(s))).size : 0
       const apv0 = lr && t.state === 'open' ? await liveApproval(h, t.id, approvalOf(lr), lr.ts, !!ag?.working && !paused).catch(() => approvalOf(lr)) : '' // a blocked report that still waits for the user's yes (approvals.ts)
-      // "needs your yes in its own session" only when a prompt is really open there (`claude agents --json`: waitingFor / blocked)
+      // "needs your yes in its own session" only when a prompt is really open there
       const noPrompt = agentsOk && !!t.sid && !!ag && sessionAlive(ag.agent) && !ag.needsYou
       const den = lr && lr.kind === 'report' && lr.state === 'blocked' && t.state === 'open' ? await denialCard(h, t.id, { blocked: true, approval: apv0, noPrompt, reportTs: lr.ts, working: !!ag?.working && !paused, text: lr.text }).catch(() => null) : null
       const apv = den ? '' : apv0
@@ -488,7 +488,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       if (sw?.user) deskRuns = sw.user
     }
   })
-  // requests for an expensive model (a thread's own `lean_thread` call, the guard's refusal, a review): Approve / Deny in "Waiting"
+  // requests for an expensive model (a thread's own `lean_thread` call, the guard's refusal, a review)
   await guard('model requests', async () => {
     const open = new Set(v.threads.map(t => t.id))
     v.modelRequests = (await listRequests(h)).filter(r => r.thread === 'desk' || open.has(r.thread))
@@ -515,7 +515,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
   await guard('held sends', async () => {
     v.holds = (await holdsView(h)).filter(x => v.threads.some(t => t.id === x.thread))
   })
-  // the user's written approvals (deskwrites.ts): the instruction a grant rests on, the writes sent under it, each with a Revoke button
+  // the user's written approvals (deskwrites.ts): the instruction a grant rests on, the writes sent under it
   await guard('written approvals', async () => {
     const w = await writesView(h)
     v.writes = { ...w, grants: w.grants.filter(g => v.threads.some(t => t.id === g.thread)) }
@@ -525,11 +525,11 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     const s = await selfEditView(h)
     v.selfEdit = { grants: s.grants.filter(g => v.threads.some(t => t.id === g.thread)) }
   })
-  // the user's standing delivery rules (deliverrule.ts): a memory item each, with a Revoke button (the memory retire path)
+  // the user's standing delivery rules (deliverrule.ts): a memory item each, with a Revoke button
   await guard('standing delivery rules', async () => {
     v.deliverRules = (await deliverRules(h, home)).map(r => ({ id: r.id, line: ruleLine(r) }))
   })
-  // the count behind the Health card's "Revoke all approvals (N)" and a thread card's "revoke this thread's approvals" (revokeall.ts)
+  // the count behind the Health card's "Revoke all approvals (N)" and a thread card's "revoke this thread's approvals"
   const noticeFiles = await readNoticeRows(h)
   await guard('approvals count', async () => {
     try {
@@ -562,7 +562,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
   const allNotices: NoticeRow[] = noticeFiles.filter(n => n.text !== deskModelNote && n.text !== setNote).map(n => ({ key: n.key, text: n.text, dk: noticeDk(n.key, n.text, day), ...(BUDGET_KEY.test(n.key) ? { budget: true } : {}), ...(WARN_KEY.test(n.key) ? { warn: true } : {}), ...noticeInfo(n.key) }))
   // the inbox by thread, read rows older than a week hidden (they stay in inbox.jsonl)
   v.inbox = groupInbox(v.answers, now, new Map([...v.closed, ...v.threads].map(t => [t.id, t.title] as const))).groups
-  // the user's Dismiss (dismissstore.ts): the card goes from `needs` (and from every count) until a newer item of its kind has another id
+  // the user's Dismiss (dismissstore.ts): the card goes from `needs`
   const all = needsOf(v)
   const gone = await dismissedKeys(h, home, ['desk', ...v.threads.map(t => t.id), ...all.map(n => n.dk?.thread ?? ''), ...allNotices.map(n => n.dk.thread)].filter(Boolean)).catch(() => new Set<string>())
   v.needs = all.filter(n => !(n.dk && gone.has(dkey(n.dk))))
@@ -588,7 +588,7 @@ const noticeDk = (key: string, text: string, day: string): DItem => {
   return { thread: 'desk', kind: key === 'old-desk' ? 'olddesk' : 'notice', id: `${key}${BUDGET_KEY.test(key) ? `@${day}` : ''}:${text}` }
 }
 
-// what waits for the user, in the order the pane draws it: approvals, questions, ready reports, blocked threads, scripts, the desk's size
+// what waits for the user, in the order the pane draws it: approvals, questions, ready reports, blocked threads
 export function needsOf(v: Pick<View, 'threads' | 'openQuestions' | 'scripts' | 'desk'> & Partial<Pick<View, 'modelRequests' | 'deskModelRed' | 'actionRequests'>>): NeedRow[] {
   const out: NeedRow[] = []
   const title = (id: string) => v.threads.find(t => t.id === id)?.title ?? ''
@@ -615,7 +615,7 @@ export function needsOf(v: Pick<View, 'threads' | 'openQuestions' | 'scripts' | 
   // a thread that reported done with its goal partly / not reached / unverified is not settled
   for (const t of v.threads) if (t.goalState && NEEDS_LOOK(t.goalState)) out.push({ key: `goal:${t.id}:${t.goalState}:${t.recTs}`, kind: 'goal', thread: t.id, text: `${t.id} reported done, ${t.goalLine ?? `goal ${t.goalState}`}: ${flat(t.goalText ?? '').slice(0, 160)}. Send it on, or close it`, notify: false, dk: { thread: t.id, kind: 'goal', id: `${t.goalState}:${t.recTs}` } })
   for (const t of v.threads) if (t.approval) out.push({ key: `approval:${t.id}:${t.recTs}`, kind: 'approval', thread: t.id, text: `${t.id} needs your yes in its own session: ${t.approval}`, notify: true, dk: { thread: t.id, kind: 'approval', id: String(t.recTs) } })
-  // a classifier / rule denial: NO permission prompt exists, so no Open button: the real options (the pane draws the buttons)
+  // a classifier / rule denial: NO permission prompt exists, so no Open button: the real options
   for (const t of v.threads) if (t.denial !== undefined && !t.approval && !asking.has(t.id)) out.push({ key: `denial:${t.id}:${t.recTs}`, kind: 'denial', thread: t.id, text: `${noPromptText(t.id, t.denial)} ${t.lastReport ? `It said: ${t.lastReport.slice(0, 120)}` : ''}`.trim(), notify: true, dk: { thread: t.id, kind: 'blocked', id: String(t.recTs) } })
   for (const q of v.openQuestions) out.push({ key: `ask:${q.q}`, kind: 'question', thread: q.from, text: `${q.from ?? 'desk'} asks: ${flat(q.question ?? '')}`, notify: true, dk: { thread: q.from ?? 'desk', kind: 'question', id: String(q.q) } })
   for (const t of v.threads) if (t.ready) out.push({ key: `push:${t.id}:${t.sha}`, kind: 'push', thread: t.id, text: `${t.id} ${title(t.id) ? `${flat(title(t.id)).slice(0, 60)} ` : ''}is ready to push (${t.sha}${t.branch ? ` on ${t.branch}` : ''}, review green): ask the desk to push`, notify: true, dk: { thread: t.id, kind: 'ready', id: String(t.recTs) } })
@@ -630,7 +630,7 @@ export function needsOf(v: Pick<View, 'threads' | 'openQuestions' | 'scripts' | 
   return out
 }
 
-// the card text of a thread that waits on a prompt: the command the thread's own mod recorded (permwait.ts), {} when none was recorded
+// the card text of a thread that waits on a prompt: the command the thread's own mod recorded (permwait.ts)
 async function permWaitField(h: Host, home: string, id: string): Promise<{ permWait?: string }> {
   const w = await readPermission(h, home, id).catch(() => null)
   return w ? { permWait: permissionText(id, w) } : {}

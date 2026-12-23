@@ -1,5 +1,5 @@
 // Review records (the push gate's input). A record carries an HMAC-SHA256 over project, sha and verdict, keyed with a
-// secret that lives ONLY in the mod's own store ($.store, a file outside every project and outside what a session can …
+// secret that lives ONLY in the mod's own store
 import { homeDir, leanDir, readJson, writeJson } from './state'
 import type { Host } from './state'
 import { slugOk } from './rules'
@@ -44,7 +44,7 @@ export function hmac(key: Uint8Array, msg: Uint8Array): Uint8Array {
   return sha256(cat(0x5c, sha256(cat(0x36, msg))))
 }
 // `effort` is part of the message only when the record says one (a record from before 1.0.47 is signed without it and still verifies, as a
-// record of an unknown effort: the push gate counts it as not high; a record edited to claim an effort fails the check below) …
+// record of an unknown effort: the push gate counts it as not high
 async function sign(key: string, project: string, sha: string, green: boolean, effort?: string, mb?: string, from?: string, base?: string): Promise<string> {
   const enc = new TextEncoder()
   return hex(hmac(enc.encode(key), enc.encode(`${project}\n${sha}\n${green}${effort ? `\neffort=${effort}` : ''}${mb ? `\nrange=${mb}:${from ?? ''}:${base ?? ''}` : ''}`))) // (the base branch name is signed too: the gate resolves the target from it)
@@ -126,7 +126,7 @@ export async function lightEffort(h: Host, project: string, sha: string): Promis
 export const lightText = (effort: string): string => `${LIGHT_TEXT} (reviewed at ${effort.replace(' on haiku', '')} effort${effort.endsWith(' on haiku') ? ' on haiku' : ''})`
 
 // The push gate's own question (1.0.47): a green record is not enough, the review must have run at HIGH effort (1.0.52: or xhigh / max) on sonnet or better (fable and opus count). null = no
-// green record (the gate says what it said before); ok = opens the gate; else the refusal text. A record without an effort
+// green record (the gate says what it said before); ok = opens the gate; else the refusal text
 export type PushReview = { ok: true; covers?: string; chain?: string[] /* a delta chain's shas, oldest first (push.ts checks each for a degraded mark) */ } | { ok: false; text: string }
 export const pushGateText = (ran: string, why = ''): string => `the push gate needs a review at high effort (sonnet or better); this one ran at ${ran}: run lean_review again with effort high${why}`
 // 1.0.50, the chain: a green record that starts at a sha (`from`, signed) is a DELTA review. The gate takes it only when the sha it starts at is itself covered, walking back
@@ -180,7 +180,7 @@ export async function pushReview(h: Host, project: string, sha: string, dir?: st
 
 // ---- push approval: the user's yes for ONE sha, given in the desk (a thread has no tool that writes it) ----------------
 export const APPROVAL_TTL_MS = 2 * 60 * 60 * 1000
-// `branch`: the remote branch the user saw in the question; `override`: the user also said yes to a push without a green review; `asis`
+// `branch`: the remote branch the user saw in the question; `override`
 export type Approval = { project: string; sha: string; thread: string; reason?: string; branch?: string; override?: boolean; asis?: boolean; textAsis?: boolean; degraded?: boolean /* 1.0.57: the user chose push in spite of a degraded review (reviewbrief.ts) */; ts: number; exp: number; sig: string }
 export const approvalFile = (home: string, project: string, sha: string) => `${leanDir(home)}/${project}/approvals/${sha}.json`
 const signApproval = async (key: string, project: string, sha: string, thread: string, exp: number, branch?: string, override?: boolean, asis?: boolean, textAsis?: boolean, degraded?: boolean): Promise<string> => {
@@ -216,7 +216,7 @@ async function validApproval(h: Host, project: string, sha: string, thread: stri
   if ((await h.store.get(usedKey(rec as Approval)).catch(() => true)) !== false) return null // used, unknown or unreadable: not valid
   return rec as Approval
 }
-// the signed facts of an unused, valid approval (push.ts): the remote branch the user saw, and whether they also approved the missing green review
+// the signed facts of an unused, valid approval (push.ts): the remote branch the user saw
 export const approvalFacts = (h: Host, project: string, sha: string, thread: string): Promise<{ branch?: string; override: boolean; asis: boolean; textAsis: boolean; degraded: boolean } | null> =>
   validApproval(h, project, sha, thread).then(r => (r ? { ...(r.branch ? { branch: r.branch } : {}), override: r.override === true, asis: r.asis === true, textAsis: r.textAsis === true, degraded: r.degraded === true } : null))
 // peek: is there an unused, valid approval (nothing is consumed)

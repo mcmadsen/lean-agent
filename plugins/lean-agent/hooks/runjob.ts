@@ -105,7 +105,7 @@ function ciPlan(c: CiRequest): Plan {
 
 const FAILED = /^(failed|failure|canceled|cancelled|timed_out|timedout|error|startup_failure|partiallysucceeded)$/i
 const lc = (v: unknown): string => (typeof v === 'string' ? v : '')
-// failed stage / job / step / test names the JSON carries (at most 8): github `jobs[].steps[]`, az `stages` / `jobs` / `records`
+// failed stage / job / step / test names the JSON carries (at most 8): github `jobs[].steps[]`
 function failedNames(o: Record<string, unknown>): string[] {
   const out: string[] = []
   const add = (s: string) => {

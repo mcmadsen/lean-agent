@@ -1,9 +1,9 @@
 // A restart WHILE WAITING never goes silent (1.0.28). A thread restarted at the context limit (or after a stall or an escalation) while it waited for
 // the desk's answer used to get "do nothing: end your turn without a report": it ended its turn silently, the desk showed nothing, the user
 // saw a finished or hung thread. Now (by script, not by the thread):
-//   - the open item (a question, a blocked request) is put back to the desk (a mod row with the same id and its since-time) and stays on Needs-you;
-//   - the restart prompt says the desk has it open and asks for ONE `waiting` report ("restarted ...; still waiting on <id>") and the end of the turn;
-//   - no open item in the store (a prose request from before the prose catch, proserequest.ts): the prompt says to send the request now;
+//   - the open item (a question, a blocked request) is put back to the desk
+//   - the restart prompt says the desk has it open and asks for ONE `waiting` report
+//   - no open item in the store (a prose request from before the prose catch, proserequest.ts)
 //   - a session that ends its turn without that report gets it written by the mod (holdSilentEnd): never a silent end.
 import { appendJsonl, leanDir, readJsonl, writeJson } from './state'
 import type { Host } from './state'
@@ -33,7 +33,7 @@ export const stillOpenText = (id: string, text: string) => `You were waiting for
 export const resendText = (text: string) => `You were waiting for the user's answer or approval (${text}), but the desk has NO open item for it. Re-send the request now with lean_ask (a question) or lean_report with \`action\` (a write needing approval), then end your turn.`
 export const leadOf = (item: OpenItem): string => stillOpenText(item.id, `${item.text}${item.approval ? ` [needs the user's yes: ${item.approval}]` : ''}`)
 
-// The restart prompt's lead for a thread that WAITED, or null (it did not). `mutate` false (a preview, a question about the thread): nothing is written.
+// The restart prompt's lead for a thread that WAITED, or null (it did not). `mutate` false
 // waiting: the caller's own knowledge (the hard stop saw the last record was a question or blocked).
 export async function restartWaiting(h: Host, home: string, id: string, recs: DeskRec[], waiting: boolean, mutate = true): Promise<string | null> {
   const w = await readWaiting(h, home, id)
@@ -55,7 +55,7 @@ export async function restartWaiting(h: Host, home: string, id: string, recs: De
   return resendText(text || 'the request in your last report')
 }
 
-// the open item goes back to the desk: one mod row (a question, same id) and, for an ask the question list lost, its line again
+// the open item goes back to the desk: one mod row (a question, same id) and, for an ask the question list lost
 async function requeue(h: Host, home: string, id: string, item: OpenItem, now: number): Promise<void> {
   await appendJsonl(h, `${deskState(home)}/inbox.jsonl`, { ts: now, from: id, kind: 'ask', mod: true, requeued: item.id, since: item.since, text: `${id} still waits for your answer (since ${hhmm(item.since)}Z, restarted by the mod): ${item.text} [${item.id}]` } satisfies Record<string, unknown>)
   if (item.kind !== 'ask') return

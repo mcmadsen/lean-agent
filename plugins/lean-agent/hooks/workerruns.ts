@@ -29,7 +29,7 @@ export function runOk(text: string, job: string, budget: boolean): boolean {
   return true
 }
 
-// the thread's foreground Agent call to a worker returned: one record. `retried`: this brief already ran before (the retry rule's count was >= 1).
+// the thread's foreground Agent call to a worker returned: one record. `retried`: this brief already ran before
 // A worker that started in the background is not recorded (its outcome is not in this call's result).
 export async function recordWorkerCall(h: Host, a: { thread: string; project: string; agent: string; job: string | null; text: string; retried: boolean }): Promise<void> {
   const agentId = agentIdIn(a.text)

@@ -1,7 +1,7 @@
-// WORK ITEM BOOKKEEPING (1.0.38): (1) the work items a thread created itself, (2) what counts against which limit, said in every Azure DevOps write reply.
+// WORK ITEM BOOKKEEPING (1.0.38): (1) the work items a thread created itself, (2) what counts against which limit
 //
-// (1) When a send of `ado-workitem-create` succeeds the mod records id, org, project, thread and time (store key `wi.created`, newest last, at most CREATED_MAX). owntask.ts reads it:
-//     a work item this thread created counts as the user's own for an update, an assignment, a state change and a comment (the create ran with the user's identity and approval), so
+// (1) When a send of `ado-workitem-create` succeeds the mod records id, org, project, thread and time
+//     a work item this thread created counts as the user's own for an update, an assignment
 //     "WI N is unassigned: not moving it" does not stop the thread's own items. Written by the mod after the send, never by a thread; a work item assigned to someone else stays refused.
 // (2) The limits: the create budget of a standing "create" approval (deskwrites.ts: at most 40 writes, config actions.maxWritesPerGrant) counts ONLY create writes; updates, comments and
 //     votes never count against it; the number of requests waiting for the user is capped by config actions.maxPending (default 10)

@@ -48,7 +48,7 @@ function verdict(id: number, c: MentionCtx): { code: 'parent' | 'story' | 'forei
 }
 
 export type MentionResult = { findings: MentionFinding[]; text: string; changed: boolean }
-// the findings of one text and the corrected text: prefixed -> "#12" on Azure DevOps, a parent / story / foreign mention dropped
+// the findings of one text and the corrected text: prefixed -> "#12" on Azure DevOps
 export function checkMentions(text: string, c: MentionCtx): MentionResult {
   const findings: MentionFinding[] = []
   const edits: { at: number; len: number; to: string | null }[] = []
@@ -67,7 +67,7 @@ export function checkMentions(text: string, c: MentionCtx): MentionResult {
   for (const e of [...edits].sort((a, b) => b.at - a.at)) out = out.slice(0, e.at) + (e.to ?? '\u0000') + out.slice(e.at + e.len)
   return { findings, text: tidy(out), changed: out !== text }
 }
-// removes the \u0000 marks of dropped mentions and what they leave: ", ,", "()", a trailing comma, an empty bullet, a label with nothing after it
+// removes the \u0000 marks of dropped mentions and what they leave: ", ,", "()", a trailing comma, an empty bullet
 function tidy(s: string): string {
   return s
     .split('\n')

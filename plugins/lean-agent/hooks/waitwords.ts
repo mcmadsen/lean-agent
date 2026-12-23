@@ -1,4 +1,4 @@
-// The words of a "still waiting" report, pure and without imports (repeatreport.ts uses them, and so does scripts/waiting-reports.mjs, which loads this file alone).
+// The words of a "still waiting" report, pure and without imports
 // 1.0.44 (field: three threads sent "waiting for a worker" / "nothing removed yet" again and again, each one a desk turn): a short plain report that only says it still
 // waits (WAIT_PHRASES) and brings no fact is held while the thread's previous report was such a wait too, unless WAIT_THROTTLE_MS passed since the last one that was forwarded:
 // then ONE goes through (the batch, the card says how many were held). A fact = a word of NEWS_WORDS not seen in the run so far (failed, merged, ready ...), a number other

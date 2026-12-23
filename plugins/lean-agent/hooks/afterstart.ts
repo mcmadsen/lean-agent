@@ -1,4 +1,4 @@
-// The work of a session start that is O(worktrees) or O(files), run AFTER the start hook answered (1.0.43, desk-handlers-fast: the start's budget is 300 ms and one engine call is about 3 ms).
+// The work of a session start that is O(worktrees) or O(files), run AFTER the start hook answered
 // 1.0.42 did it inside the hook: the thread's rules sync (284 directory listings in a desk with 44 worktrees), the heartbeat prune (up to 200 file reads), the pane's first toast pass (a cold
 // view of 75 threads: 216 file reads). The hook only QUEUES it; the queue is drained by the first event after the hook (the 1 s loop tick, the first prompt) and never inside the hook.
 import { phaseDone } from './startup'

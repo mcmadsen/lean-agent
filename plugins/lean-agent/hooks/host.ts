@@ -4,7 +4,7 @@ import { countFs, tracked } from './slowphase'
 type Run = (argv: readonly string[], init?: any) => Promise<any>
 
 // Every process the mod runs has a folder that exists. `$.process.run` defaults its cwd to the SESSION's folder, and a thread that cd'ed
-// into a worktree that was removed (or whose folder vanished) makes EVERY spawn fail before the command starts ("posix_spawn 'mkdir'
+// into a worktree that was removed (or whose folder vanished) makes EVERY spawn fail before the command starts
 // ENOENT": Node names the command, not the folder). So: no cwd given = the user's home; a cwd that was given (a repo, a thread folder)
 // runs as it did, and when that spawn is refused with ENOENT the folder is looked at: gone = the call REJECTS with "folder <x> is gone"
 // (a rejection, as the spawn error was, so every caller's catch and `.catch(() => null)` still reads it as "could not run", never as a

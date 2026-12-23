@@ -29,7 +29,7 @@ const SECRET_RES: RegExp[] = [
   // DB_PASSWORD=..., MY_API_KEY: ..., "token": "..." (an underscore before the word does not hide it)
   /(?<![A-Za-z0-9])((?:password|passwd|secret|token|api[_-]?key)\w*["']?\s*[:=]\s*["']?)[^\s"']{6,}/gi,
 ]
-// a credential assignment still carrying its value (alphanumerics): checked on the OUTPUT, independent of the rules above
+// a credential assignment still carrying its value (alphanumerics): checked on the OUTPUT
 const CRED_LEFT = /(?<![A-Za-z0-9])(?:password|passwd|secret|token|api[_-]?key)\w*["']?\s*[:=]\s*["']?[A-Za-z0-9+/_-]{8,}/i
 const LONG_TOKEN = /\b[A-Za-z0-9_-]{32,}\b/g
 const URL_RE = /(?:https?|ssh|git|ftp):\/\/[^\s)>\]"'`]+/g
@@ -43,16 +43,16 @@ const HOST_OK = /^(?:github\.com|dev\.azure\.com)$/i
 // github.com/<org>/<repo>: only the lean-agent repo is kept
 const GH_PATH = /(?<![A-Za-z0-9])github\.com\/([A-Za-z0-9._-]+)(?:\/([A-Za-z0-9._-]+))?/g
 const ghKept = (org: string, repo?: string) => org.toLowerCase() === 'mcmadsen' && (repo ?? '').toLowerCase() === 'lean-agent'
-// the public repo path (with or without github.com/): it passes the user-name and project rules untouched, because the OS user name
+// the public repo path (with or without github.com/): it passes the user-name and project rules untouched
 const PUBLIC_REPO = 'mcmadsen/lean-agent'
 const PUBLIC_REPO_RE = /(?<![A-Za-z0-9._-])mcmadsen\/lean-agent(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9])/gi
 const KEEP = '\u0003' // stands for PUBLIC_REPO while the name rules run (control character: no name can match it)
 const HEX_RE = /\b(?=[0-9a-f]*[a-f])[0-9a-f]{7,}\b/g
-// an id after the word that names what it identifies: PR 12, pull request #12, pullrequest 12, work item 12, work-item 12, thread 12,
+// an id after the word that names what it identifies: PR 12, pull request #12, pullrequest 12, work item 12
 const ID_WORD_RE = /(?<![A-Za-z0-9])(PRs?|pull[ -]?requests?|work[ -]?items?|threads?|issues?|tickets?|stor(?:y|ies)|--[a-z-]*id)(\s*[#!=:]\s*|\s*)\d+(?:\s*(?:,|and|&)\s*\d+)*\b/gi
-// `"id": 123`, `"ID": 5`, `pullRequestId=123`, `thread_id: 123`, `pull_request_id: 5`, `number: 123`: a result's id field
+// `"id": 123`, `"ID": 5`, `pullRequestId=123`, `thread_id: 123`, `pull_request_id: 5`, `number: 123`
 const ID_FIELD_RE = /(?<![A-Za-z0-9_])((?:(?:[A-Za-z0-9]+_)*(?:[iI][dD]|number)|[A-Za-z]+I[dD])["']?\s*[:=]\s*["']?)\d+\b/g
-// a bare number of 4+ digits inside a quoted or backticked command (a PR, work item or comment id nobody put a word before); a count
+// a bare number of 4+ digits inside a quoted or backticked command
 const QUOTED_RE = /`[^`\n]*`|"[^"\n]*"|'[^'\n]*'/g
 const BARE_ID_RE = /(?<![\w.])\d{4,}\b(?!\s*(?:%|(?:chars?|tokens?|k|ms|s|lines?|rows?|files?|tests?)\b))/g
 const ID_KEY_RE = /\b(?!(?:UTF|SHA|ISO|MD|AES|RSA|TLS|SSL|HTTP|ECMA|RFC|GPT|TCP|UDP|IPV)-)[A-Z][A-Z0-9]{1,9}-\d+\b/g
@@ -100,12 +100,12 @@ const nameAfter = (t: string) => t.replace(NAME_AFTER_RE, (m, trig: string, sp: 
 // the OS build ("Darwin 25.6.0", "Linux 6.18.44-x", "Windows_NT 10.0.19045") says which machine; the family stays
 const OS_BUILD_RE = /\b(Darwin|Linux|Windows_NT|Windows|macOS)\s+\d[\w.+~-]*/g
 
-// anonymise: the whole rule set; name: only the home / user / project / path rules, for a file name (a date-slug draft name is long
+// anonymise: the whole rule set; name: only the home / user / project / path rules, for a file name
 export type Anonymiser = { anonymise: (t: string) => string; name: (t: string) => string; missed: (t: string) => string[] }
 
 const label = (n: number) => (n < 26 ? `project-${String.fromCharCode(65 + n)}` : `project-${n + 1}`)
 
-// project names -> project-A, project-B ... through a stable map kept locally (~/.lean-agent/.private/projects.map.json: it holds the
+// project names -> project-A, project-B ... through a stable map kept locally
 async function projectNames(h: Host, home: string): Promise<[string, string][]> {
   const names: string[] = []
   const extra: [string, string][] = []
@@ -135,7 +135,7 @@ async function projectNames(h: Host, home: string): Promise<[string, string][]> 
   return pairs.filter(([n]) => n.length >= 3).sort((a, b) => b[0].length - a[0].length)
 }
 
-// The branch names the machine knows: the worktree registry (keys `<project>/<branch>`, a key's `~2` suffix cut, and each entry's
+// The branch names the machine knows: the worktree registry
 async function branchNames(h: Host, home: string): Promise<[string, string][]> {
   const seen = new Map<string, string>()
   const add = (b: unknown) => {
@@ -175,7 +175,7 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
     t = t.replace(PUBLIC_REPO_RE, KEEP)
     // the user name: a word when short; a long one (6+ letters) also inside longer words (a host name like <name>box)
     if (userOk) t = t.replace(new RegExp(user.length < 6 ? `(?<![A-Za-z0-9])${esc(user)}(?![A-Za-z0-9])` : esc(user), 'gi'), '<user>')
-    // projects: names become a private token first, then their labels, so a label is never re-matched by a name (labels already in
+    // projects: names become a private token first, then their labels, so a label is never re-matched by a name
     t = t
       .split(LABEL_RE)
       .map((part, k) => {
@@ -205,7 +205,7 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
     t = t.replace(SCP_RE, '<url>').replace(EMAIL_RE, '<email>')
     t = t.replace(IP_RE, '<ip>').replace(HOST_RE, m => (HOST_OK.test(m) ? m : '<host>'))
     t = t.replace(GH_PATH, (m, org: string, repo?: string) => (ghKept(org, repo) ? m : 'github.com/<org>/<repo>'))
-    // branch names: the ones the machine knows first (before the project rule can change a name that holds a project's), then a worktree
+    // branch names: the ones the machine knows first (before the project rule can change a name that holds a project's)
     for (const [b, m] of branches) t = t.replace(branchRe(b), m)
     t = t.replace(WORKTREE_PATH_RE, (_m, p: string, rest: string) => p + maskBranchDir(rest))
     t = t.replace(AFTER_BRANCH_RE, (_m, lead: string, list: string) => lead + maskList(list))
@@ -220,7 +220,7 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
   }
   const name = (input: string): string => restore(names(input))
 
-  // the final check: names the rules that missed. Stricter than the rules on purpose (a user name inside a longer word, say).
+  // the final check: names the rules that missed. Stricter than the rules on purpose
   const missed = (text: string): string[] => {
     const t = hidden(text)
     const tn = t.replace(PUBLIC_REPO_RE, '')
@@ -282,7 +282,7 @@ const draftTitle = (raw: string): { text: string; at: number } => {
   if (at < 0) at = lines.findIndex(l => l.length)
   return at < 0 ? { text: '', at } : { text: lines[at]!.replace(/^#{1,6}\s+/, '').replace(/\s+/g, ' ').trim(), at }
 }
-// one row as a comparable key: sorted keys, the time normalised (a row copied between the two files may differ in both)
+// one row as a comparable key: sorted keys, the time normalised
 const rowKey = (r: Record<string, unknown>) => JSON.stringify(Object.keys(r).sort().map(k => [k, k === 'ts' ? tsOf(r) : r[k]]))
 // what a draft shows when it has no text to take a title from: its file name as words (no extension, no leading date)
 const nameWords = (file: string) => file.replace(/\.md$/i, '').replace(/^\d{4}-\d{2}-\d{2}[-_]?/, '').replace(/[-_]+/g, ' ').trim()
@@ -334,7 +334,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
       const body = t.at >= 0 ? raw.split('\n').filter((_, i) => i !== t.at).join('\n') : raw
       // the title is the draft's own first heading (anonymised as text, then cut)
       const title = t.text ? A(t.text).slice(0, 120).replace(/<[a-z]*$/, '') : an.name(nameWords(f.name)) || 'untitled draft'
-      // 1.0.35 (draftnote.ts): a draft is an OLD report: its version line and, when it differs from the installed one, the banner that says it may be fixed already
+      // 1.0.35 (draftnote.ts): a draft is an OLD report: its version line and, when it differs from the installed one
       log ??= await readChangelog(h, root)
       drafts.push({ raw: f.name, title, text: A(body), note: [VERSION_LINE.test(raw) ? '' : `Plugin version: lean-agent ${draftVersion(raw) ? verText(draftVersion(raw)!) : 'unknown'}`, A(draftBanner({ text: raw, title: t.text || title, installed, log }))].filter(Boolean).join('\n> ') })
     }
@@ -403,7 +403,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
     if (cur) cur.n++
     else ref.set(k, { text: t, agent, n: 1, ...(r.rule ? { rule: r.rule } : {}), ...(r.version ? { version: r.version } : {}) })
   }
-  // one line per job type: how many RUNS used their step budget (n), against how many refused calls, with the calls and brief sizes
+  // one line per job type: how many RUNS used their step budget (n), against how many refused calls
   const med = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)]! : 0)
   for (const [job, s] of steps) {
     const text = `step budget used by ${s.runs.size} ${job} run(s) (${s.rows} refused calls; budget ${s.budget} tool calls; median ${med(s.calls)} calls made${s.chars.length ? `; brief characters: median ${med(s.chars)}, largest ${Math.max(...s.chars)}` : '; brief size unknown'})`

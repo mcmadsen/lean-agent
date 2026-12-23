@@ -107,7 +107,7 @@ export function reportOf(cfg: Cfg): Report {
         continue
       }
       const near = nearestKey(l.path)
-      // a group name (desk, threads, ...) written as a bare key with a value that is not an object ({}, a text, a number, null, a list)
+      // a group name (desk, threads, ...) written as a bare key with a value that is not an object
       if (isContainer(l.path)) r.problems.push(`"${l.path}" is a group of settings (${l.path}.<name>) and must hold an object; ${l.value === null ? 'null' : Array.isArray(l.value) ? 'a list' : typeof l.value} is not read (it is kept: lean_config unset ${l.path} removes it)`)
       else r.problems.push(`unknown setting "${l.path}"${near ? `: did you mean ${near}?` : ''} (not read by any 1.0.x version; it is kept: lean_config unset ${l.path} removes it)`)
       r.keys.push(l.path)
@@ -361,7 +361,7 @@ export const textDiff = (want: string, got: string): string => {
   while (i < want.length && want[i] === got[i]) i++
   return `the text differs at character ${i + 1}: expected "${want.slice(Math.max(0, i - 10), i + 30)}", got "${got.slice(Math.max(0, i - 10), i + 30)}"`
 }
-// The desk's AskUserQuestion, after the user answered it: an Approve for the CANONICAL question of one live offer makes the change.
+// The desk's AskUserQuestion, after the user answered it
 type Q = { question?: unknown; options?: unknown; multiSelect?: unknown }
 export async function bindConfigAnswers(h: Host, questions: unknown, answers: unknown): Promise<string[]> {
   const qs: Q[] = Array.isArray(questions) ? (questions as Q[]) : []

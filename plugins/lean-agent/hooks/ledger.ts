@@ -2,7 +2,7 @@
 // module is the ONE reader: it understands both row schemas, folds rows into per-day aggregates kept in rollup.json, and
 // rotates the file. Nothing here ever deletes or rewrites a ledger row: rotation is a rename.
 //
-//   1.0 row:  {ts: ms, role, tN?, agentId?, agent?, model, in?, out?, cache_read?, cache_write?, usd}   (zero fields are left out)
+//   1.0 row:  {ts: ms, role, tN?, agentId?, agent?, model, in?, out?, cache_read?, cache_write?, usd}
 //   0.45 row: {ts: ISO string, model, role? (the worker role), thread?, project, usage: {input_tokens, cache_creation_input_tokens,
 //              cache_read_input_tokens, output_tokens}, cost_usd: number|null, ...} (about 2 KB each: the bulk of an old ledger)
 //
@@ -24,7 +24,7 @@ const dec = new TextDecoder()
 export const dayOf = (ts: number) => new Date(ts).toISOString().slice(0, 10)
 
 // ---- rows
-// effort / tmodel: a thread's row carries the effort and model the thread was started with (absent on older rows and on 0.45 rows)
+// effort / tmodel: a thread's row carries the effort and model the thread was started with
 export type Norm = { ts: number; role: string; tN: string; agent: string; model: string; in: number; out: number; cr: number; cw: number; usd: number; legacy: boolean; effort?: string; reffort?: string; tmodel?: string; fresh?: true }
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -183,7 +183,7 @@ const prune = (ro: Rollup, now: number) => {
 }
 
 // Bring the rollup up to date with every ledger file: only bytes past each file's offset are read. A file shorter than its
-// offset (truncated by hand) or a damaged rollup starts the whole fold again. Returns the rollup (also written when it changed).
+// offset (truncated by hand) or a damaged rollup starts the whole fold again. Returns the rollup
 // 1.0.48 (docs/timers.md "The render path"): the pane's view build is `renderOnly` (renderhost.ts): it never folds the ledger and never reads a tail of it by process (the field's
 // `tail -c +N` of 0.2 to 0.4 s per render, the ledger grows with every request of every session). What it reads is the SNAPSHOT of the last full read (the 15 s toast tick, a tool call,
 // a job: warmUsage in stats.ts), in memory; with none yet, the rollup.json file as it is, and no rows. A ledger of at most RENDER_READ_MAX bytes is still read whole by fs.read (one read).
@@ -378,7 +378,7 @@ async function appendNew(h: Host, path: string, rows: string[]): Promise<boolean
 // Returns {kept, months, moved, done}: the 1.0 rows of this month appended to ledger.jsonl (kept), those of a past month appended to their
 // ledger-YYYY-MM.jsonl (months), the 0.45 rows left in the file (moved), and the file rewritten with the 0.45 (and unreadable) rows only;
 // kept and months 0 = nothing to do; done false = the rows were copied but the rewrite failed (a retry does not append them twice: rows already in
-// ledger.jsonl are skipped). null = it was not safe (the file could not be read whole, or changed meanwhile): nothing was touched.
+// ledger.jsonl are skipped). null = it was not safe (the file could not be read whole
 // Order: stage the old rows (tmp), append the 1.0 rows, swap the file; a crash between the last two leaves the 1.0 rows in both files,
 // which the retry (the next start) repairs without a duplicate.
 async function splitLegacy(h: Host, home: string, name: string): Promise<{ kept: number; months: number; moved: number; done: boolean } | null> {

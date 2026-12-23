@@ -4,7 +4,7 @@
 //   when it changes the ranking, the 5 h window in one line, and one line of notes.
 // Numbers: usage tokens (usage.ts usageTokens: the ONE weighting). N days come from the rollup's thread x kind dimension (ledger.ts `tk`); the 5 h window from the ledger rows of the window
 // (usage.ts windowUsage: a tail read). The rollup is the snapshot: it is brought up to date by reading only the new bytes (ledger.ts syncRollup); a COLD rollup (never folded) is never folded
-// on the desk's path: a job (jobwork.ts budgetWork) folds it and writes ~/.lean-agent/budget-summary.json, and the call answers with the last snapshot and its age.
+// on the desk's path: a job (jobwork.ts budgetWork) folds it and writes ~/.lean-agent/budget-summary.json
 import { atomicWrite, homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { KINDS, addTo, dayOf, fileSize, kindOf, ledgerFiles, merge, syncRollup, zero } from './ledger'
@@ -200,7 +200,7 @@ export function groupsOf(rows: Consumer[], meta: Record<string, Meta>): Group[] 
   }
   return out.sort((a, b) => b.tokens - a.tokens || a.label.localeCompare(b.label))
 }
-// a group is shown when it changes the ranking: its total passes a thread that was ahead of the group's biggest thread
+// a group is shown when it changes the ranking
 export function movesRanking(g: Group, rows: Consumer[]): boolean {
   if (g.ids.length < 2) return false
   const own = new Set(g.ids)
@@ -342,7 +342,7 @@ export async function buildSummary(h: Host, ro: Rollup, o: { days?: number } = {
   return summaryLines({ seven, win, winFacts: win ? { ...info } : null, w, meta, n, weekPct: info.weekPct, extra }).join('\n')
 }
 
-// what the desk answers: the summary now (a warm rollup), or the last snapshot with its age and a started job (a cold one)
+// what the desk answers: the summary now (a warm rollup), or the last snapshot with its age and a started job
 export async function summaryText(h: Host, o: { days?: number; ask?: () => Promise<string> } = {}): Promise<string> {
   const now = await h.clock.now()
   const ro = await warmRollup(h, now)
@@ -356,7 +356,7 @@ export async function summaryText(h: Host, o: { days?: number; ask?: () => Promi
   return `no summary yet: the usage ledger has not been folded into the rollup, a job does that outside the desk${job ? `: ${job}` : ''}; ask again in a minute`
 }
 
-// the job's side (jobwork.ts budgetWork): fold the ledger (allowed here: a detached process), build the summary and keep it as the snapshot
+// the job's side (jobwork.ts budgetWork): fold the ledger (allowed here: a detached process)
 export async function refreshSummary(h: Host, o: { days?: number } = {}): Promise<string> {
   const now = await h.clock.now()
   const ro = await syncRollup(h, now)

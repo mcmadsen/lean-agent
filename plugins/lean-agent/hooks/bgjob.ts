@@ -1,7 +1,7 @@
 // The mod's side of the background jobs (docs/jobs.md, scripts/bgjob-core.mjs, scripts/job.mjs). The rule: the desk's mod does only O(milliseconds) of work per hook, tool
 // call and timer. A heavy step (worktree analysis, prune, cleanup, selftest, feedback export) is a detached node process; the mod
 //   - STARTS it (askJob: one process spawn that returns at once; it waits only for a job that writes the same state: GROUPS) or answers from a fresh finished one,
-//   - READS its progress from a small pointer file and the ends from jobs/ended.json (jobTick) for the pane's Health and ONE notice per job,
+//   - READS its progress from a small pointer file and the ends from jobs/ended.json
 //   - SHOWS it (`lean_doctor job [id]`).
 import { SILENT, recentFailure, running, jobLine, jobListText, jobText, pointerFile, effective, freshJob, lastDone, POINTER_MAX, readJob, readPointer, startJob, ageText, stepText, cancelHint, cancelJob, jobsDir, endedFile, ID_RE } from '../scripts/bgjob-core.mjs'
 import type { Job, Pointer } from '../scripts/bgjob-core.mjs'
@@ -27,7 +27,7 @@ export async function busyText(h: Host, kind = 'prune'): Promise<string | null> 
   const cur = await running(h as any, await homeDir(h), Number(await h.clock.now()), kind)
   return cur ? 'job ' + cur.id + ' (' + name(cur.kind) + ') is running: ' + stepText(cur) + '; your order is not used: ask again when it has finished (show job ' + cur.id + '; ' + cancelHint(cur.id) + ')' : null
 }
-// "started j7 ..." (a job starts and the call returns at once), the fresh result of an earlier job, or the progress of the one that runs
+// "started j7 ..." (a job starts and the call returns at once), the fresh result of an earlier job
 export async function askJob(h: Host, o: Ask): Promise<{ text: string; id?: string; started?: boolean; fresh?: boolean }> {
   const home = await homeDir(h)
   const now = Number(await h.clock.now())
@@ -89,7 +89,7 @@ const TOLD = (home: string) => `${jobsDir(home)}/told.json`
 const FINAL = ['done', 'error', 'interrupted']
 const quiet = (e: any): boolean => SILENT.includes(String(e.kind)) || (e.kind === 'check' && e.key === 'pane') // (the live-thread index, the pane's own check: nobody needs to hear of them)
 
-// at most: two stats; a read of at most 4 KB when the pointer or jobs/ended.json changed; for each end not told yet: its job file once (a finished one) and the told mark.
+// at most: two stats; a read of at most 4 KB when the pointer or jobs/ended.json changed; for each end not told yet
 // The ends: the pointer's when a reader judges it over (no pid, process gone), and ended.json's rows
 export async function jobTick(h: Host): Promise<{ notices: string[]; toast?: string }> {
   const home = await homeDir(h)
@@ -127,7 +127,7 @@ export async function jobTick(h: Host): Promise<{ notices: string[]; toast?: str
     const j: any = x.state === 'done' || x.kind === 'prcheck' ? await readJob(h as any, home, x.id) : null
     const own = x.state === 'done' ? j?.result?.notices : null
     toast = jobLine(x, now)
-    // 1.0.67: a pressed PR check: its report goes to the desk instead of the notice line (a queue that cannot be written: the notice stays)
+    // 1.0.67: a pressed PR check: its report goes to the desk instead of the notice line
     if (x.kind === 'prcheck' && j?.args?.report) {
       const text = x.state === 'done' ? j.result?.report : failedReport(j.args.report, Number(x.finished) || now, String(x.error ?? x.state))
       if (text && (await queueReport(h, { id: `${x.id}.${j.started}`, text: String(text) }).then(() => true, () => false))) continue

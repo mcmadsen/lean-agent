@@ -1,11 +1,11 @@
 // The review LESSON STORE: the learned review checklist ("things human reviewers caught that an automated review missed") and the list of
 // existing shared helpers ("reuse these before adding new code with the same job"), per project, outside rules/*.md on purpose: 0.45
 // kept hundreds of such lines in two cards (review-checklist, shared-helpers), the rule caps (25 lines / 2000 chars) cannot hold them, and a
-// review wants the lines that fit THIS change, not all of them. One JSON line per lesson in ~/.lean-agent/<project>/review-lessons.jsonl.
+// review wants the lines that fit THIS change, not all of them
 //   - import: the 0.45 layouts (library/<project>/cards.json, <project>/review-learned.json with its `_lessons` registry, the batch log, the
 //     learned-threads list) are copied to legacy-0.45/lessons-<project>/ and their live lines imported once (idempotent, originals stay);
 //   - selection (scripts over models): reviewLessons() picks, deterministically and without a model, the lines whose paths/globs match the
-//     changed files, whose helper symbol occurs in the diff, or whose keywords occur in the diff / goal, grouped by topic and capped;
+//     changed files, whose helper symbol occurs in the diff, or whose keywords occur in the diff / goal
 //   - learning: learnLessons / removeLesson / undoLessons / verifyLessons keep the store
 import { appendJsonl, atomicWrite, homeDir, leanDir, mkdirp, readJson, readJsonl } from './state'
 import type { Host } from './state'
@@ -89,7 +89,7 @@ const split = (t: string) => t.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[
 export const wordsOf = (t: string): string[] => (split(t).match(/[A-Za-z][A-Za-z0-9]{2,}/g) ?? []).map(stem).filter(w => w.length >= 3 && !STOP.has(w))
 const isStrong = (k: string) => /[A-Z_.\/]/.test(k)
 const SYMBOL = /\b[a-z]+[A-Z][A-Za-z0-9]*\b|\b[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*\b|\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g
-// keywords of a lesson: symbols and file names as they are written (strong), plus up to 10 plain word stems (weak, lowercase)
+// keywords of a lesson: symbols and file names as they are written (strong), plus up to 10 plain word stems
 export function keywordsOf(text: string, name = ''): string[] {
   const strong: string[] = []
   const add = (s: string) => { if (s.length >= 3 && !strong.includes(s)) strong.push(s) }
@@ -113,8 +113,8 @@ export const wset = (t: string) => new Set(t.toLowerCase().match(/[a-z0-9]{3,}/g
 const sameText = (a: string, b: string) => { const f = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').replace(/[\s.!?;:,]+$/, '').trim(); return f(a) === f(b) }
 export const similar = (a: string, b: string, cut = 0.6) => jaccard(wset(a), wset(b)) >= cut
 // Pre-filters for "is this line already said elsewhere": word overlap alone misses a line that is worded differently or sits inside a doc
-// section, and passes a line that shares only filler. These two are cheap hints (the writer still reads the owner file and decides):
-// the share of a's meaningful words (stems, no filler) that b holds, and the names (symbols, paths, `code`) a line mentions.
+// section, and passes a line that shares only filler. These two are cheap hints
+// the share of a's meaningful words (stems, no filler) that b holds, and the names
 export const contained = (a: string, b: string | Set<string>): number => {
   const x = new Set(wordsOf(a))
   if (!x.size) return 0
@@ -146,7 +146,7 @@ export async function readLessons(h: Host, project: string): Promise<Lesson[]> {
   return (await readJsonl<Lesson>(h, lessonFile(await homeDir(h), project))).filter(valid)
 }
 // 1.0.57: lessons committed in the repo (.lean-agent/lessons/*.md): reviewlessonsrepo.ts registers their reader here (no import cycle).
-// They join the local store's live lines, a line the store already holds (same or near-same text) once; ids REPO_ID + n, shown #r<n>.
+// They join the local store's live lines, a line the store already holds (same or near-same text) once
 export type RepoSource = (h: Host, repo: string, ref: string) => Promise<Lesson[]>
 let repoSource: RepoSource | null = null
 export const setRepoLessons = (f: RepoSource): void => { repoSource = f }
@@ -181,7 +181,7 @@ async function logBatch(h: Host, home: string, project: string, ops: Op[], ts: n
 }
 
 // ---- path validation: a lesson's `paths` must be path GLOBS that the repository's own files can match
-// pathsIn() reads paths out of the line's words, so an identifier ("vaultId/groupId") or a phrase ("fail-open/fail-closed") used to land in
+// pathsIn() reads paths out of the line's words, so an identifier ("vaultId/groupId") or a phrase
 // `paths` and never matched a changed file. At learn time (and in lessons-check / lessons-repair) every path is checked: syntax first, then
 // against `git ls-files` (case-insensitive); the rest is DERIVED by script from the finding's file or from the words matched against file names.
 const GLOB_EXAMPLE = 'e.g. src/auth/** or src/lib/dates.ts'
@@ -260,7 +260,7 @@ export function settlePaths(l: Lesson, files: string[] | null, ex: PathExtra = {
   return { ok: true, notes }
 }
 
-// ---- learning: add (near-duplicates skipped, a helper's name updates its line), replace, remove, undo, list -----------------
+// ---- learning: add (near-duplicates skipped, a helper's name updates its line), replace, remove, undo
 // `files`: the repo's file list (git ls-files) the paths are checked against; null = no repo, syntax only
 export type LearnIn = { checklist?: unknown[]; helpers?: unknown[]; replace?: unknown[]; source?: string; files?: string[] | null }
 export type LearnOut = { added: string[]; updated: string[]; skipped: string[]; refused: string[]; unpathed: string[]; notes: string[] }
@@ -293,7 +293,7 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const hit = live(all).map(l => ({ l, s: jaccard(wset(l.text), wset(o)) })).filter(x => x.s >= 0.7).sort((a, b) => b.s - a.s || a.l.id - b.l.id)[0]
       if (hit) { upd(hit.l, n); out.updated.push(`corrected #${hit.l.id}: ${n}`) } else out.skipped.push(`replace: no line like "${o.slice(0, 60)}"`)
     }
-    // an explicit scope on a line that is already live CHANGES that line's scope ({text, broad: true} widens it to paths [])
+    // an explicit scope on a line that is already live CHANGES that line's scope
     const rescope = (l: Lesson, ex: PathExtra) => {
       const was = l.broad ? 'broad (paths [])' : l.paths.join(', ') || 'no path'
       const next: Lesson = { ...l, paths: [...l.paths], broad: l.broad }
@@ -336,7 +336,7 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const ex: PathExtra = typeof c === 'string' ? {} : { file: typeof o.file === 'string' ? o.file : undefined, paths: Array.isArray(o.paths) ? o.paths.filter((x: unknown): x is string => typeof x === 'string') : undefined, broad: o.broad === true }
       // an explicit scope = broad: true or a non-empty paths array
       const scoped = ex.broad === true || !!ex.paths?.length
-      // a scope is changed (or a removed line revived) only for the SAME text (lower case, whitespace collapsed, trailing punctuation off)
+      // a scope is changed (or a removed line revived) only for the SAME text
       const same = (a: string) => sameText(a, t)
       const there = live(all).find(l => same(l.text)) ?? live(all).find(l => similar(l.text, t))
       if (there) {
@@ -429,7 +429,7 @@ async function git(h: Host, repo: string, ...a: string[]): Promise<string | null
     return null
   }
 }
-// The refs of a checkout a helper may be found on (HEAD, origin/HEAD, main, master: those that exist) and their file lists.
+// The refs of a checkout a helper may be found on
 type Tree = { refs: string[]; files: Map<string, string[]> }
 async function treeOf(h: Host, repo: string): Promise<Tree> {
   const refs: string[] = []
@@ -565,7 +565,7 @@ export async function reviewLessons(h: Host, project: string, changedPaths: stri
     used += cost
   }
   // The general slice (config review.lessonsFallback, default 2 per topic, at most 6 in all): a checklist line with no path or keyword hit is
-  // not lost; the newest ones of each topic join the offered set, inside the same budget and topic caps, marked "(general)".
+  // not lost; the newest ones of each topic join the offered set, inside the same budget and topic caps
   const perFallback = o.fallback ?? cfg.fallback
   if (perFallback > 0) {
     const have = new Set(picked.map(p => p.l.id))
@@ -663,7 +663,7 @@ export async function noteOffered(h: Host, project: string, sha: string, scope: 
   } catch { /* the note is evidence, never a reason to fail a prepare */ }
 }
 // "lessons offered: #590, #594 (2 of 597)" (per area: "[area-1] ..."), "lessons: none offered (why)", or "lessons: not offered" (a visible WARNING)
-// when no prepare brief of that sha carried the block (the thread skipped prepare's brief). sha '' = the newest prepare of the project
+// when no prepare brief of that sha carried the block (the thread skipped prepare's brief)
 export async function offeredLine(h: Host, project: string, sha = '', scope = ''): Promise<string> {
   const all = await offers(h, project)
   const key = sha && all[sha] ? sha : sha ? '' : Object.keys(all).sort((a, b) => (all[b]?.ts ?? 0) - (all[a]?.ts ?? 0))[0] ?? ''

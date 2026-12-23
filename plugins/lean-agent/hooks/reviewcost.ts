@@ -1,6 +1,6 @@
 // What a review is expected to use, from the usage ledger: the median usage tokens (usage.ts: weighted) of the reviewer passes earlier threads of this project ran
 // (one pass = every request of one reviewer subagent), else a stated default. No model decides this; the text is for the thread and the user
-// to see BEFORE the reviewer agents are started (four reviewer passes at one checkpoint used a big share of one window).
+// to see BEFORE the reviewer agents are started
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { LEDGER, fileSize, readFrom } from './ledger'
@@ -20,7 +20,7 @@ export function median(xs: number[]): number {
 
 // one reviewer pass of the ledger: ts0 = its first request, ts = its last
 export type Pass = { tN: string; ts0: number; ts: number; tokens: number; requests: number; models?: string[] /* the models the ledger says served it (1.0.57) */ }
-// every reviewer pass found in the ledger text for `project`, newest passes last (`project` of a row = its thread's project)
+// every reviewer pass found in the ledger text for `project`, newest passes last
 export async function reviewerPasses(h: Host, project: string, text: string): Promise<Pass[]> {
   const home = await homeDir(h)
   const w = await weightsOf(h)

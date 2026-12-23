@@ -1,5 +1,5 @@
 // THE PR TEXT GATE (1.0.56): the thread side of prmention.ts (pure). Reads the thread's own work item (thread.json `workItem`: the Task or Bug; `source`: the story or report it came from),
-// the types / parent of the items a text mentions (read-only Azure DevOps GETs, injectable), and config `prs.checkText`
+// the types / parent of the items a text mentions (read-only Azure DevOps GETs, injectable)
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { readerOf } from './deskactions'
@@ -53,7 +53,7 @@ export async function threadItems(h: Host, thread: string): Promise<{ own: Ref |
   return { own: ok(t?.workItem), source: ok(t?.source) }
 }
 
-// the checker's inputs for one thread and the texts it will look at: the own item, its parent and source, the types of the other items mentioned
+// the checker's inputs for one thread and the texts it will look at: the own item, its parent and source
 export async function contextFor(h: Host, thread: string, host: PrHost, texts: string[], read: ItemReader = azItemReader(h)): Promise<{ mc: MentionCtx; rc: RequiredCtx }> {
   const { own, source } = await threadItems(h, thread)
   const org = own?.org ?? source?.org
@@ -105,7 +105,7 @@ export async function requiredFor(h: Host, thread: string, host: PrHost): Promis
   }
 }
 
-// the PR host of the thread's checkout (`git remote get-url <remote>`) and the required lines, filled: what a PR skeleton / draft needs
+// the PR host of the thread's checkout (`git remote get-url <remote>`) and the required lines, filled
 export async function hostAndRequired(h: Host, thread: string, dir: string, remote = 'origin'): Promise<{ host: PrHost; required: string[] }> {
   try {
     const r = dir.startsWith('/') ? await h.process.run(['git', '-C', dir, 'remote', 'get-url', remote], { timeoutMs: 10_000 }).catch(() => null) : null

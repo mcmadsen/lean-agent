@@ -5,7 +5,7 @@
 //   WORK:     a verb of VERBS, then (within WORK_GAP characters, same sentence) an object of OBJECTS      "fix the comments on PR 42"
 //   EXPLICIT: a word of EXPLICIT_LEAD, then (within the gap) a word of EXPLICIT_OBJECT                    "go ahead with the replies" / "allow writes"
 //   COMMAND:  the prompt starts with a command of COMMANDS (the user typed `/lean-agent:allow t3 42`: the command is the explicit way)
-// A verb right after a negation (NEGATION, up to NEG_GAP characters before it) does not count ("don't fix the comments").
+// A verb right after a negation (NEGATION, up to NEG_GAP characters before it) does not count
 export const WORK_GAP = 80
 export const NEG_GAP = 24
 export const VERBS = ['fix', 'fixes', 'fixing', 'resolve', 'resolves', 'resolving', 'address', 'addresses', 'addressing', 'answer', 'answers', 'answering', 'reply to', 'reply on', 'reply', 'replies to', 'handle', 'handles', 'handling', 'respond to', 'responding to', 'respond', 'close', 'closing', 'update', 'updating', 'deal with', 'dealing with', 'take care of', 'sort out', 'work through', 'go through']
@@ -18,7 +18,7 @@ export const COMMANDS = ['/lean-agent:allow', 'lean-agent:allow', '/allow', 'all
 export const SOFT_WORDS = ['please', 'pls', 'get this done', 'get it done', 'get that done', 'lets get this done', "let's get this done", 'go ahead', 'go on', 'handle', 'handle it', 'finish', 'finish it', 'finish this', 'take it from here', 'carry on', 'proceed', 'do it', 'sort it']
 const FORGE_URL = /https?:\/\/[^\s<>"']*\/(?:pullrequest|pull|_workitems\/edit)\/\d{1,9}/i
 // A TYPED answer in the desk's dialog ("Other": the user's own words to that exact question, read from the tool result): a clear approval counts as the Approve
-// press for that request id. The text is refused as a whole when it carries any REFUSE word (a negation, a wish to change or wait) or is longer than TYPED_MAX;
+// press for that request id. The text is refused as a whole when it carries any REFUSE word
 // "always" / "allow" in it is the fourth choice (allow this kind on this PR for 24 h). Anything else is free text
 export const APPROVE_WORDS = ['approve', 'approved', 'yes', 'yep', 'yeah', 'ok', 'okay', 'go ahead', 'do it', 'always approve', 'allow', 'allowed', 'fine', 'sure']
 export const ALWAYS_WORDS = ['always', 'allow']
@@ -62,7 +62,7 @@ export function instructionIn(text: string): string | null {
   return null
 }
 
-// the user asks for a NEW work item ("create a bug for the flaky test", "open a task for it"): the words a work item CREATE rests on
+// the user asks for a NEW work item ("create a bug for the flaky test", "open a task for it")
 export const CREATE_VERBS = ['create', 'creating', 'open', 'file', 'raise', 'add', 'make', 'log', 'write up']
 export const CREATE_OBJECTS = ['work item', 'workitem', 'work items', 'ticket', 'bug', 'task', 'user story', 'story', 'issue']
 const CREATE = new RegExp(`(?<![\\w-])(${alt(CREATE_VERBS)})(?![\\w-])[^.!?\\n]{0,${WORK_GAP}}?(?<![\\w-])(${alt(CREATE_OBJECTS)})(?![\\w-])`, 'gi')

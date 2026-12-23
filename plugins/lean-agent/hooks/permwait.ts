@@ -3,7 +3,7 @@
 // ask with; here it only LISTENS: the hook passes the event on unchanged, nothing is allowed or denied by it) and records the tool and the first 200 characters of the
 // command in <thread folder>/permission-wait.json. The card reads that file only for a thread that is waiting (no scan of every thread), says
 //   "t85 waits for your permission: rg -n ... (answered at the desk: ask it what it can do)"
-// and, when the command is a read-only class of the allow table (threadallow.ts), names the one typed step that stops the same ask: `lean_thread allow-rule t85 search`.
+// and, when the command is a read-only class of the allow table (threadallow.ts)
 // The record is display state: it ends at the thread's next completed tool call
 import { ALLOW_CLASSES, ALLOWS, segmentsOf } from './threadallow'
 import { atomicWrite, homeDir, readJson, threadsDir } from './state'

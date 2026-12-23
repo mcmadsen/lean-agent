@@ -26,7 +26,7 @@ export function requestSentence(text: string): string | null {
 export const PROSE_REPLY = 'that read like a request for the user: use lean_ask (a question) or lean_report with `action` (a write needing approval); the desk has been told'
 export const questionText = (id: string, sentence: string): string => `${id} seems to wait for your answer: ${sentence}`
 
-// The thread's open question lines (questions.jsonl without a row in answers.jsonl): a thread that has one asked with lean_ask already.
+// The thread's open question lines (questions.jsonl without a row in answers.jsonl)
 async function hasOpenQuestion(h: Host, home: string, id: string): Promise<boolean> {
   const qs = await readJsonl<{ from?: string }>(h, `${leanDir(home)}/questions.jsonl`)
   const done = new Set((await readJsonl<{ q: number }>(h, `${leanDir(home)}/answers.jsonl`)).map(a => a.q))

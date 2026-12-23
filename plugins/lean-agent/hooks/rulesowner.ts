@@ -1,5 +1,5 @@
 // The rules PR extends what a repo already has (rulespr.ts uses this): which file owns the code a learned rule is about, where a new
-// file may go, and which learned lines are worth a team file at all. Everything here is deterministic and pure (data in, data out):
+// file may go, and which learned lines are worth a team file at all. Everything here is deterministic and pure
 // no model, no read of the repo. A model only judges what is left when the thread writes the lines.
 import { globRe, pathsIn } from './rules'
 import { similar } from './reviewlessons'
@@ -157,7 +157,7 @@ export function notNeeded(text: string): string {
   return ''
 }
 export type LineVerdict = { decision: 'keep' | 'drop'; why: string; evidence: Evidence; from: string }
-// the gate for a line that is not a duplicate, not stale and not unsafe: F (evidence) and D, E (the needed? test) of the field report
+// the gate for a line that is not a duplicate, not stale and not unsafe: F (evidence) and D, E
 export function gate(text: string, lessons: Lesson[]): LineVerdict {
   const e = evidenceOf(text, lessons)
   const note = sessionNote(text)

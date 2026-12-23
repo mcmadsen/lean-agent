@@ -28,7 +28,7 @@ export const INDEX_KINDS: readonly Kind[] = ['rule', 'preference', 'correction']
 // who is asking: the user at the prompt, the desk, or a thread (a thread may only remember for itself, its project or a task)
 export type Ctx = { role: 'desk' | 'thread'; id?: string; project?: string; tasks?: string[]; projects?: string[] }
 export type FullCand = { id: string; text: string; why: string }
-// a refused add because the scope is full: everything the desk needs to ask (memoryfull.ts) and to save after the answer
+// a refused add because the scope is full: everything the desk needs to ask
 export type FullInfo = { scope: string; held: number; cap: number; key: string; cands: FullCand[]; req: { text: string; kind?: string; trigger?: string; output?: string } }
 export type Out = { ok: boolean; text: string; id?: string; ask?: boolean; item?: Item; full?: string /* the scope that refused an add because it is full */; pend?: FullInfo }
 
@@ -235,7 +235,7 @@ export async function addItem(h: Host, home: string, req: AddReq, ctx: Ctx): Pro
   })
 }
 
-// the user's own typed words ask for this text to be remembered (a recent prompt that starts with the remember command, or says "remember", and overlaps the text)
+// the user's own typed words ask for this text to be remembered
 async function userCommanded(h: Host, text: string): Promise<boolean> {
   const mine = words(text)
   return (await recentPrompts(h).catch(() => [])).some(p => /(^|\s)(\/(lean-agent:)?remember|remember)\b/i.test(p.text.slice(0, 80)) && overlap(mine, words(p.text)) >= 0.6)
@@ -363,7 +363,7 @@ export async function touch(h: Host, home: string, ids: string[]): Promise<void>
   }).catch(() => undefined)
 }
 
-// ---- the four cleanup groups (1.0.52): rules of closed threads, expired rules, duplicates, unconfirmed old candidates
+// ---- the four cleanup groups (1.0.52): rules of closed threads, expired rules, duplicates
 export type Group = 'closed' | 'expired' | 'duplicate' | 'unconfirmed'
 export const GROUPS: readonly Group[] = ['closed', 'expired', 'duplicate', 'unconfirmed']
 export type RetireCand = { id: string; scope: string; text: string; group: Group; why: string }

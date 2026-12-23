@@ -25,10 +25,10 @@ export function planText(p: Plan, changed: boolean): string {
   return `prepare: NOT started: ONE PLAN, ONE QUESTION${changed ? ' (the plan changed since the user said yes: this one needs a new answer)' : ''}.\nPLAN: ${sum}.${extra.length ? `\n${extra.join('\n')}` : ''}\nWhy it stops (every limit, all lifted by the same yes):\n${p.limits.map(l => `- ${core(l)}`).join('\n')}\nAsk the user NOW, once: lean_ask ${JSON.stringify(q.slice(0, 900))} with options ["yes, start","no, skip"]. After the yes run prepare again with confirm: true and the SAME ref, base and level: that one yes covers the cost, the range check, the forge file count, a held review and the ${r} restart${r === 1 ? '' : 's'}; do not ask again and do not restart for any of them (a changed base or head, area count or cost class prints a NEW plan). After a no, skip the review. Never confirm on your own.`
 }
 
-// null = go on (nothing to ask, or the user's yes is for exactly this plan); a string = prepare's reply. `confirm`: the call said confirm: true.
+// null = go on (nothing to ask, or the user's yes is for exactly this plan); a string = prepare's reply. `confirm`
 // The forge's file-count stop ("wrong range") is lifted only by a yes to a plan that LISTED it for this very range: `forge` marks a plan that carries it. A bare confirm with no stored plan
 // keeps its 1.0.49 meaning for the cost and range limits, never for this one. `scoped` (an area pass of a confirmed review) carries the parent plan's range (mb, head): a confirmed plan of
-// that range covers it without a new question (its areas, passes and cost are the parent's), an unconfirmed one is judged like any prepare.
+// that range covers it without a new question (its areas, passes and cost are the parent's)
 const rangeOf = (p: Pick<Plan, 'mb' | 'head'>): string => `${p.mb}|${p.head}`
 export async function planStop(h: Host, thread: string, p: Plan & { forge?: boolean; scoped?: boolean }, confirm: boolean): Promise<string | null> {
   if (!p.limits.length) return null
@@ -40,7 +40,7 @@ export async function planStop(h: Host, thread: string, p: Plan & { forge?: bool
   const forgeOk = !p.forge || (await get(`${key(thread)}.forge`)) === range // the stored plan (the one the user was asked) listed the forge limit for this range
   if (confirm && (!asked || asked === fp) && forgeOk) {
     await h.store.set(`${key(thread)}.ok`, range).catch(() => undefined) // the user's yes for this range: its area passes are not asked again
-    return null // the yes is for this very plan, or no plan was asked before (a confirm made first keeps its 1.0.49 meaning: the call itself is the user's word)
+    return null // the yes is for this very plan, or no plan was asked before
   }
   await h.store.set(key(thread), fp).catch(() => undefined)
   await h.store.set(`${key(thread)}.forge`, p.forge ? range : '').catch(() => undefined)

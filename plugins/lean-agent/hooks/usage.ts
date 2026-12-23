@@ -1,6 +1,6 @@
 // Usage tokens (1.0.33): the ONE unit lean-agent counts work in. The plan limits are the 5 h window and the 7 d window, not dollars, so every budget,
 // card and stat is in weighted "usage tokens" (input-equivalent):
-//   tokens = input + 1.25 x cache write + 0.1 x cache read + 5 x output     (config budget.weights {input, cacheWrite, cacheRead, output} moves the factors)
+//   tokens = input + 1.25 x cache write + 0.1 x cache read + 5 x output
 // The numbers are the ones the ledger rows already carry (budget.ts record: the usage of every model request); the raw sums are always kept next to the
 // weighted ones ("raw" in `lean_doctor stats`). Two scopes: the CURRENT 5 h WINDOW (since the reset time the engine reports minus 5 h, else a rolling 5 h) and
 // ALL TIME (since config budget.since, default the first usage the mod has; `lean_config set budget.since today` starts again)
@@ -35,7 +35,7 @@ export function addRaw(into: Raw, r: Raw): Raw {
   return into
 }
 
-// config budget.weights: each factor a finite number of at least 0, else its default (a half-written object keeps the other defaults)
+// config budget.weights: each factor a finite number of at least 0, else its default
 export function weightsFrom(v: unknown): Weights {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
   const f = (k: keyof Weights): number => (typeof o[k] === 'number' && Number.isFinite(o[k] as number) && (o[k] as number) >= 0 ? (o[k] as number) : DEFAULT_WEIGHTS[k])
@@ -100,7 +100,7 @@ export async function windowInfo(h: Host): Promise<WindowInfo> {
 
 const TAIL_BYTES = 4_000_000 // a 5 h window is a few thousand rows (about 150 bytes each)
 const MAX_FILES = 3
-// the ledger rows at or after `since`, from the tail of ledger.jsonl (and the newest rotated file when the live one starts inside the span)
+// the ledger rows at or after `since`, from the tail of ledger.jsonl
 export const rowsSince = async (h: Host, since: number): Promise<Norm[]> => (await rowsSinceX(h, since)).rows
 // reached: the read got back past `since` (an older row was seen, or every file was read whole), so no row at or after it is missing
 export async function rowsSinceX(h: Host, since: number): Promise<{ rows: Norm[]; reached: boolean }> {
@@ -161,7 +161,7 @@ async function rowsSinceRead(h: Host, home: string, since: number): Promise<{ ro
 // ---- a thread's OWN usage
 // Ledger rows carry the thread id (tN) of the session that made the request: a thread's own session, its restarts and its subagents; the desk and plain sessions
 // have none. A thread id can be handed out AGAIN (a removed folder): the new thread must not inherit the old holder's rows, so a thread counts only rows from its
-// own creation on (thread.json `created`). 1.0.33 summed every kept day of the id (budgetthread.ts threadTotals): a thread that reused an id started "over budget".
+// own creation on (thread.json `created`). 1.0.33 summed every kept day of the id (budgetthread.ts threadTotals)
 // `only` (1.0.41): just these ids (the threads that have usage rows in the window)
 export async function threadCreated(h: Host, only?: Iterable<string>): Promise<Record<string, number>> {
   const home = await homeDir(h)
@@ -239,7 +239,7 @@ export async function allTimeUsage(h: Host): Promise<AllTime> {
     for (const [dst, src] of [[s.byRole, ps.byRole], [s.byKind, ps.byKind], [s.byThread, ps.byThread]] as const) for (const [k, t] of Object.entries(src)) bump(dst, k, t.raw, t.requests, w)
     if (part.length) days++
   }
-  // history older than the rollup keeps (KEEP_DAYS) is one block of totals: counted when the start is on or before its first day
+  // history older than the rollup keeps (KEEP_DAYS) is one block of totals
   if (ro.old && since <= Date.parse(`${ro.old.from}T00:00:00Z`)) addTally(s.total, rawOfAgg(ro.old.t), ro.old.t[5] ?? 0, w)
   return { ...s, since, fromConfig: cfgSince !== null, weights: w, first, days }
 }

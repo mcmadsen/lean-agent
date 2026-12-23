@@ -19,7 +19,7 @@ import { stepLines } from './deliverledger'
 const STEPS_HEAD = '## Finished steps (recorded by the mod: do not redo them)'
 import { oldWorkersNote, readWorkers } from './oldworkers'
 
-export const REPORT_DIGESTS = 3 // 1.0.27: the restart prompt carries the last 3 reports as digests (state, first 200 characters, file path), the rest is a count
+export const REPORT_DIGESTS = 3 // 1.0.27: the restart prompt carries the last 3 reports as digests (state, first 200 characters, file path)
 export const DIGEST_CHARS = 200
 export const SNAPSHOT_MAX = 1_500 // chars of the state snapshot in the prompt (the file has the rest)
 export const PREFLIGHT_MAX = 800 // chars of the preflight in the prompt
@@ -31,7 +31,7 @@ const flat = (s: string) => s.replace(/\r/g, '').trim()
 const cut = (s: string, n: number, tail = false) => (s.length <= n ? s : tail ? '…' + s.slice(s.length - n) : s.slice(0, n) + '…')
 
 // The reports of one thread, oldest first: the LAST 3 as digests (state, first 200 characters, the file with the full text when cut), older ones
-// only counted (the head says `lean_thread report tN`). `pathOf`: where the FULL text of a report is (desk/reports/<file>).
+// only counted (the head says `lean_thread report tN`). `pathOf`: where the FULL text of a report is
 // `cutRecs` are the reports whose line was cut (the caller makes sure their file exists).
 export function reportHistory(recs: DeskRec[], pathOf?: (r: DeskRec) => string): { lines: string[]; omitted: number; cutRecs: DeskRec[] } {
   const cutRecs: DeskRec[] = []
@@ -87,7 +87,7 @@ export function waitingLead(recs: DeskRec[]): string | null {
 }
 
 // A text the desk gave to restart / reopen / start / wake / resume (threads.ts queues it flagged `instr`) is the LAST part of the first prompt, after
-// the handover, under this heading, and the task-first line points at it. It is never cut with the handover (it is added after the cap).
+// the handover, under this heading, and the task-first line points at it. It is never cut with the handover
 export const INSTR_HEAD = 'New instructions from the desk (newer than the handover above; they win where they differ):'
 export const INSTR_EACH = 12_000
 export const INSTR_LEAD = 'New instructions from the desk are at the END of this prompt: read them first; they are newer than everything else here and win where they differ.'
@@ -105,7 +105,7 @@ export function flagForeignPaths(brief: string, id: string): string {
   return brief.replace(/[^\s()'"`,;[\]]*\bthreads\/t(\d+)(?:\/[^\s()'"`,;[\]]*)?/g, (m, n: string) => (`t${n}` === id ? m : `${m} ${FOREIGN_NOTE}`))
 }
 export const timeText = (ts: number): string => (Number.isFinite(ts) ? `${new Date(ts).toISOString().slice(0, 16).replace('T', ' ')}Z` : '?')
-// every message the desk sent the thread after its start (queued, delivered, the text of a restart / wake / resume), newest last, each with its time.
+// every message the desk sent the thread after its start (queued, delivered, the text of a restart / wake / resume)
 // `rows`: the thread's inbox.jsonl, `queued`: what is queued now (not yet in the file when the caller runs before the write); `instr`: the texts of
 // THIS start, which the prompt carries whole at its end (a pointer here, not a second copy).
 export function corrections(rows: Inbox[], queued: Inbox[], created: number): { lines: string[]; older: number } {
@@ -121,7 +121,7 @@ export function corrections(rows: Inbox[], queued: Inbox[], created: number): { 
 
 // ---- what a replaced session leaves open (1.0.31)
 // User corrections not yet answered: a message the desk sent this thread (queued, delivered or already read by the OLD session) that no report of the thread
-// answered since (a report is newer than it). They head the new session's first prompt: the old session may have read one and replaced itself before acting.
+// answered since (a report is newer than it). They head the new session's first prompt
 // Not an FYI / status check, and not the text given to THIS start (it is at the END of the prompt).
 export const UNANSWERED_MAX = 5
 export const UNANSWERED_EACH = 240
@@ -139,7 +139,7 @@ export const unverifiedLine = (at: number): string =>
 
 // ---- the pull mode (1.0.27): config.json `handover.mode`
 // "core" (default): the first prompt holds ONLY what changes behaviour (about CORE_TOKENS), script-built; the rest is a pull list of one-line
-// commands with sizes (pull.ts: `lean_run {pull}` returns a section, not the whole store). "full": the bounded prompt (handoverTokens).
+// commands with sizes (pull.ts: `lean_run {pull}` returns a section, not the whole store). "full": the bounded prompt
 export type HandoverMode = 'core' | 'full'
 export const CORE_TOKENS = 1_500
 export const CORE_BRIEF = 600 // characters of the brief in the core prompt
@@ -197,7 +197,7 @@ export async function buildHandover(h: Host, home: string, t: Thread, why: strin
   if (unv && !preview) await markUnverified(h, home, t.id, { at: now, sid: t.sid })
   // the replaced session's running background workers cannot report to the new one (oldworkers.ts)
   const oldWorkers = oldWorkersNote(await readWorkers(h, home, t.id, [t.sid, ...(t.sids ?? []).slice(-2)]), dir)
-  // 1.0.36: the one-shot steps the mod knows were finished (a delivered file with its sha, a saved draft, the last pushed commit, a created PR)
+  // 1.0.36: the one-shot steps the mod knows were finished
   const stepsBody = (await stepLines(h, home, t.id).catch(() => [] as string[])).join('\n')
   if (mode === 'core') {
     // only what changes behaviour; every other source is one line in the pull list, with its size
@@ -358,7 +358,7 @@ export async function handoverReport(h: Host, home: string, id: string): Promise
   const rows = (ho.parts ?? []).filter(p => p.body).map(p => `  ${p.name.padEnd(10)} ~${String(tok(partText(p))).padStart(5)} tokens${p.cut ? `  (cut: full text in ${p.file})` : ''}`)
   const all = tok(ho.prompt)
   const sum = (...names: string[]) => (ho.parts ?? []).filter(p => names.includes(p.name)).reduce((n, p) => n + tok(partText(p)), 0)
-  // an overrun is never hidden: by how much, and the largest section (what is left once every cuttable section is at its floor)
+  // an overrun is never hidden: by how much, and the largest section
   const big = [...(ho.parts ?? [])].filter(p => p.body).sort((a, b) => tok(partText(b)) - tok(partText(a)))[0]
   const over = all > budget ? `over budget by ${all - budget} tokens: the largest section is ${big?.name ?? '?'} (~${big ? tok(partText(big)) : 0} tokens${big?.mode === 'fixed' ? ', a fixed line: never cut' : ''}); the desk's instructions and the fixed lines are never cut` : ''
   return [

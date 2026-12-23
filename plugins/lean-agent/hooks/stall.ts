@@ -5,7 +5,7 @@
 // a prompt), so a thread that waits on a background worker which is still working is NOT stalled: the worker's tool calls count.
 // The desk's timer (stallTick) raises ONE notice + toast per stall, keeps desk/stalls.json for the reminder line the desk gets once per desk turn
 // while the stall lasts (stallLines), and, when `threads.stallRestart` is true (default false), restarts the thread by script through the same
-// stop + fresh session path as the automatic restart at the context limit (leanThread action stall-restart, force) and says so.
+// stop + fresh session path as the automatic restart at the context limit
 import { homeDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import { liveNames } from './threadidx'
 import type { Host } from './state'
@@ -72,7 +72,7 @@ async function tickOnce(h: Host, deps: StallDeps): Promise<StallNotice[]> {
       t && t.state === 'open' && t.sid && !t.finished
         ? truthOf({ threadState: t.state, row: rows.find(a => a.sid === t.sid), queued: (await unconsumed(h, home, id)).msgs, now, stuckMinutes, stallMinutes: stallFor(cfg.minutes, t), activityAt: await lastActivity(h, home, id, t.lastWake), waitingSince: (await readWaiting(h, home, id))?.since ?? null })
         : null
-    // a thread that keeps stopping after "next:" (continuepending.ts gave up continuing it) is in the stall state even while its session is idle
+    // a thread that keeps stopping after "next:"
     const halted = truth && (truth.word === 'idle' || truth.word === 'running' || truth.word === 'stuck') ? await haltedSince(h, home, id) : null
     if (truth && halted) truth = { ...truth, word: 'stalled', stalledMs: Math.max(0, now - halted) }
     // idle with no report (1.0.31; field: three threads sat "idle · no report yet" and only a full listing found them)

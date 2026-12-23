@@ -1,4 +1,4 @@
-// `lean_doctor refusals`: the guard's own recorded refusals (the rows of ~/.lean-agent/refusals.jsonl that the feedback export lists under
+// `lean_doctor refusals`: the guard's own recorded refusals
 // "Guard refusals"), grouped by PATTERN with a count and a one-line fix, so a block that keeps happening is seen once, with what removes it:
 import { homeDir, leanDir, readJsonl } from './state'
 import type { Host } from './state'
@@ -145,7 +145,7 @@ export function workerLines(text: string): string[] {
 }
 
 export type MissingGroup = { role: string; what: string; job: string; n: number }
-// the rows of kind missing-tool (a tool a session or worker needed and did not have), grouped by role, tool or server and job type
+// the rows of kind missing-tool (a tool a session or worker needed and did not have), grouped by role
 export async function groupMissing(h: Host, days = DAYS_DEFAULT): Promise<{ groups: MissingGroup[]; total: number }> {
   const since = (await h.clock.now()) - Math.max(1, days) * 86_400_000
   const groups = new Map<string, MissingGroup>()

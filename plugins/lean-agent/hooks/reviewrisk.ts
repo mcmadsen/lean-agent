@@ -86,7 +86,7 @@ export function autoEffort(s: EffortSize): { effort: 'medium' | 'high'; why: str
   if (s.files > SMALL_FILES || s.lines > SMALL_LINES || s.bytes > SMALL_BYTES) return { effort: 'high', why: 'large change' }
   return { effort: 'medium', why: 'small change, light risk' }
 }
-// `pass`: the effort must be named on the reviewer's Agent call (the agent file says high): an ask, or a config of xhigh / max (1.0.52)
+// `pass`: the effort must be named on the reviewer's Agent call (the agent file says high): an ask
 export type EffortChoice = { effort: AskEffort; why: string; says: string; pass?: true }
 const docsTestsOnly = (prep: Prep): boolean => prep.changed.length > 0 && prep.changed.every(n => isDocs(n) || isTestPath(n))
 const NOT_GATE = 'this review does not open the push gate'

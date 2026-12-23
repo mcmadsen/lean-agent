@@ -88,7 +88,7 @@ export function buildText(checks: BuildCheck[], head: string, on: boolean): stri
   return `type check / build (tests transpile without it): before record run ${shown.map(c => `${runLine(c)} (${c.why})`).join('; ')}${checks.length > MAX ? ` (+${checks.length - MAX} more, all needed: ${checks.slice(MAX).map(c => `${c.cmd} in ${c.dir}`).join('; ')})` : ''}. It must pass on ${head.slice(0, 12)} with a clean tree; record refuses green until it has (config review.typeCheck turns it off).`
 }
 
-// does a run note prove this check on `sha`? the same command in the same folder, or a "gates" run there whose gates held the command
+// does a run note prove this check on `sha`? the same command in the same folder
 function proves(n: RunNote, c: BuildCheck): boolean {
   if ((n.cwd ?? '').replace(/\/+$/, '') !== c.dir.replace(/\/+$/, '')) return false
   if (Array.isArray(n.gates)) return n.gates.some(x => flat(String(x)) === c.cmd)

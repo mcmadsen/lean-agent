@@ -26,7 +26,7 @@ export async function dismissedKeys(h: Host, home: string, who: Iterable<string>
   return out
 }
 
-// who / when / what is in the row; a blocked report's ts is also kept as `report` (the badge compares it, see dismissedTs)
+// who / when / what is in the row; a blocked report's ts is also kept as `report`
 export async function recordDismiss(h: Host, home: string, i: DItem, text: string): Promise<void> {
   const report = i.kind === 'blocked' && /^\d+$/.test(i.id) ? { report: Number(i.id) } : {}
   await appendJsonl(h, histFile(home, i.thread), { ts: await h.clock.now(), kind: 'dismiss', by: 'user', what: i.kind, id: i.id, text: text.replace(/\s+/g, ' ').slice(0, 200), ...report })

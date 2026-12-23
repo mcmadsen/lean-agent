@@ -1,8 +1,8 @@
-// The mod as the loader of a project's learned rules for THREADS. Measured with the engine (claude 2.1.327): a session loads
+// The mod as the loader of a project's learned rules for THREADS. Measured with the engine (claude 2.1.327)
 // `.claude/rules/*.md` (path rules, on a Read) only for files beneath ITS ROOT. A thread's root is ~/.lean-agent/threads/tN and it reads the
 // project by absolute path, so with the engine alone no rule ever reached a thread: a session rooted elsewhere reading <repo>/src/a.ts,
 // with or without `--add-dir <repo>` (and with CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD), loaded nothing and fired no
-// InstructionsLoaded; only a session rooted in the repo did. So the rules come from the store (~/.lean-agent/<project>/rules/):
+// InstructionsLoaded; only a session rooted in the repo did. So the rules come from the store
 //   - on a thread's (or its subagent's) Read/Edit/Write/Grep/Glob of a path inside a registered project or one of its worktrees, and on a
 //     built-in read-only shell command naming such a path (cat, head, rg, ...), every rule whose `paths:` match is appended ONCE per
 //     context (the session, and each subagent separately: a subagent has its own context) to that tool's result;
@@ -99,7 +99,7 @@ const insideArea = (globs: string[], rel: string) => globs.some(g => { const p =
 
 // A git command that only reads (a reviewer's `git -C <repo> show <sha>:<path>`, `git grep`, `git diff`, `git log -p`) names its files
 // RELATIVE to the repo, never by absolute path, so the scan below sees nothing. gitReads() resolves them: the repo is the `-C` argument
-// (or a `cd <abs>` before it, or the session's cwd for a plain `git show <rev>:<path>`), and every path argument is joined to it.
+// (or a `cd <abs>` before it, or the session's cwd for a plain `git show <rev>:<path>`)
 const GIT_READS = new Set(['show', 'grep', 'diff', 'log', 'blame', 'ls-tree', 'cat-file'])
 const MAX_CALL_PATHS = 8
 const safeAbs = (p: string) => p.startsWith('/') && p.length > 1 && !p.split('/').includes('..')

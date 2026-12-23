@@ -1,11 +1,11 @@
-// The strict review's enforcement (0.45's enforce_review_rules, ported): lean-agent's own rules on top of the reviewer's JSON.
+// The strict review's enforcement (0.45's enforce_review_rules, ported)
 // A script, not a model, decides whether a record may be green:
-//   - every new symbol the diff defines needs a `reuse` entry; every edited test a `coverage` entry; every second-opinion candidate an answer;
+//   - every new symbol the diff defines needs a `reuse` entry; every edited test a `coverage` entry
 //   - a `duplicate` verdict with an existing candidate outside the change is a major duplication finding; duplication, scope and
 //     platform findings are at least major; a sibling that needs the same fix is a major scope finding;
 //   - an unintended user-facing change, a side effect no longer done, lost coverage and a goal-blocking gap are major findings;
 //   - "optional / follow-up / pre-existing" is minor; a finding the reviewer did not verify becomes a check, not a major;
-//   - on a re-review a NEW major about code that did not change since the last review is minor (that is how it converges);
+//   - on a re-review a NEW major about code that did not change since the last review is minor
 //   - declined findings (below) are left out last, whoever raised them, and never flip a verdict on their own.
 import type { Host } from './state'
 import { appendJsonl, homeDir, leanDir, readJsonl } from './state'
@@ -171,7 +171,7 @@ export function enforce(res: Result, ctx: Context): Verdict {
   const entryFor = (name: string) => reuse.find(e => hasName(e.symbol, name))
   const missingReuse = ctx.prep.symbols.filter(s => !entryFor(s.name))
   if (missingReuse.length) reasons.push(`reuse not checked for ${missingReuse.length} new symbol(s): ${missingReuse.slice(0, 10).map(s => `${s.name} (${s.path})`).join(', ')}: every new symbol needs a reuse entry (with a search)`)
-  // a new code file in which no symbol was found (helpers that are not exported, a script) still needs an entry, named by its path or file name
+  // a new code file in which no symbol was found (helpers that are not exported, a script) still needs an entry
   const bareFiles = ctx.prep.files.filter(f => CODE_FILE.test(f) && !ctx.prep.symbols.some(s => s.path === f) && !reuse.some(e => e.symbol.includes(f) || e.symbol.includes(base(f))))
   if (bareFiles.length) reasons.push(`reuse not checked for ${bareFiles.length} new file(s) with no symbol found: ${bareFiles.slice(0, 10).join(', ')}: give each a reuse entry (symbol = the file name) after searching for existing code that does its job`)
   for (const s of ctx.second ?? []) {
@@ -222,7 +222,7 @@ export function enforce(res: Result, ctx: Context): Verdict {
     if (c && !checks.some(x => x.what.includes(c.slice(0, 60)))) checks.push({ what: c, why: `risk: ${str(r.risk).slice(0, 80)} (who: ${str(r.who).slice(0, 60)}, likelihood ${str(r.likelihood) || '?'}, impact ${str(r.impact) || '?'})` })
   }
 
-  // re-review: a NEW blocker/major about code that did not change since the last review is minor (earlier open ones keep theirs)
+  // re-review: a NEW blocker/major about code that did not change since the last review is minor
   if (ctx.delta) {
     const earlier = (ctx.earlier?.open ?? []).map(f => words(f.text))
     for (const f of findings) {
@@ -232,7 +232,7 @@ export function enforce(res: Result, ctx: Context): Verdict {
       if (f.path && f.line > 0 && !nearDelta(f, ctx.delta)) { f.severity = 'minor'; notes.push(`new on re-review, about code that did not change since the last review: minor (${f.path}:${f.line})`) }
     }
   }
-  // an earlier open blocker/major does not just vanish: the reviewer lists it again or says it is fixed (`fixed`: its number)
+  // an earlier open blocker/major does not just vanish: the reviewer lists it again or says it is fixed
   const unlisted: Finding[] = []
   for (const ef of ctx.earlier?.open ?? []) {
     if (ef.severity !== 'blocker' && ef.severity !== 'major') continue

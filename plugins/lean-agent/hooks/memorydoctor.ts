@@ -37,7 +37,7 @@ async function viewOf(h: Host, home: string, ctx: Ctx, budget: number): Promise<
   return { need, cut: need > budget }
 }
 
-// 1.0.56: ONE short line: items per scope against its cap, and the index budget used (the largest view: the desk or an open thread)
+// 1.0.56: ONE short line: items per scope against its cap, and the index budget used
 export const WARN_AT = 0.8
 export type Fill = { line: string; warn: string[]; items: number }
 export async function memoryFill(h: Host, home: string): Promise<Fill> {
@@ -65,7 +65,7 @@ export async function memoryFill(h: Host, home: string): Promise<Fill> {
   return { line, warn, items: live.length }
 }
 
-// 1.0.36: an item that holds terminal / harness text (a tag fragment such as </bash-stdout>, or "It was typed into the terminal ...") is app text that an older capture stored as a rule:
+// 1.0.36: an item that holds terminal / harness text
 export const harnessItems = (items: Item[]): { id: string; scope: string; why: string; text: string }[] =>
   items.filter(i => i.status !== 'retired').flatMap(i => { const why = harnessProblem(i.text, !i.cmd); return why ? [{ id: i.id, scope: i.scope, why, text: i.text.replace(/\s+/g, ' ').slice(0, 70) }] : [] })
 export const harnessFix = (bad: { id: string }[]): string => `fix: lean_memory retire ${bad.map(b => b.id).join(' ')} (the desk runs it; each is app text, not a rule), then lean_memory list to check`

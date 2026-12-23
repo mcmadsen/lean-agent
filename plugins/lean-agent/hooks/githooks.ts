@@ -1,4 +1,4 @@
-// Backstop for PRIVATE projects: thread sessions run with GIT_CONFIG_* (core.hooksPath) pointing at ~/.lean-agent/githooks.
+// Backstop for PRIVATE projects: thread sessions run with GIT_CONFIG_*
 // Every standard git hook name there is a small POSIX sh wrapper that (1) runs lean-agent's own check (only pre-push has
 // one: a repo listed in private.list is never pushed, nor is a push its own/deny lines refuse; a stale list refuses too) and then (2) chains to the repo's own hook, so husky, pre-commit,
 // commit-msg, git-lfs ... keep running. This is a backstop, not a guarantee: `git push --no-verify`, `-c core.hooksPath=`
@@ -21,7 +21,7 @@ export const HOOK_NAMES = [
 ]
 
 // private.list (one entry per line, grep-friendly): `path <real path>` and `url <lowercased url without .git or trailing />` per private
-// project; `own <path>` for a project with its own guards.push-deny (even an empty one) and `deny <path>|<glob>` per glob of it
+// project; `own <path>` for a project with its own guards.push-deny
 export const HOOK = `#!/bin/sh
 # lean-agent: runs lean-agent's own check, then chains to the repo's original hook. Written by the mod; edits are overwritten.
 name=$(basename "$0")

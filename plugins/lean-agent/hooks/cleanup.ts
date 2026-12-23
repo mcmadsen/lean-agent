@@ -1,11 +1,11 @@
-// The automatic cleanup of ~/.lean-agent (docs/cleanup.md): deterministic, no model call, bounded, one pass a day. Three layers:
+// The automatic cleanup of ~/.lean-agent (docs/cleanup.md): deterministic, no model call, bounded, one pass a day
 //   buildPlan()     READ-ONLY. Walks the folders in cleanuprules.ts FOLDERS and the worktrees (the prune analysis of worktreeprune.ts), applies the retention
-//                   rules, and lists per category what would go (size, rule, undo) and what is protected and why. `lean_doctor cleanup` prints it.
+//                   rules, and lists per category what would go (size, rule, undo) and what is protected and why
 //   executePlan()   removes what the plan lists, within the limits of ONE pass: PASS_MS of work, MAX_WORKTREES worktrees, MAX_FOLDERS other folders, MAX_FILES
 //                   files. Before EVERY deletion it asks again: kill switch (cleanup.auto false), the path guard (inside ~/.lean-agent, no link, same device),
 //                   nothing modified in the last 24 h, no open / parked thread names it, no running session's cwd in it. Each deletion is one row of
-//                   logs/cleanup.jsonl (what, size, rule, undo, ts) BEFORE the next one starts; a log that cannot be written stops the pass.
-//   cleanupTick()   the desk's timer: at most one pass per 24 h (cleanup.json), and the FIRST pass only lists (a notice) and deletes nothing.
+//                   logs/cleanup.jsonl (what, size, rule, undo, ts) BEFORE the next one starts
+//   cleanupTick()   the desk's timer: at most one pass per 24 h (cleanup.json), and the FIRST pass only lists
 // Worktrees go only through `git worktree remove` (never --force: a refusal = KEEP), orphan folders only through worktreespace.removeOrphan
 import { analyseWorktrees, fmtKb } from './worktreeprune'
 import { gb, removeOrphan, scanFolder } from './worktreespace'

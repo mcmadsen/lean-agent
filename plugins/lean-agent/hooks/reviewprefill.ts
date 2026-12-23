@@ -1,4 +1,4 @@
-// What a refused lean_review record tells the thread (by script, no model): the exact entry formats and a prefilled JSON of the
+// What a refused lean_review record tells the thread (by script, no model)
 // "fixed" numbers (earlier findings the record did not list again) and the coverage entries (edited / removed / deleted tests),
 // so the thread only confirms or edits it instead of starting a reader agent to find the finding text and the format.
 import type { Finding } from './reviewgate'
@@ -7,7 +7,7 @@ import type { TestEdit } from './reviewprep'
 const CAP = 20
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 3)}...` : s)
 
-// the default status of a test edit: a removed or deleted test is intentional, changed assertions are still covered, skipped / focused is lost
+// the default status of a test edit: a removed or deleted test is intentional, changed assertions are still covered
 export function coverageStatus(why: string): string {
   if (/skipped|focused/.test(why)) return 'lost'
   if (/assertions changed/.test(why)) return 'still covered'

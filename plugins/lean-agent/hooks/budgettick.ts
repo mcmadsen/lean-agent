@@ -1,9 +1,9 @@
-// The desk's minute tick for budget and window awareness (1.0.31), by script, no model turn. Each part returns the notice lines the desk shows (one per event):
+// The desk's minute tick for budget and window awareness (1.0.31), by script, no model turn
 //   windowParkTick: while the 5h window is above window.throttleAbove (throttle.ts) every OPEN thread with priority low is parked (threads.ts window-park: no auto continue,
 //     no auto restart: parked threads are skipped by all of them); when the window is below the line again or has reset, the threads THIS tick parked are resumed
-//     (window-resume). A thread the user parked is never touched (thread.json windowParked marks ours). One notice each way.
+//     (window-resume). A thread the user parked is never touched (thread.json windowParked marks ours)
 //   softCheckpointTick: a thread over its soft checkpoint size (threads.softCheckpointTokens, default 80k; the per-thread limit moves it) whose session is idle with work left
-//     is checkpointed and restarted by script (the automatic restart path: fresh session, handover, snapshot) once per session
+//     is checkpointed and restarted by script
 import { homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import { dayOf } from './ledger'
 import { cfgNum } from './budgetcfg'
@@ -54,8 +54,8 @@ export async function windowParkTick(h: Host, deps: TickDeps): Promise<string[]>
   }
 }
 
-// The soft budget (budgetthread.ts): at 80% of a thread's own spend ONE nudge to the thread and ONE desk notice; at 100% ONE desk notice (raise / park / continue) and the thread goes on.
-// Only the hard cap (config threads.hardTokens, none by default) stops a thread: it is told to report and stop, and budget.json says "hard" so the guard refuses its new Agent calls.
+// The soft budget (budgetthread.ts): at 80% of a thread's own spend ONE nudge to the thread and ONE desk notice
+// Only the hard cap (config threads.hardTokens, none by default) stops a thread: it is told to report and stop
 // The figure is the thread's OWN usage tokens (usage.ts threadTotals: its sessions, restarts and subagents from its creation on; never the desk's or another thread's).
 // The levels are recorded per budget value (<thread>/budget.json): raising the budget announces them again.
 export async function softBudgetTick(h: Host, deps: TickDeps): Promise<string[]> {
@@ -116,7 +116,7 @@ export async function softBudgetTick(h: Host, deps: TickDeps): Promise<string[]>
 // 1.0.47 (config budget.threadShareWarnPct, default 25, 0 = off): ONE desk notice per thread per day when a thread used that share of the last 7 days' usage tokens, with its average
 // context and tokens per request. No automatic action: the desk asks the user ("restart it or split the task?"). The figures come from the rollup (budgetsummary.ts: the same numbers
 // as `lean_doctor summary`); a rollup that was never folded is skipped (a job folds it); the check itself runs at most every 10 minutes; a week under SHARE_WARN_MIN_TOKENS never warns
-// (one thread of a fresh install is 100% of nothing). Only an open or parked thread is named: a closed one cannot be restarted or split.
+// (one thread of a fresh install is 100% of nothing). Only an open or parked thread is named
 export const SHARE_WARN_MIN_TOKENS = 2_000_000
 export const SHARE_EVERY_MS = 10 * 60_000
 export const SHARE_MAX_THREADS = 10

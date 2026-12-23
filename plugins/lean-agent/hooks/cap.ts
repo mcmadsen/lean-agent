@@ -33,7 +33,7 @@ export async function threadCapChars(h: Host): Promise<number> {
 const DIFF_CMD = /\bgit\b[^|;&\n]*?\s(?:diff|show)\b|\bgit\b[^|;&\n]*?\slog\b[^|;&\n]*\s(?:-p|--patch)\b/
 export const diffHint = (command: string, text: string): string => (DIFF_CMD.test(command) ? `diff: ${text.split('\n').length} lines: use --stat first, then one path at a time` : '')
 
-// head (about 60%) and tail (about 30%) of a text, cut at line ends where there is one near, with the pointer line at the end
+// head (about 60%) and tail (about 30%) of a text, cut at line ends where there is one near
 export function cutText(text: string, cap: number, file: string, what = ''): string {
   let head = text.slice(0, Math.floor(cap * 0.6))
   let tail = text.slice(text.length - Math.floor(cap * 0.3))
@@ -77,7 +77,7 @@ export const resetCap = (): void => {
 }
 
 // `r` is what `next(e)` resolved to. Returns it unchanged unless a text of it is over the cap.
-// `o.worker`: the result is a worker's (its own context: the 20000 cap); `o.command`: the Bash command, named in the cut text
+// `o.worker`: the result is a worker's (its own context: the 20000 cap); `o.command`: the Bash command
 export async function capResult(h: Host, thread: string, tool: string, r: any, o: { worker?: boolean; command?: string } = {}): Promise<any> {
   if (!r || r.deny !== undefined || r.isError || !cappable(tool, o.worker) || !/^t\d+$/.test(thread)) return r
   const res = r.result
@@ -111,8 +111,8 @@ export async function capResult(h: Host, thread: string, tool: string, r: any, o
   return { ...r, result: next }
 }
 
-// Execution model (orchestrate.ts): the same cut for ANY tool at an explicit limit (the desk's tool results, a worker's Agent result).
-// `label` names the saved file. Head + tail, the full text saved first; uncut when the limit is 0, the text is short or cannot be saved.
+// Execution model (orchestrate.ts): the same cut for ANY tool at an explicit limit
+// `label` names the saved file. Head + tail, the full text saved first; uncut when the limit is 0
 export async function capTo(h: Host, label: string, r: any, limit: number): Promise<any> {
   if (!r || r.deny !== undefined || r.isError || !(limit > 0)) return r
   const res = r.result

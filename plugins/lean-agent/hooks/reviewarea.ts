@@ -57,7 +57,7 @@ function groupsOf(files: Stat[], depth: number, limit: number): Group[] {
 }
 
 export type Area = { name: string; files: number; lines: number; keys: { key: string; exact: boolean }[] }
-// at most MAX_AREAS areas, folders kept whole where they fit, balanced by changed lines (the heaviest group goes to the lightest area)
+// at most MAX_AREAS areas, folders kept whole where they fit, balanced by changed lines
 export function partition(stats: Stat[], max = MAX_AREAS): Area[] {
   if (!stats.length) return []
   const total = stats.reduce((n, s) => n + lines(s), 0)

@@ -1,4 +1,4 @@
-// The desk is warned BEFORE it starts an oversized thread (1.0.26; script, never a refusal). `lean_thread new` / `start` / `send` lint the brief:
+// The desk is warned BEFORE it starts an oversized thread (1.0.26; script, never a refusal)
 //   (a) the file and folder paths named in it are resolved against the project (existing files only) and their sizes summed (bytes / 4 = tokens;
 //       a folder counts its files, not recursive, up to FOLDER_FILES);
 //   (b) fan-out words ("all", "every", "full", "each of") are counted, and so are the sources named (a list of 5 or more);
@@ -9,7 +9,7 @@
 // was counted. The unit is bytes / 4 from the size the engine's fs.stat reports for each file: no running counter of any kind goes into it.
 // 1.0.44 (false alarm on two worktree-removal briefs: 1123k and 2688k "tokens", a 6.3 MB integrity file and 263 KB setup logs): logs, lock / integrity files and everything below
 // a dependency or output folder are not counted; one file counts at most FILE_CAP_BYTES (64 KB); a brief with only listing / removing / moving / archiving verbs reads nothing
-// (listOnly); the line names the 3 biggest contributors with their size and says in one sentence how to ignore it (IGNORE_TEXT).
+// (listOnly); the line names the 3 biggest contributors with their size and says in one sentence how to ignore it
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { scratchList } from './scratchnotes'
@@ -43,12 +43,12 @@ export function pathWords(text: string): string[] {
 }
 export const fanWords = (text: string): string[] => [...text.matchAll(FAN)].map(m => m[1]!.toLowerCase())
 
-// bytes of the existing files the words name: absolute (or ~/) as written, relative ones under each root; a folder counts its files
+// bytes of the existing files the words name: absolute (or ~/) as written, relative ones under each root
 // Files a thread never reads as text are not counted (1.0.31 counted a folder's every file: a build folder of bundles, source maps and packages
 // read as ~22M tokens): images, archives, packages (zip, crx, vsix), fonts, compiled output, source maps, lock files, minified bundles. They are
 // reported as `skipped`, so the line says what it left out.
 // 1.0.44: also log files (a setup log is never a source), dependency integrity files (`.yarn-integrity`, `.package-lock.json`, anything with "integrity" in its name), and
-// every file below a dependency / output folder (node_modules, .yarn*, .pnpm-store, dist, build, coverage, .git), by the path under the project
+// every file below a dependency / output folder (node_modules, .yarn*, .pnpm-store, dist, build, coverage, .git)
 const SKIP_FILE = /\.(png|jpe?g|gif|webp|ico|bmp|pdf|zip|gz|tgz|bz2|xz|7z|tar|rar|jar|war|crx|vsix|xpi|exe|dll|so|dylib|bin|wasm|class|o|a|node|woff2?|ttf|otf|eot|mp[34]|mov|avi|webm|map|lock|lockb|sqlite3?|db|pyc|log)$|\.min\.(js|css)$|(^|\/)(package-lock\.json|\.package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|go\.sum|poetry\.lock|\.pnp\.c?js)$|(^|\/)\.?[\w.-]*integrity(\.json)?$/i
 const SKIP_DIR = /^(node_modules|\.yarn[^/]*|\.pnpm-store|dist|build|coverage|\.git)$/
 export const isSkippedDir = (name: string): boolean => SKIP_DIR.test(name)
@@ -60,7 +60,7 @@ export const GLOB_DEPTH = 4
 export const GLOB_FILES = 200
 const segRe = (s: string): RegExp => new RegExp(`^${s.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`)
 const isDirKind = (k: string) => k === 'dir' || k === 'directory'
-// the files a glob path matches: `*` inside one segment, `**` for any folders below (up to GLOB_DEPTH), at most GLOB_FILES files
+// the files a glob path matches: `*` inside one segment, `**` for any folders below (up to GLOB_DEPTH)
 export async function globFiles(h: Host, pattern: string): Promise<string[]> {
   const segs = pattern.split('/')
   const first = segs.findIndex(s => s.includes('*'))
@@ -131,7 +131,7 @@ export async function sourceBytes(h: Host, words: string[], roots: string[], hom
   for (const w of words) {
     const cands = w.startsWith('~/') ? [`${home}/${w.slice(2)}`] : w.startsWith('/') ? [w] : roots.map(r => `${r.replace(/\/$/, '')}/${w.replace(/^\.\//, '')}`)
     if (w.includes('*')) {
-      // a glob: the files it matches (not recursive past GLOB_DEPTH folders, never node_modules, .git, dist, build ...), each counted once
+      // a glob: the files it matches (not recursive past GLOB_DEPTH folders, never node_modules, .git, dist, build ...)
       for (const c of cands) {
         const hit = await globFiles(h, c)
         if (!hit.length) continue
@@ -154,7 +154,7 @@ export async function sourceBytes(h: Host, words: string[], roots: string[], hom
 // listing / removing verb and NO working verb reads nothing, so its estimate is the brief itself (no hint)
 const KEEP_VERB = /\b(list|ls|delete|deleting|remove|removal|removing|rm|prune|pruning|clean(?:\s?up)?|cleanup|wipe|purge|discard|move|moving|mv|archive|archiving|unregister|tidy|drop)\b/i
 const WORK_VERB = /\b(read|reads|review|reviews|refactor\w*|rewrit\w*|rewrite|audit\w*|analy[sz]\w*|summari[sz]\w*|compare|implement\w*|migrat\w*|translat\w*|port|convert\w*|investigat\w*|inspect\w*|examin\w*|study|trace|explain|document|fix|fixes|edit|edits|update|updates|replace|rename|add|write|test|tests|debug\w*|find|search|scan|check|verify|extract|split|merge|count|inventory|collect|grep|restructur\w*|optimi[sz]\w*|generate|lint|format)\b/i
-// a brief that names 5 or more SOURCE files and nothing that says it is about removing a worktree, branch, log, cache ..
+// a brief that names 5 or more SOURCE files and nothing that says it is about removing a worktree, branch, log
 const SOURCE_PATH = /\.(ts|tsx|js|jsx|mjs|py|rs|go|java|kt|cs|rb|php|c|cc|cpp|h|sql|sh)$/i
 const CLEANUP_NOUN = /\b(worktrees?|branch(?:es)?|checkouts?|logs?|caches?|artifacts?|backups?|temp|tmp|setup|leftovers?|stale)\b/i
 const CODE_REMOVAL = /\b(remove|delete|drop|strip|clean\s?up)\s+(?:\w+\s+){0,3}(code|imports?|functions?|usages?|dead|unused|deprecated|references?|calls?|comments?|lines?|flags?|dependenc\w*|methods?|classes|types?|duplicat\w*|legacy|modules?|features?|handlers?|console\.\w+|tests?|specs?|props?|options?|endpoints?)\b/i
@@ -210,7 +210,7 @@ export async function briefHint(h: Host, prompt: string, threadDir: string): Pro
   return file ? briefHintText(file, prompt.length) : null
 }
 
-// the roots a brief's relative paths are tried under: the project's path (projects.json) and the thread's worktree (worktrees.json)
+// the roots a brief's relative paths are tried under: the project's path (projects.json) and the thread's worktree
 export async function lintRoots(h: Host, project: string, thread?: string): Promise<string[]> {
   try {
     const home = await homeDir(h)

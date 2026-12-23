@@ -5,7 +5,7 @@
 // $(...) / `...` / bash -c / eval / sh heredocs are scanned recursively. Detected: git push, git remote add|set-url,
 // lean-agent outward commands, a gh/az WRITE (read-only subcommands are an allow-list matched by position), and a
 // variable / substitution used as a program name. A command that cannot be lexed is judged by token only.
-// pushes: the words after `push` of every git push found; known=false when the subcommand could not be determined (fail closed)
+// pushes: the words after `push` of every git push found; known=false when the subcommand could not be determined
 export type Push = { args: string[]; known: boolean }
 // forge: the label of the first az / gh WRITE by the read allow-list (forgecli.ts, 1.0.34: any az / gh whose verb is not a read), found at a program position or in the
 // string of a python / node -c; dynamic: a variable / substitution is used as a program name
@@ -38,7 +38,7 @@ const LEAN_OUT = /\blean-agent\b[^;&|\n]*(\bworktree\s+push\b|\bpr\s+create\b|\b
 const GHAZ = /(^|[^\w./-])(gh|az)($|[^\w-])/
 const DYNAMIC = /(^|[;&|(`\n]|\$\()\s*(\w+=\S*\s+)*["']?\$[\w{(]/
 const VALUE_FLAGS = new Set(['-R', '--repo', '--hostname', '--subscription', '-o', '--output', '--query', '--organization', '--org', '--project', '--resource-group', '-g'])
-// the gh groups forgecli.ts judges (GH_GROUPS: pr issue release repo run workflow ...) have ONE read list, the one there (1.0.35)
+// the gh groups forgecli.ts judges (GH_GROUPS: pr issue release repo run workflow ...) have ONE read list
 const GH_OTHER_READ: Record<string, string[]> = { search: ['prs', 'issues', 'repos', 'commits', 'code'], auth: ['status'] }
 const KW = new Set(['if', 'then', 'do', 'else', 'elif', 'while', 'until', '!', '{', '}', 'time'])
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash'])
@@ -352,10 +352,10 @@ function analyzeOnce(c: string): Verdict {
   return v
 }
 
-// A pipeline of plain simple commands as word lists (quotes resolved), or null for anything the scanner cannot PROVE plain.
+// A pipeline of plain simple commands as word lists
 // The general lexer above drops redirections and flattens ; & | ( ), so it cannot prove "no redirect"; this scanner is strict
 // instead: outside quotes words and the pipe `|` are accepted (no ; & < > ( ) backtick $ * ? [ \ ! # newline, no `||`, no
-// empty segment, no word-initial ~, no `{a,b}` / `{1..3}` brace expansion; `HEAD~1` and `@{u}` are plain); inside single quotes everything is data; inside double quotes
+// empty segment, no word-initial ~, no `{a,b}` / `{1..3}` brace expansion
 // `$` and backtick are refused. Globs, braces and tildes must be quoted (then they
 // are data for the program) or not used.
 // Opt-in (the readers' and the reviewer's command set, guard.ts): `glob` lets an unquoted * ? [ ] through, and the word that carries one

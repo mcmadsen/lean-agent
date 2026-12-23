@@ -10,7 +10,7 @@
 // A normal thread is untouched byte for byte: liteGuide is only called for a thread that is lite. No imports
 
 export const LITE_BRIEF_CHARS = 600
-// THE one-step detection, shared by the lite setup (isLite below) and the report rule (endnudge.ts / continuepending.ts, config threads.requireReport):
+// THE one-step detection, shared by the lite setup (isLite below) and the report rule
 // a brief that asks for one thing: under 600 characters, at most one numbered / bulleted item or "step N" line, no sequencing words
 export function oneStepBrief(text: unknown): boolean {
   const t = typeof text === 'string' ? text.trim() : ''
@@ -35,7 +35,7 @@ export function isLite(i: LiteInput): boolean {
 // does a thread started lite (thread.json `lite`, decided once at `new`) still run haiku / low
 export const liteHolds = (t: { lite?: unknown; model?: unknown; effort?: unknown }, enabled: boolean): boolean => enabled && t.lite === true && /haiku/i.test(String(t.model ?? '')) && t.effort === 'low'
 
-// tools a lite thread finds behind ToolSearch instead of on its first request (lean_report, lean_ask and lean_run stay loaded)
+// tools a lite thread finds behind ToolSearch instead of on its first request
 export const LITE_DEFERRED_TOOLS: readonly string[] = ['lean_review', 'lean_script', 'lean_goal', 'lean_remember']
 
 // the guide lines (by their opening words in templates/thread.md) a lite thread does not get

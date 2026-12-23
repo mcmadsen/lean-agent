@@ -1,4 +1,4 @@
-// Helpers of the pane specs (1.0.33): the rendered tree as plain nodes, "every block of the pane is a card", and the unfold taps.
+// Helpers of the pane specs (1.0.33): the rendered tree as plain nodes, "every block of the pane is a card"
 // Used by specs only (like fake.ts); the pane itself never imports it.
 export type Node = { type: string; props?: Record<string, any>; children?: Array<Node | string> }
 export const kids = (n: Node): Node[] => (n.children ?? []).filter((c): c is Node => !!c && typeof c === 'object')
@@ -39,7 +39,7 @@ export const cardWith = async (ui: any, key: string): Promise<Node | undefined> 
   })
   return best
 }
-// a card of the pane by its own key prop, wherever it is (a session card is "t-t5", the Sessions card "toolbar", Health "health")
+// a card of the pane by its own key prop, wherever it is
 export const cardByKey = async (ui: any, key: string): Promise<Node | undefined> => {
   let found: Node | undefined
   walk(await bodyOf(ui), x => {
@@ -62,7 +62,7 @@ export const openCard = async (ui: any, id: string): Promise<void> => {
 export const openHeader = (ui: any) => openKey(ui, 'sec-header')
 export const openToolbar = (ui: any) => openKey(ui, 'sec-toolbar')
 export const openHealth = (ui: any) => openKey(ui, 'sec-health')
-// the Sessions card (1.0.35: the container of every session card): its title "▸ Sessions (46) · sorted by last active ↓"
+// the Sessions card (1.0.35: the container of every session card)
 export const toolbarTitle = async (ui: any): Promise<string> => String((await ui.find({ type: 'Button', key: 'sec-toolbar' }))?.text ?? '')
 // the whole folded line of the Sessions card: the title and its chips
 export const toolbarLine = async (ui: any): Promise<string> => {
@@ -70,5 +70,5 @@ export const toolbarLine = async (ui: any): Promise<string> => {
   const line = c ? kids(c).find(k => keyOf(k) === 'tb-line') : undefined
   return line ? textOf(line).replace(/\s+/g, ' ').trim() : ''
 }
-// the unfolded Sessions card holds the session cards: unfold it (and keep it unfolded) before pressing a session's own buttons
+// the unfolded Sessions card holds the session cards: unfold it
 export const openSessions = openToolbar

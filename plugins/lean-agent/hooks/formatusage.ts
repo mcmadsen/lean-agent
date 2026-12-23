@@ -1,5 +1,5 @@
 // The text of usage tokens (1.0.33), pure: the pane header, the thread cards, `lean_thread list` and the doctor all call these, so the words are said once.
-// A number shows as 950, 9.5k, 48k, 2.1M, 1.2G; "tokens" always means the weighted usage tokens (usage.ts: input + 1.25 cache write + 0.1 cache read + 5 output).
+// A number shows as 950, 9.5k, 48k, 2.1M, 1.2G; "tokens" always means the weighted usage tokens
 // No imports on purpose (the pane imports it).
 
 export function fmtTokens(n: number): string {
@@ -34,7 +34,7 @@ export const deskText = (s: UsageHead | null | undefined): string => (s ? `${s.r
 export type CardUsage = { tokens: number; over?: boolean; reviews?: number; restarts?: number; main?: number; workers?: number }
 // "48k" for a card chip, "48k!" when the thread is over its soft budget
 export const cardBadge = (c: Pick<CardUsage, 'tokens' | 'over'>): string => `${fmtTokens(c.tokens)}${c.over ? '!' : ''}`
-// "window 48k tokens (reviews 12k, restarts 3k)": the card, the list and the thread pane say the same line; a part at zero is left out. withSplit (the thread pane):
+// "window 48k tokens (reviews 12k, restarts 3k)": the card, the list and the thread pane say the same line
 // "window 48k tokens (main 20k · workers 16k · reviews 12k, restarts 3k)"
 export function cardText(c: CardUsage, withSplit = false, scope = 'window'): string {
   const split = withSplit && (c.main !== undefined || c.workers !== undefined) ? `main ${fmtTokens(c.main ?? 0)} · workers ${fmtTokens(c.workers ?? 0)} · reviews ${fmtTokens(c.reviews ?? 0)}` : c.reviews ? `reviews ${fmtTokens(c.reviews)}` : ''

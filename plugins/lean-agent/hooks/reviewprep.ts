@@ -1,5 +1,5 @@
 // The review's deterministic inputs (0.45's new_symbols / change_focus, ported): what a reviewer should look at, found from the
-// diff by a script and never by a model. Language-agnostic heuristics (TS/JS, Python, Go, Rust, C#, Java, Kotlin, Swift):
+// diff by a script and never by a model. Language-agnostic heuristics
 //   - new symbols and files (a symbol that already existed at the base is an edit, not new),
 //   - tests the change edits so that their assertions change (renamed, flipped, deleted, skipped),
 //   - new parameters with defaults, new module-level state,
@@ -247,7 +247,7 @@ export async function analyzeDiff(diff: string, readBase: (path: string) => Prom
   }
   out.files = [...newFiles].filter(f => !isTestPath(f)).sort()
   out.params = [...params.values()]
-  // exported symbols the change touches: still defined in the same file (signature changed), defined in another file (moved), or gone
+  // exported symbols the change touches: still defined in the same file (signature changed), defined in another file
   const gone = new Set<string>()
   for (const r of removedSyms) {
     const k = `${r.name}\0${r.path}`
@@ -344,7 +344,7 @@ export async function projectPath(h: Host, project: string): Promise<string | nu
 }
 
 export type Range = { path: string; base: string; head: string; mb: string }
-// resolve the range with git: head defaults to HEAD, base to the project's default branch; the merge base is what the diff starts from
+// resolve the range with git: head defaults to HEAD, base to the project's default branch
 // `pathIn`: the checkout to read (the calling thread's own worktree); default the project's registered path
 export async function resolveRange(h: Host, project: string, baseIn: string | undefined, headIn: string | undefined, pathIn?: string): Promise<Range | string> {
   const path = pathIn ?? (await projectPath(h, project))
@@ -375,7 +375,7 @@ export async function prepare(h: Host, r: Range, from: string = r.mb, exclude: s
   const raw = await git('diff', '-U0', '--no-color', '--no-renames', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '--end-of-options', from, r.head)
   const names = await git('diff', '--name-status', '--no-renames', '--end-of-options', from, r.head)
   const all = (names ?? '').split('\n').map(l => l.split('\t')).filter(p => p[1])
-  // a re-review's delta may not hold a .gitattributes an earlier round added: ask the whole range (merge base..head) too
+  // a re-review's delta may not hold a .gitattributes an earlier round added: ask the whole range
   const rangeNames = from === r.mb ? null : await git('diff', '--name-only', '--no-renames', '--end-of-options', r.mb, r.head)
   const attrChanged = rangeNames === null ? from !== r.mb : rangeNames.split('\n').some(n => n.slice(n.lastIndexOf('/') + 1) === '.gitattributes') // (git did not answer: the rule is left out)
   const gen = await generatedFiles(h, r.path, all.map(p => p[1]!), exclude, attrChanged)

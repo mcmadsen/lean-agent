@@ -1,5 +1,5 @@
 // The retention rules and the safety primitives of the automatic cleanup of ~/.lean-agent (cleanup.ts, docs/cleanup.md). No model call anywhere.
-// Config: cleanup.auto (true | ask | false) and one `cleanup.<name>Days` per kind of folder (0 = never); all registered in configkeys.ts.
+// Config: cleanup.auto (true | ask | false) and one `cleanup.<name>Days` per kind of folder (0 = never)
 // THE SAFETY PRIMITIVES, used by every deletion (a candidate that fails one is kept and the plan says why):
 //   guard()        the path is absolute, has no `..` and no control character, lies under ~/.lean-agent in one of the folders this module may touch (TOP_OK),
 //                  is no symlink, its real path is exactly <real ~/.lean-agent>/<its path> (no link anywhere in the path) and it is on the same device;
@@ -92,7 +92,7 @@ export async function guard(h: Host, home: string, path: string): Promise<Guarde
   const st: any = await h.fs.stat(path).catch(() => null)
   if (!st) return { ok: false, why: 'it is gone already' }
   if (st.isLink === true) return { ok: false, why: 'it is a symbolic link' }
-  // the real paths come from the file system's own answer: when it gives none, nothing can be said about links in the path
+  // the real paths come from the file system's own answer
   const leanReal = ((await h.fs.stat(lean, { resolve: true }).catch(() => null)) as { realPath?: string } | null)?.realPath?.replace(/(.)\/+$/, '$1')
   const real = ((await h.fs.stat(path, { resolve: true }).catch(() => null)) as { realPath?: string } | null)?.realPath?.replace(/(.)\/+$/, '$1')
   if (!leanReal || !real) return { ok: false, why: 'the file system gave no real path for it' }
@@ -182,7 +182,7 @@ export function cwdIn(ss: Sess[], ...paths: string[]): Sess | undefined {
 export function asksCleanup(text: string): boolean {
   const t = text.toLowerCase().replace(/[`'"“”‘’]/g, ' ').replace(/\s+/g, ' ').trim()
   if (/\b(don t|dont|do not|never|no need|not now|without|later|first show|just show|only show|what would)\b/.test(t)) return false
-  // naming the tool is an order only as a statement: a question, "what does it do", "show what it would remove" are none
+  // naming the tool is an order only as a statement: a question, "what does it do"
   if (/\blean_doctor\s+cleanup-run\b/.test(t)) return !/\?|\b(what|why|how|whether|show|does|is it|would|should)\b/.test(t)
   let rest = t
   let polite = false
@@ -206,6 +206,6 @@ export type Cand = {
   rule: string // the rule that matched, in words (with the configured days)
   undo: string
   kb?: number
-  extra?: Record<string, unknown> // worktree: the prune row; deps: { worktree, names, paths, install, thread }; rotate: { bytes, mtimeMs }; gzip: { bytes }
+  extra?: Record<string, unknown> // worktree: the prune row; deps: { worktree, names, paths, install, thread }; rotate: { bytes, mtimeMs }; gzip
 }
 export type Prot = { cat: Cat; label: string; why: string }

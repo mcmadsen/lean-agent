@@ -1,9 +1,9 @@
-// desk-handlers-fast (1.0.43, docs/timers.md): the budgets of the desk's handlers, and the cheap "phase" label the slow log carries.
-// The budgets are the ONE set of numbers: the specs (desknever.test.ts, deskfast.test.ts), the slow record (boundary.tsx: `budget`) and the docs table use them.
+// desk-handlers-fast (1.0.43, docs/timers.md): the budgets of the desk's handlers
+// The budgets are the ONE set of numbers: the specs (desknever.test.ts, deskfast.test.ts), the slow record
 //   session.start   300 ms   everything heavy is a job or runs after the hook returned
 //   ui.render        50 ms   the pane reads memory and small snapshot files, never a process, never a listing of the thread folders
 //   timer tick      100 ms   anything heavier is a job (bgjob.ts)
-//   desk tool call  500 ms   of the mod's own work (a tool that waits for a child process the user asked for is a "waiting tool": see WAITING_TOOLS)
+//   desk tool call  500 ms   of the mod's own work
 export const BUDGET = { sessionStartMs: 300, renderMs: 50, timerMs: 100, toolMs: 500 } as const
 // the specs run in CI on a loaded machine: they fail above this many times the budget in wall time
 export const SPEC_FACTOR = 10
@@ -37,7 +37,7 @@ export function tracked<T>(label: string, p: Promise<T>): Promise<T> {
   p.then(done, done)
   return p
 }
-// the file operations of each named step of the start (register.tsx soft): what the spec prints and the budget spec bounds
+// the file operations of each named step of the start (register.tsx soft)
 const stepOps = new Map<string, number>()
 export const noteOps = (label: string, n: number): void => {
   if (n > 0) stepOps.set(label, Math.max(stepOps.get(label) ?? 0, n))
@@ -60,12 +60,12 @@ const renderLabel = (from: number, to: number): string => {
   for (let i = renders.length - 1; i >= 0; i--) if (renders[i]!.end >= from && renders[i]!.start <= to) return renders[i]!.label
   return ''
 }
-// "process claude agents 2.1 s, 2000 file ops": the longest entry that overlaps [from, to], and the file operations since `fs0`
+// "process claude agents 2.1 s, 2000 file ops": the longest entry that overlaps [from, to]
 export function phaseOf(from: number, to: number, fs0: number, fs1 = ops, event = ''): string {
   if (event === 'ui.render') {
     const r = renderLabel(from, to)
     const n = fs1 - fs0
-    // the view's own label covers the build; what ran outside it (the cards, a process, another handler's file work meanwhile) is named
+    // the view's own label covers the build; what ran outside it
     const rest = r ? Math.max(0, n - Number(/: (\d+) file ops/.exec(r)?.[1] ?? 0)) : n
     const own = phaseOf(from, to, fs0, fs1)
     return [r || (n >= 100 ? `render view: ${n} file ops` : ''), rest >= 20 && r ? `rest: ${rest} file ops` : '', /^process /.test(own) ? own.replace(/, \d+ file ops$/, '') : ''].filter(Boolean).join(', ').slice(0, 140)

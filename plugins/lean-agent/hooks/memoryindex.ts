@@ -1,10 +1,10 @@
 // RETRIEVAL WITHOUT BLOAT (1.0.31): what of the memory reaches a session, all by script, no model call.
-//   index     one line per active rule / preference / correction in scope, ranked thread > task > project > global, cut to config memory.indexTokens (400):
+//   index     one line per active rule / preference / correction in scope, ranked thread > task > project > global
 //             the lowest-ranked lines are dropped and the last line says "+N more: lean_memory find". Given at session start (prompt section, which stays after a
 //             compaction) and in the restart handover. Facts and decisions are NOT in it: they are found by words or reminded by relevance.
 //   relevant  on each prompt / task brief: a word match (token overlap) picks at most 3 items that are not in the index, at most config memory.relevantTokens (300),
 //             one "memory: ..." line; an item is reminded once per session; nothing when nothing matches.
-//   triggers  a rule with a trigger gets one line at that event (a commit, a finished step, a push, a PR opened) with its output path
+//   triggers  a rule with a trigger gets one line at that event
 import { homeDir, leanDir, readJson, writeJson } from './state'
 import type { Host } from './state'
 import type { Role } from './role'
@@ -154,7 +154,7 @@ export async function triggerLine(h: Host, home: string, ctx: Ctx, event: string
   return `memory trigger (${event}): ${out.join(' | ')}`
 }
 
-// the index text of a thread, for its restart handover (handover.ts) and of the desk, for the desk's own (deskcompact.ts)
+// the index text of a thread, for its restart handover (handover.ts) and of the desk, for the desk's own
 export async function indexText(h: Host, home: string, id: string): Promise<string> {
   return (await memoryIndex(h, home, id === 'desk' ? await deskCtx(h, home) : await threadCtx(h, home, id))).text
 }

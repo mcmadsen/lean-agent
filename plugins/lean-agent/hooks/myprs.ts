@@ -43,7 +43,7 @@ export const githubMine = (data: unknown, login: string, b: Base): MyPr[] =>
     .map(p => row(b, p.number, { title: s(p.title), draft: p.draft === true, src: s(o(p.head).ref), tgt: s(o(p.base).ref), merge: 'unknown', ...(lc(o(o(p.head).repo).full_name) !== lc(o(o(p.base).repo).full_name) ? { fork: true as const } : {}) }))
 
 type Deps = { get?: Getter; me?: (b: Base) => Promise<Who | string | null> }
-// THE refresh (job work): per registered project with a GitHub / Azure DevOps origin, the own open PRs, then each one's PR check reads
+// THE refresh (job work): per registered project with a GitHub / Azure DevOps origin, the own open PRs
 export async function refreshMyPrs(h: Host, d: Deps = {}): Promise<MyFile> {
   const home = await homeDir(h)
   const max = await myPrsMax(h)
@@ -151,7 +151,7 @@ export const readMyPrs = async (h: Host): Promise<MyFile | null> => {
   return f?.v === 1 && Array.isArray(f.prs) ? f : null
 }
 
-// ---- the pane's rows: the last list, the owning thread of the view (a live match first), a thread's newer PR check over the list's fields
+// ---- the pane's rows: the last list, the owning thread of the view (a live match first)
 export function mergeMine(f: MyFile, threads: { id: string; pr?: unknown; row?: PrRow | null }[]): MyPr[] {
   const out: MyPr[] = []
   for (const p of f.prs) {

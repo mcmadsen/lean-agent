@@ -1,5 +1,5 @@
 // Per-thread context limit and soft budget (1.0.31), by script; the budget is in usage tokens since 1.0.33 (usage.ts). `lean_thread limit tN <tokens>` / `lean_thread budget tN <tokens>`
-// carry the number in `text` (no new field in the tool schema); "off" removes the override. The values live on the thread
+// carry the number in `text` (no new field in the tool schema); "off" removes the override
 import { kTokens, limitsOf, OVERRIDE_MAX, OVERRIDE_MIN, overrideOk } from './threadcontext'
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
@@ -25,7 +25,7 @@ export function limitReply(id: string, tokens: number | null, cfg: unknown): str
   return `${id}: own context limit ${kTokens(l.limit)} (hard); it is told to checkpoint at ${kTokens(l.warn)} (soft). Kept over every restart; "limit ${id} off" removes it`
 }
 
-// "2m", "500k", "1.5M", "2000000", "off" -> usage tokens | null (off: config threads.softTokens again) | an error text
+// "2m", "500k", "1.5M", "2000000", "off" -> usage tokens | null
 export function parseBudget(text: unknown): number | null | string {
   const s = String(text ?? '').trim().toLowerCase()
   if (!s) return 'budget needs the amount in usage tokens, e.g. 2m or 500k, 0 for no budget on this thread, or "off" to use config threads.softTokens again'

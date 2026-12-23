@@ -2,7 +2,7 @@
 // for a text that loosens a safety rule) that names a file and says to overwrite / replace it without asking. deliver (deliver.ts) then replaces that file WITHOUT the
 // question, but only while the target is the mod's own unedited delivery (its sha256 equals the thread's ledger entry, deliverledger.ts); an edited target, or one the ledger
 // does not know, is asked about anyway, and the question says why the rule did not apply. The old file is kept as <name>.bak unless deliver.keepBackup is false.
-// Scopes that count: desk, global and the delivering thread's own. The Health card lists each rule with a Revoke button
+// Scopes that count: desk, global and the delivering thread's own
 import { readItems } from './memory'
 import type { Item } from './memory'
 import type { Host } from './state'
@@ -64,7 +64,7 @@ export async function deliverRules(h: Host, home: string): Promise<DeliverRule[]
   return out
 }
 
-// the newest rule that fits this delivery: the delivering thread's, the desk's or the global scope, naming this file (and folder)
+// the newest rule that fits this delivery: the delivering thread's, the desk's or the global scope, naming this file
 export async function ruleFor(h: Host, home: string, thread: string, name: string, dest: { folder: string; label: string }): Promise<DeliverRule | null> {
   const fits = (await deliverRules(h, home)).filter(r => (r.scope === 'desk' || r.scope === 'global' || r.scope === `thread:${thread}`) && sameName(r.file, name) && folderFits(r.folder, dest, home))
   return fits.length ? fits[fits.length - 1]! : null

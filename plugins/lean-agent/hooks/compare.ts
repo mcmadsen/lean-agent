@@ -29,7 +29,7 @@ export type Item = { name: string; source: string; tokens: number; tracked?: boo
 export type Ctx = { total: number | null; model: string; rows: Record<string, number>; lists: Record<string, Item[]> }
 const cells = (l: string) => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
 
-// `/context` as Claude Code prints it: "**Tokens:** 27.8k / 1m", a category table, and one table per list (### Skills: Skill | Source |
+// `/context` as Claude Code prints it: "**Tokens:** 27.8k / 1m", a category table, and one table per list
 export function parseContext(md: string): Ctx | null {
   const out: Ctx = { total: null, model: '', rows: {}, lists: {} }
   const head = /\*\*Model:\*\*\s*(\S+)/.exec(md)
@@ -169,7 +169,7 @@ export function bySource(ctx: Col['ctx'], list: string): [string, number, number
   return Object.entries(g).map(([k, v]) => [k, v[0], v[1]] as [string, number, number]).sort((a, b) => b[1] - a[1])
 }
 
-// Each memory file /context lists is marked tracked or untracked (`git ls-files` in its own folder): a tracked CLAUDE.md is the team's,
+// Each memory file /context lists is marked tracked or untracked (`git ls-files` in its own folder)
 export async function markTracked(h: Host, home: string, cols: Col[]): Promise<void> {
   const seen = new Map<string, boolean>()
   for (const c of cols) {
@@ -298,7 +298,7 @@ async function projectOf(h: Host, home: string, name: string): Promise<{ slug: s
 // a throw-away folder shaped like a thread: threads/t9<n> with a thread's CLAUDE.md and .claude/settings.json
 const TEMP = /^t9\d{16}$/
 const TEMP_DIR = /\/threads\/t9\d{16}$/
-// It gets the project's profile like a real thread (plugins outside it off in its settings, loaded.json for the mod's deferral), so the
+// It gets the project's profile like a real thread
 export async function tempThread(h: Host, root: string, home: string, project: string): Promise<{ dir: string; loaded: Loaded }> {
   const now = await h.clock.now()
   for (const e of await h.fs.list(threadsDir(home)).catch(() => [] as { name: string }[])) {

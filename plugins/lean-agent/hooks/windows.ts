@@ -1,4 +1,4 @@
-// The plan window (the 5 hour and the 7 day rate-limit windows of the subscription). `$.session.usage()` carries rateLimits
+// The plan window (the 5 hour and the 7 day rate-limit windows of the subscription)
 // [{kind: five_hour | seven_day, percentUsed, resetsAt}]; the engine raises session.measure when a window moves a point. Any session's mod
 // snapshots them to <lean home>/desk/windows.json (atomic, no model turn). From that file: the first line of `lean_doctor stats`
 // (windowLine, also for the pane), the desk's notices at 80 % and 90 % (once per window), and a warning on `new` / `start` replies above
@@ -17,7 +17,7 @@ const REFRESH_MS = 120_000 // an unchanged reading is rewritten no more often th
 export const windowsFile = (home: string) => `${deskState(home)}/windows.json`
 const notifiedFile = (home: string) => `${deskState(home)}/windows-notified.json`
 
-// Tolerant: `usage` is whatever `$.session.usage()` returned; a window of another kind or without a number is skipped.
+// Tolerant: `usage` is whatever `$.session.usage()` returned
 export function parseWindows(usage: unknown): Win[] {
   const list = (usage as { rateLimits?: unknown } | null | undefined)?.rateLimits
   if (!Array.isArray(list)) return []
@@ -87,7 +87,7 @@ export async function windowLine(h: Host): Promise<string> {
 }
 
 // ---- the desk's notices
-// Each window crosses 80 % and 90 % once per window (a window is its kind and reset time): the notice names the threads working now.
+// Each window crosses 80 % and 90 % once per window (a window is its kind and reset time)
 export async function windowTick(h: Host, deps: { working: () => Promise<string[]> }): Promise<string[]> {
   const home = (await h.env.get('HOME'))?.replace(/\/+$/, '')
   if (!home) return []

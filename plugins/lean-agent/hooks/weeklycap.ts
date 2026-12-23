@@ -1,9 +1,9 @@
 // 1.0.36: the 7-day plan window as a control, next to the 5 h one (throttle.ts). Field: "continue tN until 97% weekly limit": only the 5 h window had controls.
 //   config window.capWeeklyPct (none by default, 1-100): AT it no new thread, agent or reviewer starts (priority urgent excepted), running threads get ONE checkpoint notice, the desk is
-//     told ONCE per window (weeklytick.ts). The same gates as the 5 h cap (throttle.ts agentWindowDenial, newWorkGate, reviewWindowGate) read weeklyHeld.
+//     told ONCE per window (weeklytick.ts). The same gates as the 5 h cap
 //   per thread: `lean_thread budget tN weekly 97` (or `limit tN weekly 97`; "weekly off" removes it): thread.json weeklyUntil. When the window reaches that percent the thread is told once to
 //     checkpoint and report, and parked by script after its report (weeklytick.ts).
-//   the short read: `lean_doctor window` (and the first line of `lean_doctor stats`): "5h 94% (resets 13:20) | 7d 65% (resets Mon 09:00)".
+//   the short read: `lean_doctor window` (and the first line of `lean_doctor stats`)
 // The reading is the snapshot every session's mod keeps in desk/windows.json (windows.ts, read directly here: windows.ts imports delivery.ts and the guard must not reach that). A window whose
 // reset time has passed counts as nothing measured. No model decides any of this.
 import { leanDir, readJson } from './state'

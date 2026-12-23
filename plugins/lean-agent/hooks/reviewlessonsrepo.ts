@@ -1,4 +1,4 @@
-// 1.0.57: review lessons shared through the repo. `.lean-agent/lessons/*.md`: `paths:` frontmatter (the globs, as in a rule file; optional
+// 1.0.57: review lessons shared through the repo. `.lean-agent/lessons/*.md`: `paths:` frontmatter
 // `topic:`, `family: shared-helpers`, `broad: true`), one lesson per bullet. Review prepare reads them at the merge base (a change cannot
 // bring lessons into its own review) and merges them with the local store (reviewlessons.ts withRepo). `lessons-list` with `apply: true`
 // writes the local store's live lines into this format, in a registered worktree only

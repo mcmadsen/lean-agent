@@ -1,7 +1,7 @@
 // The mod's heartbeat: ~/.lean-agent/heartbeat/<sessionId>.json = { ts, role (desk | thread), cwd, version, lastEvent, errors, lastError, slow, ... }.
 // Written at session start and then at most once per 30 s per session, from the hooks the mod runs anyway (prompt.submit, tool.call, turn.complete)
 // and a 60 s clock tick; one small atomic write; files older than 2 days are removed at session start. It is the only way to see the mod's ABSENCE: when the
-// engine does not run the hooks module (its flag check says no, an expired login) nothing is written, and `scripts/diagnose.mjs` reads the file's age.
+// engine does not run the hooks module (its flag check says no, an expired login) nothing is written
 // It holds no prompt text and no file contents.
 import { atomicWrite, homeDir, leanDir } from './state'
 import type { Host } from './state'

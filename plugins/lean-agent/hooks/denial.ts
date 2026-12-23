@@ -4,11 +4,11 @@
 //   * the matcher (classifierDenial): the real text is "Permission for this action was denied by the Claude Code auto mode classifier. Reason:
 //     [<category>]. ..." as the result of the Agent call; any reason category, any lean-agent type (worker or reader). Exported: the denied-reader
 //     path (fix-1.0.26b's slice counter) imports it. Our own refusals (`lean-agent: ...` / `(lean-agent 1.0.x)`) are never evidence.
-//   * the record (noteDenialRec / denialRec): which thread was denied, the category, what kind of call: the mod store, 6 h.
+//   * the record (noteDenialRec / denialRec): which thread was denied, the category, what kind of call: the mod store
 //   * the fallback roots (denialRoots): the thread's registered worktrees + its project's worktree folders the brief names + the absolute
-//     paths the brief names. The thread's own edit there is allowed for the rest of the session (orchestrate.ts); the engine still judges it.
+//     paths the brief names. The thread's own edit there is allowed for the rest of the session (orchestrate.ts)
 //   * the truth about a prompt (blockedTruth, denialCard): a classifier denial has NO permission prompt. The text for the desk and the pane says
-//     so, names the real options, and the pane never shows an Open button without a prompt behind it (`claude agents --json`: waitingFor).
+//     so, names the real options, and the pane never shows an Open button without a prompt behind it
 //   * the remedy that worked in the field (NARROW) and a script check of the denied brief (broadBrief).
 import { homeDir, leanDir } from './state'
 import type { Host } from './state'
@@ -24,7 +24,7 @@ const SIGNATURE = /permission for this action was denied|denied by the claude co
 const LOOSE = /(denied|blocked|refused|rejected)\b[^.\n]{0,80}\b(permission (check|system)|auto[ -]mode|classifier)|\b(permission (check|system)|auto[ -]mode|classifier)\b[^.\n]{0,80}\b(denied|blocked|refused|rejected)|\[(Destructive or Unwanted Actions|Undermining Oversight)\]/i
 const OURS = /^\s*lean-agent:|\(lean-agent \d[^)]*\)\s*$/
 const cleanCat = (s: string): string => s.replace(/[^\w ,'/&-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60)
-// null: not a permission denial. Else its reason category ("Destructive or Unwanted Actions", "Undermining Oversight", any other, or "unspecified").
+// null: not a permission denial. Else its reason category
 export function classifierDenial(text: unknown): { category: string } | null {
   const t = typeof text === 'string' ? text : Array.isArray(text) ? text.map(x => (typeof x === 'string' ? x : String((x as { text?: unknown })?.text ?? ''))).join('\n') : ''
   if (!t) return null
@@ -121,7 +121,7 @@ export const withoutPress = (text: string): string => text.replace(PRESS, ' ').r
 // the classifier's own denial), the approval is dropped and the text says so. Otherwise unchanged (a real prompt keeps today's Open row).
 // The SOURCE decides (1.0.45): a refusal of lean-agent's own guard (guardrefusal.ts: it carries its code and its wording) is answered with the guard's own words and
 // its matching offer, never with the classifier text and never with "let it edit its worktree itself". Claude Code's own words ("Permission for this action was denied")
-// in the report win; else the newer of the two records (the guard's refusal, the classifier denial) decides, or the guard's wording in the report text.
+// in the report win; else the newer of the two records (the guard's refusal, the classifier denial) decides
 const ENGINE = /permission for this action was denied|denied by the claude code auto[ -]mode classifier/i
 // A live permission prompt (`approval`) is never a guard refusal. The stored record counts only when the report concerns what the guard refused (its server, a tool it
 // named, or an MCP / allow-mcp-write word) and is not older than the classifier's own record; the guard's wording quoted in the report counts by itself.
@@ -150,7 +150,7 @@ export async function blockedTruth(h: Host, thread: string, text: string, approv
 export const sessionAlive = (a: { pid?: number; state?: string } | undefined): boolean => !!a && Number(a.pid) > 0 && a.state !== 'stopped'
 
 // the pane / detail: is a denial card due? `approval` is the live "needs your yes" text, `noPrompt` true only when the session list was read and the
-// session shows no prompt (waitingFor empty, state not blocked). A recorded denial of the last 6 h before the report counts too.
+// session shows no prompt (waitingFor empty, state not blocked)
 export async function denialCard(h: Host, thread: string, o: { blocked: boolean; approval: string; noPrompt: boolean; reportTs: number; working: boolean; text: string }): Promise<{ category: string } | null> {
   if (!o.blocked || o.working) return null
   const rec = await denialRec(h, thread)

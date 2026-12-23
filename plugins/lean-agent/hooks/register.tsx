@@ -274,7 +274,7 @@ let sessionSeen = false
 let commandsDone = false
 let tickOn = false
 let registerMs = 0
-// the error boundary and hook timer (boundary.tsx): every handler registered through `on` is wrapped once, in register()
+// the error boundary and hook timer (boundary.tsx): every handler registered through `on` is wrapped once
 const boundaryEnv = (): BoundaryEnv => ({
   sid: () => lastSid || modSession,
   version: VERSION,
@@ -464,7 +464,7 @@ async function stopCheckOnce($: any, e: any): Promise<{ deny: string } | null> {
   }
 }
 
-// A thread's turn end, by script (no model turn): the context size record, the plan-window snapshot, the state snapshot and, over the
+// A thread's turn end, by script (no model turn): the context size record, the plan-window snapshot
 async function warnNote($: any, host: Host, addedChars = 0): Promise<string | null> {
   try {
     if (role.kind !== 'thread' || stopped) return null
@@ -496,7 +496,7 @@ async function noteParts($: any, host: Host, id: string, sid: string): Promise<v
     if (p) { if (partsFull.size >= 200) partsFull.clear(); partsFull.add(sid) }
     p ??= await ask('summary')
     if (!p) return
-    // the engine counts every skill it has; the model reads the listing the mod rewrote: the fixed part uses what was really carried
+    // the engine counts every skill it has; the model reads the listing the mod rewrote
     const read = skillsCarried()
     if (read > 0 && p.skills > read) {
       const d = p.skills - read
@@ -558,7 +558,7 @@ export async function deskSweep($: any, host2: Host): Promise<void> {
 // one desk compaction attempt (the 30 s timer, and the end of a desk turn after a veto or failure)
 async function compactDesk($: any, host2: Host): Promise<string> {
   const now = await host2.clock.now()
-  // the model's real window (the engine's own figure, free): the desk's limit is never more than 90% of it (deskcompact.ts effectiveLimit)
+  // the model's real window (the engine's own figure, free): the desk's limit is never more than 90% of it
   noteWindow((await bounded($, Promise.resolve($.session.usage()), 'session.usage').catch(() => null))?.context?.window)
   const out = await deskTick(host2, {
     notify: text => $.ui.notify(text, { key: 'lean-desk-over-limit' }),
@@ -588,7 +588,7 @@ async function noteMissingTool(host: Host, gctx: any, rname: string, e: any, tex
   const job = e.agentId ? await workerJob(host, gctx) : undefined
   await logMissingTool(host, { role: rname, what, job, thread: role.kind === 'thread' ? role.id : undefined, agent: gctx.agentType, version: VERSION })
 }
-// the answer lines of a worker that stopped at its limit: `split:`, `missing:`, `refused:` (the job type is the one in the brief)
+// the answer lines of a worker that stopped at its limit: `split:`, `missing:`, `refused:`
 async function noteWorkerLines(host: Host, thread: string, agent: string | undefined, e: any, text: string): Promise<void> {
   const job = jobOf(e.prompt) ?? undefined
   for (const l of workerLines(text)) await logMissingTool(host, { role: 'worker', what: l, job, thread, agent, version: VERSION })
@@ -669,7 +669,7 @@ function every($: any, ms: number, want: Role['kind'] | Role['kind'][], what: st
   if (t?.cancel) timers.push(() => t.cancel())
 }
 
-// The work of a session start that is O(worktrees) or O(files) (the learned rules copied into every worktree of the project, the pruning of old heartbeat files) runs AFTER the hook has
+// The work of a session start that is O(worktrees) or O(files)
 
 // what only this process knows and the doctor check (a background job, 1.0.43) prints
 const sessionFacts = () => ({ version: VERSION, seen: seenNames(), skill: skillStat(), jobLine: jobHealth() })
@@ -708,7 +708,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       await registerOnce($, { ...THREAD_SCRIPT_SPEC, isDeferred: lazy(SCRIPT_SPEC.name) })
       await registerOnce($, { ...RUN_SPEC, isDeferred: false } as any)
     })
-    // what this thread was started with: its profile (tool.describe defers the MCP servers outside it), model and effort (ledger rows)
+    // what this thread was started with: its profile (tool.describe defers the MCP servers outside it), model and effort
     await step('thread profile', async () => {
       const home = await homeDir(host)
       loaded = await readLoaded(host, home, tid)
@@ -751,7 +751,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           if (n.toast) $.ui.notify(n.text, { key: `lean-delivery-${n.id}` })
           pending.push(`[lean-agent] ${n.text}`)
         }
-        // an approval still open after threads.approvalNoticeMinutes (default 2): the desk is told once, naming it (approvaltick.ts)
+        // an approval still open after threads.approvalNoticeMinutes (default 2): the desk is told once, naming it
         for (const { id, text } of await approvalTick(host2).catch(() => [] as { id: string; text: string }[])) {
           $.ui.notify(text, { key: `lean-approval-${id}` })
           pending.push(`[lean-agent] ${text}`)
@@ -803,7 +803,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           resume: id => leanThread(host2, $.plugin.root, { action: 'limit-resume', tN: id }),
         })
         for (const line of did) $.ui.log(`lean-agent: ${line}`, { to: 'debug' })
-        // threads a machine restart killed (failed, no process, last sign of life before the boot) are resumed by script: one desk line
+        // threads a machine restart killed (failed, no process, last sign of life before the boot) are resumed by script
         for (const n of await bootTick(host2, { agents: async () => (await listAgentsCached(host2)) as any, resume: id => leanThread(host2, $.plugin.root, { action: 'boot-resume', tN: id }) })) {
           $.ui.notify(n.text, { key: `lean-bootresume-${n.id}` })
           pending.push(`[lean-agent] ${n.text}`)
@@ -825,7 +825,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
-      // a session a restart by script started that made no model request / tool call within threads.firstTurnSeconds (default 90)
+      // a session a restart by script started that made no model request / tool call within threads.firstTurnSeconds
       every($, 10_000, 'desk', 'first-turn watch', async host2 => {
         const notes = await firstTurnTick(host2, { agents: async () => (await listAgentsCached(host2)) as any, send: (id, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: id, text, internal: true }) })
         for (const n of notes) {
@@ -841,7 +841,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
-      // a thread that called lean_run {checkpoint} (or announced / asked for a restart) is restarted by script 10 s after its turn ended, with its `next` as the
+      // a thread that called lean_run {checkpoint}
       every($, 10_000, 'desk', 'checkpoint restart', async host2 => {
         const notes = await checkpointTick(host2, { agents: async () => (await listAgentsCached(host2)) as any, restart: (id, why, force, text) => leanThread(host2, $.plugin.root, { action: 'auto-restart', tN: id, reason: why, force, text }) })
         for (const n of notes) {
@@ -880,7 +880,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
-      // the plan windows (desk/windows.json, written by the sessions' mods): a notice at 80 % and at 90 %, once per window, naming the
+      // the plan windows (desk/windows.json, written by the sessions' mods): a notice at 80 % and at 90 %, once per window
       every($, 60_000, 'desk', 'plan windows', async host2 => {
         const lines = await windowTick(host2, {
           working: async () => {
@@ -905,7 +905,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       every($, 10 * 60_000, 'desk', 'cleanup check', async host2 => {
         if (await cleanupDue(host2)) await askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'cleanup', args: { mode: 'auto', self: startDir }, key: 'auto', reuse: false, backoffMs: 3_600_000 })
       })
-      // the once-a-day cleanup question (cleanask.ts, 1.0.52): at a quiet moment, when it is due and something is found, the desk is told to ask ONE question
+      // the once-a-day cleanup question (cleanask.ts, 1.0.52): at a quiet moment, when it is due and something is found
       every($, 60_000, 'desk', 'cleanup question', async host2 => {
         const now = await host2.clock.now()
         const line = await cleanAskTick(host2, {
@@ -929,7 +929,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${text}`)
         }
       })
-      // the live-thread index (threadidx.ts): timers walk it, never every folder; a missing or 6 h old one is rebuilt by a job
+      // the live-thread index (threadidx.ts): timers walk it, never every folder
       every($, 60_000, 'desk', 'thread index', async host2 => {
         if (await indexDue(host2)) await askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'index', args: {}, key: 'index', reuse: false, backoffMs: 600_000 })
       })
@@ -945,7 +945,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       every($, 15_000, 'desk', 'doctor rows', async host2 => {
         await doctorTick(host2, () => askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'check', args: { root: String($.plugin.root), version: VERSION, session: sessionFacts() }, key: 'pane', reuse: false, backoffMs: 300_000 }))
       })
-      // schedules (schedule.ts): a due slot starts ONE script run (no model) or a fresh thread; a finished run is ONE notice.
+      // schedules (schedule.ts): a due slot starts ONE script run (no model) or a fresh thread
       setScheduleRequester((h2, params, why) => requestSchedule(h2, params, why))
       setScheduleApplier(scheduleApply)
       const scheduleRun = async (host2: Host) => {
@@ -985,7 +985,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
     let th: { project?: string } = {}
     try {
       th = await readJson<{ project?: string }>(host, `${threadsDir(await homeDir(host))}/${newRole.id}/thread.json`, {})
-      // the engine loads a project's rules only beneath the session's root, which is the thread folder: the mod hands over `_project.md`
+      // the engine loads a project's rules only beneath the session's root, which is the thread folder
       if (th.project) {
         const proj = await projectRule(host, { session: lastSid, agent: '', thread: newRole.id }, th.project, 'session.start')
         if (proj) rulesSection = proj
@@ -1019,7 +1019,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
   }
   // the tool pool depends on the role (the desk's is trimmed): ask the engine for it again
   await step('tool pool refresh', async () => void $.ui.invalidate('tool.list'))
-  // the engine caches the skill listing and sections: one built before the role was known (a pre-started spare session) is asked again
+  // the engine caches the skill listing and sections: one built before the role was known
   await step('prompt refresh', async () => {
     for (const ev of ['prompt.attachment', 'prompt.section', 'tool.describe']) $.ui.invalidate(ev)
   })
@@ -1081,7 +1081,7 @@ async function deskModelCheck($: any, fromRequest = '', again = false): Promise<
     const sm = String((await engineOf($).model().catch(() => '')) ?? '')
     const running = DESK_FAMILIES.includes(modelFamily(sm)) ? sm : fromRequest
     if (!running) return
-    // a later prompt whose session model is not the pin again (the app chose it once more) puts the pin back BEFORE the turn runs
+    // a later prompt whose session model is not the pin again
     const host = hostOf($)
     const apply = !deskModelTried || (again && modelFamily(running) !== (await deskChoice(host, await homeDir(host))).model)
     if (!apply && running === deskModelSeen) return
@@ -1100,7 +1100,7 @@ export async function poolFor<T extends { name: string }>(host: Host, tools: T[]
   return trimTools(tools, kind, cfg.tools)
 }
 
-// Running code older (or newer) than the installed plugin: a status line now and at every turn (a pane tick may have replaced
+// Running code older (or newer) than the installed plugin: a status line now and at every turn
 async function showSkew($: any): Promise<void> {
   try {
     skew = await skewNote(hostOf($), String($.plugin.root), VERSION)
@@ -1176,11 +1176,11 @@ async function worktreeCount(h: Host): Promise<number> {
   return Object.keys((await readRegistry(h, await homeDir(h)).catch(() => ({ reg: {} }))).reg).length
 }
 
-// The first hook of a session whose session.start the mod never saw (the engine loaded the module late): commands, the role
+// The first hook of a session whose session.start the mod never saw (the engine loaded the module late): commands
 async function lateStart($: any, event: string): Promise<void> {
   if (sessionSeen) return
   sessionSeen = true
-  // never throws: the first tool call of a late-loaded session runs this inside the tool guard, whose `.catch` fails CLOSED
+  // never throws: the first tool call of a late-loaded session runs this inside the tool guard
   try {
     await ensureCommands($)
     await redetect($, undefined, true)
@@ -1206,7 +1206,7 @@ export const register: Register = on => {
     const ctx = await serial(() => settle($, host, e.cwd, typeof root === 'string' ? root : ''))
     phaseDone('role setup (tools, timers, pane)', Date.now() - tRole)
     await showSkew($)
-    // the optional look (config pane.theme: on; off by default and then nothing is touched): sent once per session start (look.ts)
+    // the optional look (config pane.theme: on; off by default and then nothing is touched): sent once per session start
     await soft($, 'look', async () => { await lookStep($, host) })
     // the ledger grows with every model request: a past month (or a file that starts with a 0.45 row) is renamed away, never rewritten
     let rotated: string[] = []
@@ -1247,7 +1247,7 @@ export const register: Register = on => {
       await heartbeat($, 'session.start', true)
     })
     afterStart('heartbeat prune', () => pruneHeartbeats(host))
-    // what the role setup has to say (stale or over-cap rules): `session.start` carries no context, so it goes with the first prompt
+    // what the role setup has to say (stale or over-cap rules): `session.start` carries no context
     if (ctx.length) pending.push(...ctx)
     // how long the start took and a 1 s tick that measures the event loop (startup.ts: logs/startup.json)
     phaseDone('session.start', Date.now() - tStart)
@@ -1257,7 +1257,7 @@ export const register: Register = on => {
     return next(e)
   }))
 
-  // a subagent ended (also a background one, long after its Agent call returned): its grant and worker slot are released
+  // a subagent ended (also a background one, long after its Agent call returned)
   on('classic.SubagentStop', async ($, e: any, next) => hooked('classic.SubagentStop', $, e, async () => {
     const id = typeof e?.agent_id === 'string' ? e.agent_id : typeof e?.agentId === 'string' ? e.agentId : ''
     if (id && role.kind === 'thread') {
@@ -1269,7 +1269,7 @@ export const register: Register = on => {
         const v = stopAnswer(dir, id, type, e?.last_assistant_message ?? e?.result, await loadAnswerChars(host), hitBudget(id))
         if (v?.block) return { ...(await next(e)), block: v.block } as any
         if (v?.tooLong) await countLongAnswer(host, { agent: type, chars: v.tooLong.chars, thread: role.id })
-        // a reviewer's end: how big its run was, for "review not delivered" when its Agent result has no report (reviewdelivery.ts)
+        // a reviewer's end: how big its run was, for "review not delivered" when its Agent result has no report
         if (/(^|:)reviewer$/.test(type)) noteReviewerEnd(role.id, { calls: stepsOf(id), budget: reviewerBudget((await loadOrch(host).catch(() => undefined))?.steps ?? REVIEWER_STEPS), hit: hitBudget(id), last: String(e?.last_assistant_message ?? e?.result ?? '') })
       } catch {
         /* the stop goes through as before */
@@ -1389,7 +1389,7 @@ export const register: Register = on => {
     if (!e.agentId) inTurn = false
     if (role.kind === 'thread' && !e.agentId && lastSid) {
       const tid = role.id
-      // why this turn ended, as one line (turnreason.ts): the engine's reason, the error text, model requests, tool calls, seconds
+      // why this turn ended, as one line (turnreason.ts): the engine's reason, the error text, model requests, tool calls
       await recordTurn(hostOf($), tid, { sid: lastSid, facts: factsOf(facts, e, stopError) })
       await threadEnd(hostOf($), tid, lastTokens, lastSid, () => noteParts($, hostOf($), tid, lastSid), () => lastTextOf($))
     }
@@ -1398,7 +1398,7 @@ export const register: Register = on => {
     // the desk's turn ended: a compaction that was vetoed or failed is tried again at the next desk tick (within 30 s), not 10 minutes
     if (role.kind === 'desk' && !e.agentId) {
       deskTurnEnded()
-      // config desk.autoRestart (default true): the mod opens the new desk itself, without taking the focus, when the context is over its limit, lean-agent
+      // config desk.autoRestart (default true): the mod opens the new desk itself, without taking the focus
       const host = hostOf($)
       void (async () => {
         const inApp = await $.session.surfaces().then((ss: readonly string[]) => ss.some(x => x !== 'terminal')).catch(() => false)
@@ -1419,9 +1419,9 @@ export const register: Register = on => {
     return next(e)
   }))
 
-  // a thread's context size at the end of each main-thread turn (the engine raises session.measure after every turn in which a figure moved,
+  // a thread's context size at the end of each main-thread turn
   on('session.measure', async ($, e: any, next) => hooked('session.measure', $, e, async () => {
-    // the plan windows (rateLimits) are part of the same reading: any session snapshots them to desk/windows.json (windows.ts), also
+    // the plan windows (rateLimits) are part of the same reading: any session snapshots them to desk/windows.json
     let usage: any = e
     if (role.kind === 'thread' && typeof e?.context?.tokens !== 'number') usage = await bounded($, Promise.resolve($.session.usage()), 'session.usage').catch(() => null)
     try {
@@ -1475,7 +1475,7 @@ export const register: Register = on => {
   registerPane(on, () => role)
   paneRegistered = true
 
-  // the desk pane's two companions, opened by its buttons (threadpane.tsx, newthread.tsx): one pane per thread and the new-thread form;
+  // the desk pane's two companions, opened by its buttons (threadpane.tsx, newthread.tsx)
   on('ui.render', { component: 'Pane' }, async ($, e: any, next) => hooked('ui.render', $, e, async () => {
     if (!mayRender(e)) return next(e)
     const tid = threadOfPane(e?.requestId)
@@ -1492,7 +1492,7 @@ export const register: Register = on => {
     return { ...listed, value: await poolFor(hostOf($), listed.value) }
   })).catch(($, e: any, next) => caught('tool.list', $, e, next))
 
-  // the desk reads only lean-agent's skills: another plugin's skill listing is dead weight there. Every attachment type is
+  // the desk reads only lean-agent's skills: another plugin's skill listing is dead weight there
   on('prompt.attachment', async ($, e: any, next) => hooked('prompt.attachment', $, e, async () => {
     const r: any = await next(e)
     const type = String(e?.type ?? '')
@@ -1523,7 +1523,7 @@ export const register: Register = on => {
     return { ...r, description: t.text, breakPromptCache: true }
   })).catch(($, e: any, next) => caught('tool.describe:Skill', $, e, next))
 
-  // a thread's profile (profile.ts): an MCP server outside it is DEFERRED, never removed: its tools stay findable through ToolSearch
+  // a thread's profile (profile.ts): an MCP server outside it is DEFERRED, never removed
   on('tool.describe', async ($, e: any, next) => hooked('tool.describe', $, e, async () => {
     const r: any = await next(e)
     if (role.kind !== 'thread' || !r || typeof r !== 'object' || !deferOutside(loaded, String(e?.tool ?? ''))) return r
@@ -1559,7 +1559,7 @@ export const register: Register = on => {
     setThreadSender((sid, text) => $.session.send({ to: { sessionId: sid }, text }))
     try {
       const notes = await bindAnswers(host, e.questions, r?.result?.answers, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined))
-      // the same for the other two human answers: "Let tN edit its worktree itself" (selfedit.ts) and "Save <file> to <folder>?" (deliver.ts)
+      // the same for the other two human answers: "Let tN edit its worktree itself"
       notes.push(...(await bindSelfEditAnswers(host, e.questions, r?.result?.answers, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => [])), ...(await bindDeliverAnswers(host, e.questions, r?.result?.answers).catch(() => [])))
       // the once-a-day cleanup question (cleanask.ts): the user's answer, as the tool's own RESULT carries it, is the only thing that removes anything
       notes.push(...(await bindCleanAnswers(host, e.questions, r?.result?.answers, {
@@ -1599,7 +1599,7 @@ export const register: Register = on => {
     if (role.kind !== 'desk') return { result: await roleReport(hostOf($), { tool: e.tool.replace('mcp__lean-agent__', ''), need: 'desk', role, startDir, sid: lastSid }), isError: true } as any
     const host = hostOf($)
     setThreadSender((sid, text) => $.session.send({ to: { sessionId: sid }, text }))
-    // a session reads its parent folders' CLAUDE.md BEFORE the mod runs: a stale guide above the threads is cleared before a start
+    // a session reads its parent folders' CLAUDE.md BEFORE the mod runs
     if (['new', 'start', 'reopen', 'resume', 'wake', 'send', 'restart'].includes(String(e.action))) await guardParents(host).catch(() => [])
     const unused = unusedField(e)
     if (unused) return { result: unused, isError: true } as any
@@ -1607,7 +1607,7 @@ export const register: Register = on => {
     await ensureGitHooks(host).catch(() => undefined)
     const sentText = typeof e.text === 'string' ? e.text : typeof e.message === 'string' ? e.message : ''
     if (out.ok && e.action === 'send' && typeof e.tN === 'string' && sentText) await recordAnswer(host, e.tN, sentText).catch(() => undefined)
-    // a deliver or a close is news inside this turn: the reply carries the table block, so the desk ends THIS reply with it (desktable.ts)
+    // a deliver or a close is news inside this turn: the reply carries the table block
     const table = out.ok && (e.action === 'deliver' || e.action === 'close') ? await tableBlock(host, { sid: lastSid }).catch(() => null) : null
     // closing a thread: its rules can be retired straight away (the same question, memory group only)
     const offerClosed = out.ok && e.action === 'close' && typeof e.tN === 'string' ? await offerForThread(host, e.tN).catch(() => null) : null
@@ -1615,7 +1615,7 @@ export const register: Register = on => {
     return { result: table ? `${out.text}\n${table}` : out.text, ...(out.ok ? {} : { isError: true as const }) } as any
   })).catch(($, e: any, next) => caught('tool.call:lean_thread', $, e, next))
 
-  // the user's memory (memory.ts): the desk's tool; scripts decide the scope, refuse secrets and long texts, merge duplicates, cap each scope
+  // the user's memory (memory.ts): the desk's tool; scripts decide the scope, refuse secrets and long texts
   on('tool.call', { tool: `mcp__lean-agent__${MEMORY}` as const }, async ($, e: any) => hooked('tool.call:lean_memory', $, e, async () => {
     if (role.kind !== 'desk') await redetect($, undefined, true)
     if (role.kind !== 'desk') return { result: await roleReport(hostOf($), { tool: MEMORY, need: 'desk', role, startDir, sid: lastSid }), isError: true } as any
@@ -1702,7 +1702,7 @@ export const register: Register = on => {
     const host = hostOf($)
     try {
       await ensureGitHooksSoon(host).catch(() => undefined)
-      // 1.0.43: the doctor's check and fix run as background JOBS (jobwork.ts checkWork / fixWork: four processes and 900 file operations were 2.1 to 3.4 s in the desk); the call answers
+      // 1.0.43: the doctor's check and fix run as background JOBS
       if (e.action === 'check') return { result: (await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'check', args: { root: String($.plugin.root), version: VERSION, verbose: e.verbose === true, session: sessionFacts() }, key: e.verbose === true ? 'verbose' : 'tool', reuse: false, eta: 'a few seconds' })).text } as any
       if (e.action === 'fix') {
         const o = await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'fix', args: { root: String($.plugin.root), version: VERSION, session: sessionFacts() }, reuse: false, eta: 'a few seconds' })
@@ -1761,7 +1761,7 @@ export const register: Register = on => {
         return { result: o.text, ...(o.ok ? {} : { isError: true as const }) } as any
       }
       if (e.action === 'job') return { result: await jobAction(host, typeof e.name === 'string' ? e.name : undefined) } as any
-      // read-only analysis of the worktrees (worktreeprune.ts): a BACKGROUND JOB (git and du over every worktree take minutes on a big tree)
+      // read-only analysis of the worktrees (worktreeprune.ts): a BACKGROUND JOB
       if (e.action === 'worktrees') return { result: (await askJob(host, { root: String($.plugin.root), version: VERSION, kind: 'worktrees', args: { self: startDir }, key: startDir, eta: await etaOf(host) })).text } as any
       if (e.action === 'prune-worktrees') {
         const busy = await busyText(host)
@@ -1794,7 +1794,7 @@ export const register: Register = on => {
     if (role.kind !== 'thread') await redetect($, undefined, true)
     if (role.kind !== 'thread') return { result: await roleReport(hostOf($), { tool: RUN, need: 'thread', role, startDir, sid: lastSid }), isError: true } as any
     if (e.context === true && !e.agentId) {
-      // what fills this thread's context (the same line as the warn line, contextstat.ts), by script from its own transcript
+      // what fills this thread's context (the same line as the warn line, contextstat.ts)
       const u = Number((await bounded($, Promise.resolve($.session.usage()), 'session.usage').catch(() => null))?.context?.tokens)
       const sid = lastSid || String(await bounded($, Promise.resolve($.session.id()), 'session.id').catch(() => ''))
       const text = await sessionBreakdown(hostOf($), await homeDir(hostOf($)), sid, Number.isFinite(u) ? u : lastTokens, (await threadLimits(hostOf($))).limit)
@@ -1896,10 +1896,10 @@ export const register: Register = on => {
         return { result: gate.text, isError: true } as any
       }
       const gated = gate ? { ...e, text: gate.text } : e
-      // lean_compare needs the plugin root (the thread-shaped folder's CLAUDE.md, --plugin-dir for a dev copy): answered here
+      // lean_compare needs the plugin root (the thread-shaped folder's CLAUDE.md, --plugin-dir for a dev copy)
       const out = t.name === 'lean_compare'
         ? await compare(hostOf($), $.plugin.root, { project: str(e.project) || str((await readJson<{ project?: string }>(hostOf($), `${threadsDir(await homeDir(hostOf($)))}/${role.id}/thread.json`, {})).project), mode: str(e.mode) || 'task', task: typeof e.task === 'string' ? e.task : '', model: str(e.model) || undefined, maxUsd: typeof e.maxUsd === 'number' ? e.maxUsd : undefined }, 'thread', role.id)
-        // every other tool: a done / blocked report and every question also goes straight to the desk's session (the inbox keeps it either way)
+        // every other tool: a done / blocked report and every question also goes straight to the desk's session
         : await threadTool(hostOf($), role.id, t.name, gated, (sid, text) => $.session.send({ to: { sessionId: sid }, text }), String($.plugin.root))
       await ensureGitHooks(hostOf($)).catch(() => undefined)
       // a thread that reports done is asked once per session whether a step could have been a script (never a worker's call)
@@ -1913,7 +1913,7 @@ export const register: Register = on => {
       }
       // a ready-to-push report gets the PR guide check and, on a failure, the template skeleton (prready.ts)
       const ready = t.name === 'lean_report' && out.ok && !e.agentId ? await readyCheck(hostOf($), role.id, { state: String(e.state ?? ''), text: String(e.text ?? ''), cwd: e.cwd }).catch(() => null) : null
-      // the branch-name rule (branchname.ts): a name that breaks it is warned about at the TOP of the answer, before the push is asked for
+      // the branch-name rule (branchname.ts): a name that breaks it is warned about at the TOP of the answer
       const branchWarn = t.name === 'lean_report' && out.ok && !e.agentId ? await readyBranchNote(hostOf($), role.id, { state: String(e.state ?? ''), text: String(e.text ?? ''), cwd: e.cwd }).catch(() => null) : null
       return { result: [branchWarn, out.text, ask, cp, ready].filter(Boolean).join('\n'), ...(out.ok ? {} : { isError: true as const }) } as any
     })).catch(($, e: any, next) => caught(`tool.call:${t.name}`, $, e, next))
@@ -1968,12 +1968,12 @@ export const register: Register = on => {
       return { deny: why } as any
     }
     const octx: OCtx | null = role.kind === 'plain' ? null : { kind: role.kind, agentType: atype, agentId: e.agentId, home: await homeDir(host), threadDir: role.kind === 'thread' ? `${threadsDir(await homeDir(host))}/${role.id}` : undefined, cwd }
-    // the thread's own work let through by a fallback: after a denied worker call (`delegation-denied`) or under the user's grant
+    // the thread's own work let through by a fallback: after a denied worker call
     if (octx && role.kind === 'thread' && !e.agentId && ['Edit', 'Write', 'NotebookEdit', 'Read', 'Grep', 'Glob'].includes(String(e.tool))) {
       const via = fallbackUsed({ ...octx, selfEdit: await selfEditRoots(host, role.id).catch(() => []) }, e)
       if (via === 'self-edit-grant') await logRefusal(host, { role: 'thread', rule: via, text: `${via}: the thread's own ${e.tool} inside a worktree the user let it edit itself; the permission check still judges it`, tool: e.tool, thread: role.id, version: VERSION }).catch(() => undefined) // (the denied fallback is one row per denial, written when it was denied)
     }
-    // the thread's grants for the worker it spawns: recorded when the Agent call starts, bound to the subagent, released when the SUBAGENT ends
+    // the thread's grants for the worker it spawns: recorded when the Agent call starts, bound to the subagent
     const g = role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') ? parseGrants(e.prompt) : null
     const gcall = g && hasGrants(g) ? String(e.toolUseId ?? `g${++grantSeq}`) : ''
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && typeof e.subagent_type === 'string') noteAgentCall(`${threadsDir(await homeDir(host))}/${role.id}`, e.subagent_type, jobOf(e.prompt), typeof e.effort === 'string' ? e.effort.trim().toLowerCase() : undefined)
@@ -1986,7 +1986,7 @@ export const register: Register = on => {
         throw err
       }
     }
-    // a call's input is NEVER changed here (auto mode rejects a call whose input a hook changed after it reviewed it): the foreground is
+    // a call's input is NEVER changed here (auto mode rejects a call whose input a hook changed after it reviewed it)
     const audited = role.kind === 'thread' && !e.agentId && isAuditorCall(e)
     let r: any
     let launch: { async: boolean; agentId?: string } | undefined
@@ -2010,7 +2010,7 @@ export const register: Register = on => {
       orchRan(octx, e)
     }
     if (r?.isError || r?.result?.isError) await noteMissingTool(host, gctx, rname, e, texts(r?.result).join(' '))
-    // the classifier's denial arrives as the Agent call's own error result: the thread's own work in its worktrees is allowed from now on
+    // the classifier's denial arrives as the Agent call's own error result
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && (r?.isError || r?.result?.isError)) {
       const said = texts(r?.result).join('\n')
       if (classifierDenial(said)) await noteDenied($, role, cwd, deniedSeen, { tool_name: e.tool, tool_use_id: e.toolUseId, tool_input: { subagent_type: e.subagent_type, prompt: e.prompt } }, 'Agent call result', said).catch(() => undefined)
@@ -2026,7 +2026,7 @@ export const register: Register = on => {
       if (line) r = { ...r, context: [...(r?.context ?? []), line] }
     }
     await feedbackOf(host, e, r).catch(() => undefined)
-    // a worker brief over 1500 characters while the thread has notes / scratch files: one soft hint, point at the file (briefsize.ts)
+    // a worker brief over 1500 characters while the thread has notes / scratch files: one soft hint, point at the file
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && r?.deny === undefined && octx?.threadDir && isSmall(typeof e.subagent_type === 'string' ? e.subagent_type : '')) {
       const hint = await briefHint(host, String(e.prompt ?? ''), octx.threadDir).catch(() => null)
       if (hint) r = { ...r, context: [...(r?.context ?? []), hint] }
@@ -2034,7 +2034,7 @@ export const register: Register = on => {
       const lines = [takeLimitNote(agentIdIn(texts(r?.result).join('\n'))), launch?.async || !/(^|:)worker-/.test(String(e.subagent_type)) ? '' : oversizeBrief(String(e.prompt ?? ''), jobOf(e.prompt))].filter(Boolean) as string[]
       if (lines.length) r = { ...r, context: [...(r?.context ?? []), ...lines] }
     }
-    // a `git commit -m "... #<id> ..."` on an Azure DevOps origin: "#<id>" is a WORK ITEM there, a PR is "!<id>" (adotext.ts)
+    // a `git commit -m "... #<id> ..."` on an Azure DevOps origin: "#<id>" is a WORK ITEM there, a PR is "!<id>"
     if (role.kind === 'thread' && e.tool === 'Bash' && r?.deny === undefined && !r?.isError && typeof e.command === 'string' && /\bcommit\b/.test(e.command)) {
       const line = await commitHint(host, role.id, e.command, typeof cwd === 'string' ? cwd : '').catch(() => '')
       if (line) r = { ...r, context: [...(r?.context ?? []), line] }
@@ -2065,10 +2065,10 @@ export const register: Register = on => {
     // the thread's usage counter: which MCP servers and skills it really called (names and counts, never arguments)
     if (role.kind === 'thread' && r?.deny === undefined) await noteToolUse(host, role.id, String(e.tool ?? ''), e).catch(() => false)
     if (role.kind === 'thread' && !e.agentId && r?.deny === undefined) noteToolResult(String(e.tool ?? ''), texts((r as any)?.result).join(' '), await host.clock.now())
-    // a thread that reported blocked with an approval and now calls a tool has carried on: its "needs your yes" card ends (approvals.ts)
+    // a thread that reported blocked with an approval and now calls a tool has carried on: its "needs your yes" card ends
     if (role.kind === 'thread' && !e.agentId) await noteCall(host, role.id, String(e.tool ?? '')).catch(() => false)
     if (role.kind === 'thread' && r?.deny === undefined) await clearPermission(host, role.id).catch(() => undefined)
-    // learned rules for a thread and its subagents: the engine loads them only beneath the session root, so the mod appends the rules
+    // learned rules for a thread and its subagents: the engine loads them only beneath the session root
     if (role.kind === 'thread' && r?.deny === undefined) {
       try {
         const text = await ruleContext(host, { session: lastSid, agent: typeof e.agentId === 'string' ? e.agentId : '', thread: role.id }, String(e.tool ?? ''), e, { threadProject: await threadProject(host), engineRoot: seenRoot, cwd: typeof e.cwd === 'string' && e.cwd ? e.cwd : cwd, repoCounts: /^(lean-agent:)?reviewer$/.test(atype ?? '') })
@@ -2077,7 +2077,7 @@ export const register: Register = on => {
         /* rules are optional: the tool result goes through unchanged */
       }
     }
-    // a small worker at 75% of its step budget: its next tool result says how many calls are left (orchestrate.ts takeStepNote)
+    // a small worker at 75% of its step budget: its next tool result says how many calls are left
     if (e.agentId && r?.deny === undefined && isSmall(atype)) {
       const left = takeStepNote(e.agentId)
       if (left) r = { ...r, context: [...(r?.context ?? []), left] }
@@ -2094,7 +2094,7 @@ export const register: Register = on => {
       if (slices) lines.push(slices)
       const warn = await warnNote($, host, texts(r?.result).join('').length)
       if (warn) lines.push(warn)
-      // a rule with a trigger (a commit, a finished step, a push, a PR opened): one line with its output path, at most one per turn
+      // a rule with a trigger (a commit, a finished step, a push, a PR opened): one line with its output path
       const trig = (r as any)?.isError === true ? null : await triggerOnTool(host, role, String(e.tool ?? ''), e).catch(() => null)
       if (trig) lines.push(trig)
     } catch {
@@ -2127,7 +2127,7 @@ export const register: Register = on => {
     const res: any = await next(e)
     const went = !(res && res.skip !== undefined)
     if (!e.agentId && went) forgetContext()
-    // the rule text a thread was given is summarised away: it may be given again (its `_project.md` is a prompt section and stays);
+    // the rule text a thread was given is summarised away: it may be given again
     if (role.kind === 'desk' && !e.agentId && went) await forgetSeen(hostOf($)).catch(() => undefined)
     if (role.kind === 'thread' && went) await resetContext(hostOf($), typeof e.agentId === 'string' ? e.agentId : '', await threadProject(hostOf($)).catch(() => '')).catch(() => undefined)
     return res
@@ -2153,7 +2153,7 @@ export const register: Register = on => {
     if (role.kind === 'desk') {
       await deskModelCheck($, '', true)
       promptSeen = true
-      // the user's own typed words (the engine's origin 'composer' / 'bridge', never an injected prompt): what an advance accept rests on
+      // the user's own typed words (the engine's origin 'composer' / 'bridge', never an injected prompt)
       const inApp = await $.session.surfaces().then((ss: readonly string[]) => ss.some(x => x !== 'terminal')).catch(() => false)
       // `/lean-agent:approve-all`: decided here, from the engine's own event, before any hook rewrote it
       const aa = await typedApproveAll(host, e, { role: 'desk', inApp, first: firstPrompt }).catch(err => `[lean-agent] approve-all: NOT changed (${String((err as Error)?.message ?? err).slice(0, 120)})`)

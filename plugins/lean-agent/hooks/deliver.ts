@@ -1,7 +1,7 @@
 // FILES FOR THE USER'S FOLDERS (Downloads / Desktop / Documents / a folder under their home). A thread never writes outside its worktree and its
 // scratch/ folder (a worker gets EPERM on ~/Downloads on macOS, a hook refuses the rest): it writes the deliverable to scratch/ and asks the desk, and
 // the MOD copies it: `lean_thread deliver` {tN, file, to, name?}.
-//   * file: inside that thread's scratch folder, one of its registered worktrees, or the desk's reports folder (checked on the real paths).
+//   * file: inside that thread's scratch folder, one of its registered worktrees, or the desk's reports folder
 //   * to: Downloads | Desktop | Documents | an absolute folder under the user's home (never a hidden folder, never lean-agent's own state).
 //   * allowed ONLY when a recorded human prompt of the last 24 h (humanprompts.ts) names the destination (the folder word, or the typed absolute folder)
 //     or says "save" / "put it in"; otherwise the desk asks with AskUserQuestion (the canonical question below) and the human's answer is read from the
@@ -166,7 +166,7 @@ async function deliverDraft(h: Host, home: string, thread: string, real: string,
   await logHistory(h, thread || 't0', { kind: 'delivered', file: real, to: target, by: 'config feedback.folder' })
   const dsha = await fileSha(h, target) // the ledger (deliverledger.ts): a restarted thread is told this draft is already saved
   if (dsha) await recordDelivery(h, home, thread, { path: target, sha256: dsha.sha, size: dsha.size, at: await h.clock.now(), source: real, kind: 'draft' })
-  // 1.0.35: a draft is an old report: when it was written against another version than the installed one, the reply says so (draftnote.ts)
+  // 1.0.35: a draft is an old report: when it was written against another version than the installed one
   const text = String(await h.fs.read(real).catch(() => ''))
   const inst = await installedOf(h, i.root)
   const note = inst ? draftBanner({ text, title: (text.split('\n').find(l => l.trim()) ?? '').replace(/^#+\s*/, ''), installed: inst, log: await readChangelog(h, i.root!) }) : ''
@@ -174,7 +174,7 @@ async function deliverDraft(h: Host, home: string, thread: string, real: string,
 }
 const dirName = (p: string): string => p.slice(0, Math.max(0, p.lastIndexOf('/')))
 
-// 1.0.35 `lean_thread save-draft` {text, name?}: the DESK writes a draft (text it composed) into feedback.folder without a thread (a thread costs a 49k first request for one small file).
+// 1.0.35 `lean_thread save-draft` {text, name?}: the DESK writes a draft
 // The same guards as the copy of a draft: needs feedback.destination folder + feedback.folder (the user's one-time choice), ONE file a call, never overwritten (-2, -3 ...), inside the folder only
 // (a plain name from a safe pattern, real paths compared), the folder under the user's home and not hidden or lean-agent's own state, at most DRAFT_MAX bytes, a .md or .txt file.
 const DRAFT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(md|txt)$/
@@ -222,7 +222,7 @@ export async function deliver(h: Host, i: DeliverIn): Promise<{ ok: boolean; tex
   if (!file.startsWith('/')) return { ok: false, text: 'deliver needs file: an absolute path inside the thread\'s scratch folder, its worktree or the desk reports folder' }
   // the file: a real file, on its real path inside an allowed root
   const real = await realPath(h, norm(file))
-  // a feedback draft the mod wrote, or a scratch file of this thread named as a draft with `to` left out: the feedback folder (above)
+  // a feedback draft the mod wrote, or a scratch file of this thread named as a draft with `to` left out
   if (mine(home, real) || (!(i.to ?? '').trim() && /draft/i.test(baseName(real)) && under(real, norm(`${threadsDir(home)}/${thread}/scratch`)))) return deliverDraft(h, home, thread, real, i)
   const st = await h.fs.stat(real).catch(() => null)
   if (!st || st.kind !== 'file') return { ok: false, text: `${file} is not a file` }

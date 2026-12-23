@@ -1,7 +1,7 @@
-// The automatic desk restart, the parts around it (the decision is deskcompact.ts autoRestartDesk, the restart itself restartDesk):
+// The automatic desk restart, the parts around it
 //  - the loop guard: an automatic restart only when the last one is more than 30 minutes ago and fewer than `desk.autoRestartPerDay` (default 12) happened in the last 24 h
-//    (desk/auto-restarts.json); a blocked one says so ONCE per restart (a notice; the caller puts the amber status line) and waits for the button;
-//  - the record the new desk finds at its start (desk/auto-started.json: when, why, which session it replaced) for its first notice;
+//    (desk/auto-restarts.json); a blocked one says so ONCE per restart
+//  - the record the new desk finds at its start
 //  - the old desk retiring itself: desk.json names ONE current desk session; any other desk session is retired (its timers and the hooks
 //    that act do nothing, and it answers a prompt with one line). The new desk's start stamps `startedAt` into desk.json for that line.
 import { homeDir, leanDir, readJson, writeJson } from './state'
@@ -95,7 +95,7 @@ export async function cancelAutoStart(h: Host): Promise<void> {
   const cur = await readJson<Started | null>(h, startFile(home), null)
   if (cur) await writeJson(h, startFile(home), { ...cur, cancelled: true }).catch(() => undefined)
 }
-// the first desk session that is not the one that wrote it takes it, once (a resume of the same new desk says nothing again)
+// the first desk session that is not the one that wrote it takes it, once
 async function takeAutoStart(h: Host, sid: string): Promise<Started | null> {
   const home = await homeDir(h)
   const rec = await readJson<Started | null>(h, startFile(home), null)

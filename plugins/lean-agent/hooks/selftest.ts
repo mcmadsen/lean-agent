@@ -1,5 +1,5 @@
 // The runtime SELFTEST (1.0.40, docs/selftest.md): what the fake-host specs cannot check, checked on the user's real machine after an update: the login, the
-// plugin, the desk's tools, what a thread will receive (env, connectors), a real thread probe, deliver, memory, the registries, the forge login, the disk.
+// plugin, the desk's tools, what a thread will receive (env, connectors), a real thread probe, deliver, memory
 import { counts, fail, parseProbeReport, pass, renderItems, runChecks, skip, summaryLine, plainChecks, PROBE_WAIT_MS } from '../scripts/selftest-core.mjs'
 import type { Ctx as CoreCtx, Io, Item, Out } from '../scripts/selftest-core.mjs'
 import { deskDir, homeDir, leanDir, mkdirp, readJson, readJsonl, threadsDir, writeJson } from './state'
@@ -143,7 +143,7 @@ export async function baselineCheck(h: Host): Promise<Out> {
   return r.ok ? pass(r.text.replace(/^desk static baseline: /, '')) : fail(r.text, 'lean_doctor fix writes the baseline')
 }
 
-// 1.0.45 (deskinbox.ts): the desk looks at lean-agent's own state WITHOUT a permission prompt. Its shell asks for every command
+// 1.0.45 (deskinbox.ts): the desk looks at lean-agent's own state WITHOUT a permission prompt
 export async function readPromptCheck(h: Host): Promise<Out> {
   const home = await homeDir(h)
   const path = deskSettingsPath(home)
@@ -160,7 +160,7 @@ export function paneCheck(env: Env): Out {
 
 // A thread's own settings (threadSettings) and the argv of its start (threadSpawn) must not carry what only the DESK is given
 const SHARED = ['CLAUDE_CODE_DISABLE_CRON', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY']
-// 1.0.43: the connectors switch is PER THREAD (connectors.ts): a thread that asks for no connector must carry false, one that asks for one true
+// 1.0.43: the connectors switch is PER THREAD (connectors.ts): a thread that asks for no connector must carry false
 export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
   const home = await homeDir(h)
   const shared = new Set([...SHARED, ...(env.declared ?? [])])
@@ -226,7 +226,7 @@ export function envMismatch(given: Record<string, string>, want: boolean, userOf
   return null
 }
 
-// write a file, deliver it through the real deliver code path to a temp target, ask again (identical = already delivered)
+// write a file, deliver it through the real deliver code path to a temp target, ask again
 export async function deliverCheck(h: Host): Promise<Out> {
   const dir = await tempDir(h)
   try {
@@ -302,7 +302,7 @@ export type ProbeIO = {
   session?(id: string): Promise<{ sid: string; transcript: string } | null>
 }
 
-// the same start path a normal thread has (leanThread new: its folder, settings, flags, tools), on the smallest model, so it inherits what a thread inherits
+// the same start path a normal thread has (leanThread new: its folder, settings, flags, tools), on the smallest model
 export function realProbeIO(h: Host, root: string): ProbeIO {
   const out = (o: { ok: boolean; text: string; data?: unknown }) => ({ ok: o.ok, text: o.text })
   return {
@@ -404,7 +404,7 @@ export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, se
   const items: Item[] = []
   const rep = report === null ? null : parseProbeReport(report)
   if (!rep) {
-    // no report in 5 minutes is not proof of a fault (a usage limit, a question waiting for an approval, a slow model): a SKIP that says so
+    // no report in 5 minutes is not proof of a fault (a usage limit, a question waiting for an approval, a slow model)
     items.push(report === null ? unprovenProbe('silent', '', o.thread ?? 'the probe thread') : { id: 'thread-probe', ...fail('the probe thread reported, but not the SELFTEST-PROBE line', 'run the selftest again; if it repeats, lean_doctor export', { label: 'thread probe gave no answer' }), ms: 0 })
     return items
   }
@@ -522,7 +522,7 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
       if (over) {
         // 1.0.48: the figure is the WHOLE probe's usage (every request, cache write 1.25 x, read 0.1 x), not the first prompt
         const split = costSplit(bestParts(parts), tokens ?? 0, cap)
-        // FAIL-COST replaces the probe row (the rows of what it did report stay): the cost is a fact about the probe, whatever it answered
+        // FAIL-COST replaces the probe row (the rows of what it did report stay): the cost is a fact about the probe
         const cost = split?.env ? skip(`WARN the probe used ${tokens} tokens, cap ${cap}: lean-agent's own part is about ${split.modShare} (within the cap), the rest is your environment${split.named ? ` (${split.named})` : ''}: ${split.text}`, `nothing in lean-agent to fix; turn that connector off for threads that do not need it (do not name it in their brief or needs; lean_config set threads.connectors auto, or off), or trim the biggest server above (lean_doctor overhead lists them by thread); selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `WARN thread probe ${tokens} tokens, ${split.env} of its context are your servers` }) : fail(`the probe used ${tokens} tokens, cap ${cap} (connectors probed: ${probedText(p)}): ${p.connectorsOn ? "a connector's tool list is in every request of the probe: a server with a huge tool list? " : 'it asked for no connector, so the floor of a lite thread is over its cap: '}tell the desk${rec ? ' (it did report: its rows below were judged)' : ' (the thread was stopped before it reported)'}${split ? `; ${split.text}` : ''}`, `lean_doctor export, then tell the desk; ${session ? `the transcript is ${session.transcript} (selftest.json: probeSession)` : 'the conversation stays in the app\'s list'}; lean_config set selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `FAIL-COST thread probe ${tokens} tokens over ${cap}` })
         judged = [{ id: 'thread-probe', ...cost, ms: 0 }, ...judged.filter(i => i.id !== 'thread-probe')]
       }
@@ -606,12 +606,12 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
     const probe = started.probe
     // the rows of an earlier probe of this version stay (the user sees what was proven)
     const pend: Item[] = probe ? [{ id: 'message-state', ...skip('waits for the probe thread to finish', 'lean_doctor check shows the finished selftest'), ms: 0 }] : []
-    // an earlier probe that pollProbe finished while these checks ran: its rows and state are newer than the ones read at the start
+    // an earlier probe that pollProbe finished while these checks ran
     const now2 = await readResult(h)
     const finished = !probe && prev?.probe?.state === 'running' && now2?.version === env.version && now2.probe?.state === 'done' ? now2 : null
     const kept = finished ? finished.items.filter(i => PROBE_IDS.test(i.id)) : !probe && skipProbe && carried.length ? carried : []
     const items = markEnv([...ran.filter(i => !(i.id === 'thread-probe' && kept.length)), ...kept, ...pend])
-    // the transcript of an earlier probe that did not pass stays with its rows until a new probe starts (the thread itself is removed)
+    // the transcript of an earlier probe that did not pass stays with its rows until a new probe starts
     const keptSession = probe ? undefined : (finished ?? (sameVersion ? prev : null))?.probeSession
     const result: Result = { version: env.version, ts: await h.clock.now(), items, summary: summaryLine(items), probe: probe ?? (finished ? finished.probe : sameVersion ? prev?.probe : undefined), ...(keptSession ? { probeSession: keptSession } : {}) }
     await save(h, result)

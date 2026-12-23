@@ -1,4 +1,4 @@
-// Threads that run an older plugin than the installed one (1.0.35; the doctor row of skew.ts says WHO, this says what to do about it).
+// Threads that run an older plugin than the installed one
 // config threads.restartOlder:
 //   ask  (default) the Health row and `lean_doctor restart-older` offer ONE step: "Restart N older threads" (a new session from the handover,
 //        by script, through the same restart the context limit uses); the user's press restarts the idle ones, a parked thread with a session
@@ -7,7 +7,7 @@
 //        purpose), never a closed one, at most once per thread per installed version, never in the first 2 minutes after an update (a restart
 //        storm), ONE desk notice for the batch
 //   off  only the row
-// A thread that is working is never touched: it is listed ("t3 is working: restarted when it goes idle") and, in auto, restarted by a later tick.
+// A thread that is working is never touched: it is listed ("t3 is working: restarted when it goes idle") and, in auto
 // A closed (or closing) thread never appears here. A thread that waits on an open prompt is listed, not restarted
 import { compareVersions, installedVersion, runningOf } from './skew'
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
@@ -82,7 +82,7 @@ const markDone = async (h: Host, home: string, installed: string, ids: string[])
   await writeJson(h, stateFile(home), { version: installed, seen: s.version === installed ? (s.seen ?? 0) : await h.clock.now(), done: [...new Set([...done, ...ids])] } satisfies St)
 }
 
-// the user's step (the pane button, lean_doctor restart-older): restarts what the plan allows, says what it left and why
+// the user's step (the pane button, lean_doctor restart-older): restarts what the plan allows
 export async function restartOlderNow(h: Host, root: string, deps: RestartDeps): Promise<{ text: string; restarted: string[]; ok: boolean }> {
   const mode = await restartOlderMode(h, await homeDir(h))
   if (mode === 'off') return { text: 'threads.restartOlder is off: no restart offered (set it to ask or auto)', restarted: [], ok: false }
@@ -135,5 +135,5 @@ export async function olderTick(h: Host, root: string, deps: RestartDeps): Promi
 export const modeAdvice = (mode: RestartOlderMode, n: number): string =>
   mode === 'ask' ? `Restart ${n} older thread${n === 1 ? '' : 's'}: one press in the Health card, or lean_doctor restart-older (idle ones only; a working one is listed and left)` : mode === 'auto' ? 'lean-agent restarts them by itself when they are idle (threads.restartOlder auto), once per thread per installed version' : ''
 export const restartLabel = (n: number): string => `Restart ${n} older thread${n === 1 ? '' : 's'}`
-// the number of threads an older-plugin doctor row names (skew.ts skewRow: "N threads run an older plugin ..." or "thread tN running ...")
+// the number of threads an older-plugin doctor row names
 export const olderRowCount = (row: string): number => (/^(\d+) threads run an older plugin/.exec(row)?.[1] ? Number(/^(\d+) threads run an older plugin/.exec(row)![1]) : /^thread t\d+ running /.test(row) ? 1 : 0)

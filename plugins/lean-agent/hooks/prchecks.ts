@@ -1,5 +1,5 @@
 // 1.0.31: the PR best practices a script can check before a PR is created (no model, nothing sent): the repo's guidelines (prguide.ts), the size of the change, a secrets scan of
-// the diff, and whether the commit has a recorded green test run (else the PR is proposed as a draft). Each has a switch
+// the diff, and whether the commit has a recorded green test run (else the PR is proposed as a draft)
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { checkOn } from './prvote'
@@ -82,7 +82,7 @@ export async function treeState(h: Host, cwd: string): Promise<{ sha: string; di
   const st = await git(h, cwd, 'status', '--porcelain', '--untracked-files=no')
   return { sha, dirty: st === null || !!st.trim() }
 }
-// called after every lean_run command: the commit it ran on (when cwd is a checkout), the exit code and the first line of the summary.
+// called after every lean_run command: the commit it ran on (when cwd is a checkout)
 // `before` (treeState before the run): its dirty flag holds when no commit happened during the run; after a commit
 export async function noteRun(h: Host, thread: string, cwd: string, exit: number, line: string, cmd = '', x: { before?: { sha: string; dirty: boolean }; gates?: string[] } = {}): Promise<void> {
   try {

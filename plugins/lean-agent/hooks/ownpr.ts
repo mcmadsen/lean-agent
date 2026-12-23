@@ -1,21 +1,21 @@
-// THE OWN-PR DEFAULT (1.0.28): a thread that OWNS a pull request may reply on it, and move its own work item to Reviewing, WITHOUT a question.
+// THE OWN-PR DEFAULT (1.0.28): a thread that OWNS a pull request may reply on it
 // A decision the user made (it relaxes "anything that carries text is always asked", only for the low-risk kinds below), evaluated by SCRIPT at request
 // time: no model, no stored grant (the pane's line and Revoke button are the user's way back).
 //
 // A thread OWNS a PR ONLY by an explicit signal: `lean_thread new` with `pr` (a number or URL; a review thread's `review.pr` is the same), a push whose `pr`
-// option opened it (the push record), or an allow-writes grant of the user's words. A PR number merely mentioned in a brief owns NOTHING (the `new` reply says so).
+// option opened it (the push record), or an allow-writes grant of the user's words
 // thread.json `pr` {host, org, project, repo, id, url, since, how}, written by scripts (recordPassedPr / recordPushPr / ownFromGrant), never by a thread.
 // A WORK ITEM is owned ONLY when the thread created it (the create result), or the brief says AB#N / "work item N" AND the branch name has N as a whole
 // token, or the user's allow-writes named it. Digits in a branch name alone never count. Covered by default:
 //   ado-pr-reply / ado-pr-comment / gh-pr-comment on THAT PR, WITHOUT a status (the text is linted first)
 //   ado-workitem-update that sets only `state`, of a work item the thread owns, to a state of `actions.ownWorkItemStates` (default Reviewing | Active | In Progress | Resolved)
 //   ado-pr-workitem-link / ado-pr-workitem-unlink of the owned PR to / from an owned work item
-//   ado-pr-vote with vote reset on the owned PR (1.0.30; approve / reject / wait-for-author are never covered), ado-pr-label on the owned PR
+//   ado-pr-vote with vote reset on the owned PR (1.0.30; approve / reject / wait-for-author are never covered)
 // Never by default (asked, or covered by an explicit grant): a thread status (resolve / fixed / closed), a vote, a merge, a push, a delete, a create of a
 // work item, any write to a PR or work item the thread does not own, a reply to a thread of ANOTHER PR. A batch is covered only when EVERY item is.
 // Guard rails: at most `actions.ownPrMaxPerDay` (default 20) writes per owned PR per day; a text with an absolute path, an email address, a token-like string
 // or over 2000 characters is refused to auto (the user is asked); every send is a line in the pane with the exact text and a Revoke button; `actions.ownPrDefault`
-// false = the old behaviour. The same executor sends it (deskactions.ts claimAndSend -> approveAction: signature, hash re-check, token on stdin).
+// false = the old behaviour. The same executor sends it
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { addOwnWorkItems, claimAndSend, logHistory, rows, sound, threadOk } from './deskactions'
@@ -49,10 +49,10 @@ export async function ownConfig(h: Host): Promise<{ on: boolean; max: number; st
     states: Array.isArray(states) && states.length && states.every((s: unknown) => typeof s === 'string' && s.trim()) ? states.map((s: string) => s.trim()) : OWN_STATES,
   }
 }
-// the one line to the user; it names HOW the ownership came about ('you passed pr', 'it opened the PR', 'you allowed writes on it', 'it created the work item')
+// the one line to the user; it names HOW the ownership came about
 // 1.0.41: a REVIEW thread (how REVIEW_HOW) reviews a PR that is usually someone else's: it does not "own" it, and the line says who created it when the forge could be read cheaply
 // (`by`: the creator's name; none = omitted). The grants are the same as ever (replies and comments on that PR; the work item move needs the user's own PR and task, owntask.ts);
-// the votes, resolving and merges ask, and an approve vote on the user's OWN PR is refused whatever this line says (prcreator.ts)
+// the votes, resolving and merges ask, and an approve vote on the user's OWN PR is refused whatever this line says
 export const REVIEW_HOW = 'you started a review for it'
 export const ownLine = (thread: string, pr: Pick<OwnPr, 'id' | 'how'>, by?: string | null): string =>
   pr.how === REVIEW_HOW
@@ -103,7 +103,7 @@ export async function recordPushPr(h: Host, thread: string, url: string): Promis
   const ref = parseForgeUrl(url)
   if (!ref || ref.type !== 'pr' || !threadOk(thread)) return null
   const line = (await takePr(h, thread, asOwn(ref), url, 'it opened the PR').catch(() => null))?.line ?? null
-  // the PR was opened by the desk: when the thread has a stored work item and it is the user's own task, the mod builds ONE request to link it and move it to Reviewing (workitemflow.ts)
+  // the PR was opened by the desk: when the thread has a stored work item and it is the user's own task
   if (ref.host === 'azure') await afterPrOpened(h, thread, { org: ref.org, project: ref.project, repo: ref.repo, number: ref.n }).catch(() => null)
   return line
 }
@@ -134,7 +134,7 @@ export async function recordPassedPr(h: Host, thread: string, given: unknown, ho
   return l ? { line: l.line } : {}
 }
 
-// a brief that merely MENTIONS a PR owns nothing; the `new` reply says so when it names exactly one (PR URL or "PR 4321"), and the work items it names (AB#N,
+// a brief that merely MENTIONS a PR owns nothing; the `new` reply says so when it names exactly one
 // "work item N") are noted: they are owned only together with a branch name that has the same number as a whole token
 export async function noteBrief(h: Host, thread: string, brief: string): Promise<string | null> {
   if (!threadOk(thread)) return null
@@ -152,7 +152,7 @@ export async function noteBrief(h: Host, thread: string, brief: string): Promise
   return prs.size === 1 ? `brief mentions PR ${[...prs][0]}: it is not owned; pass pr to let ${thread} reply without a question` : null
 }
 
-// the user's allow-writes named this target (deskwrites.ts allowWrites result): a PR becomes the thread's own, a work item too
+// the user's allow-writes named this target (deskwrites.ts allowWrites result): a PR becomes the thread's own
 export async function ownFromGrant(h: Host, thread: string, target: { scope: string; type: 'pr' | 'workitem'; n: number } | undefined): Promise<string | null> {
   if (!target || !threadOk(thread)) return null
   const s = target.scope

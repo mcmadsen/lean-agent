@@ -1,5 +1,5 @@
 // What a session carries before any work: its tool schemas. Settings fragments that REMOVE what the desk / a thread never uses (a deny
-// rule without a pattern takes the tool out of the model's tool list; a refusal at call time would still leave its schema in every request).
+// rule without a pattern takes the tool out of the model's tool list
 //
 //   deskSettings()                the desk's folder settings.json fragment: every built-in tool strict mode cannot allow, the
 //                                 claude.ai connectors, project MCP servers, and the engine's own extras (cron, bundled skills, git text)
@@ -35,7 +35,7 @@ export const THREAD_NEVER: readonly string[] = [
   'SearchMcpRegistry', 'SearchPlugins', 'SearchSkills', 'ListConnectors', 'ListPlugins', 'ListSkills', 'DesignSync',
 ]
 
-// env switches of the engine (settings.json `env`), found in the engine's binary: their effect on a live session is the engine's
+// env switches of the engine (settings.json `env`), found in the engine's binary
 // The engine reads this variable from its PROCESS environment before it looks at a folder's settings (checked live, 2.1.332: a folder
 // settings.json `env` of "true" does not beat a process value of "false"; `--settings '{"env":..}'` does). A thread is started by the desk's
 // process, so what the desk's own settings put in its environment reaches the spawn: the thread's flag (threadSpawnArgv) must name it.
@@ -50,7 +50,7 @@ export const DESK_ENV: Record<string, string> = { // every key has an entry in r
   CLAUDE_CODE_DISABLE_ADVISOR_TOOL: '1',
 }
 export const THREAD_ENV: Record<string, string> = { // same: every key, and THREAD_NEVER / BUILTIN_TOOLS, is declared in removals.ts
-  [CONNECTORS_ENV]: 'false', // 1.0.43: the connectors are PER THREAD (connectors.ts): false like the desk unless the thread asks for one (its start then carries "true")
+  [CONNECTORS_ENV]: 'false', // 1.0.43: the connectors are PER THREAD (connectors.ts): false like the desk unless the thread asks for one
   CLAUDE_CODE_DISABLE_CRON: '1',
   CLAUDE_CODE_DISABLE_CLAUDE_API_SKILL: '1', // two long skill descriptions in every thread's skill listing
   CLAUDE_CODE_DISABLE_CLAUDE_CODE_SKILL: '1',
@@ -71,8 +71,8 @@ export function deskSettings(opts: { connectors?: boolean } = {}): ToolsSettings
 }
 
 // What a thread's `claude --bg` START carries so the connectors flag is the thread's own, whatever the desk's process has: `--settings` with the variable
-// (the flag layer beats a process value, checked live). 1.0.43: "true" only for a thread that asked for a connector (or config threads.connectors on),
-// "false" for every other, like the desk (connectors.ts decides). A resume carries nothing (the session keeps its saved options).
+// (the flag layer beats a process value, checked live). 1.0.43: "true" only for a thread that asked for a connector
+// "false" for every other, like the desk (connectors.ts decides). A resume carries nothing
 export const THREAD_SPAWN_ENV: Record<string, string> = { [CONNECTORS_ENV]: THREAD_ENV[CONNECTORS_ENV]! } // the default: connectors off
 export const threadSpawnEnv = (connectors = false): Record<string, string> => ({ ...THREAD_SPAWN_ENV, [CONNECTORS_ENV]: connectors ? 'true' : 'false' })
 // 1.0.68: unless config threads.remoteControl is on, a user-wide remoteControlAtStartup must not register each thread session as a remote session no close removes
@@ -105,11 +105,11 @@ export function threadSettings(opts: { mcp?: string[]; extraDeny?: string[] } = 
     const s = serverOf(t)
     return !s || !(opts.mcp ?? []).some(x => nameMatches(x, s)) // a deny rule on a listed server's tool is never written
   }
-  // `allow`: the narrow read-only rules of threadallow.ts (1.0.43): a thread is a background session and a prompt nobody answers stalls it
+  // `allow`: the narrow read-only rules of threadallow.ts (1.0.43)
   return { permissions: { deny: uniq([...THREAD_NEVER, ...(opts.extraDeny ?? [])]).filter(keep), allow: [...ALLOW_RULES] }, env: { ...THREAD_ENV } }
 }
 
-// the fragment merged into a settings object: deny lists united, allow lists united (only where the fragment has one), env merged
+// the fragment merged into a settings object: deny lists united, allow lists united (only where the fragment has one)
 export function mergeSettings(base: any, f: ToolsSettings): any {
   const b = base && typeof base === 'object' && !Array.isArray(base) ? base : {}
   const perm = b.permissions && typeof b.permissions === 'object' && !Array.isArray(b.permissions) ? b.permissions : {}
@@ -139,7 +139,7 @@ export async function mergeDeskSettingsFile(h: Host, path: string, opts: { conne
   const c: any = cur
   if (opts.connectors && c.env && typeof c.env === 'object' && String(c.env[CONNECTORS_ENV]).toLowerCase() === 'false') delete c.env[CONNECTORS_ENV] // desk.connectors true: the "false" lean-agent wrote earlier goes
   const merged = mergeSettings(cur, deskSettings(opts))
-  merged.permissions.deny = merged.permissions.deny.filter((x: string) => !DESK_MOD_TOOLS.includes(x) && !DESK_PLAN_TOOLS.includes(x)) // an older file denied SendMessage (the mod's direct delivery needs it) and, until 1.0.38, the plan tools (the app's instructions require them)
+  merged.permissions.deny = merged.permissions.deny.filter((x: string) => !DESK_MOD_TOOLS.includes(x) && !DESK_PLAN_TOOLS.includes(x)) // an older file denied SendMessage (the mod's direct delivery needs it) and, until 1.0.38, the plan tools
   await atomicWrite(h, path, JSON.stringify(merged, null, 2) + '\n')
   return true
 }

@@ -41,7 +41,7 @@ export function guardRefusalIn(text: string): { server: string; tools: string[] 
   return m ? { server: serverIn(m[1]!), tools: [toolOf(m[1]!)] } : null
 }
 
-// the blocked report for a guard refusal: the guard's own words, then the ONE matching offer (record the user's MCP write grant)
+// the blocked report for a guard refusal: the guard's own words, then the ONE matching offer
 export function guardBlockedText(thread: string, g: { server: string; tools: string[]; text?: string }): string {
   const said = g.text ? g.text.replace(/\s*\(lean-agent \d[\w.-]*\)\s*$/, '').replace(/\s+/g, ' ').trim() : ''
   // (no "classifier" / "auto mode" / "permission check" words here: denial.ts reads those as Claude Code's own denial)

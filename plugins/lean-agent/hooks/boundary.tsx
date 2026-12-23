@@ -1,7 +1,7 @@
 // The error boundary and the hook timer of the mod. The engine's static check wants every hook to be a function literal (`on("<event>", hook)`, and `next`
 // never rebound), so `on` itself cannot be wrapped. Every site in register.tsx / pane.tsx is instead
 //   on('x', async ($, e, next) => hooked('x', $, e, async () => { ...body... })).catch(($, e, next) => caught('x', $, e, next))
-// and `runHooked` / `runCaught` here are the ONE place the boundary lives (register.tsx hands them the session's env).
+// and `runHooked` / `runCaught` here are the ONE place the boundary lives
 //   runHooked  awaits the body as before (same order, same arguments, no wait of its own) and times it. A throw is recorded (logs/mod-errors.jsonl: event,
 //              message, the first 5 stack lines) and handed on to the engine, whose own `.catch` mechanism (replay-safe `next`) then runs runCaught.
 //   runCaught  answers for the failed hook, never throws: the hooks beneath (`next(e)`; what the body's own `next` call settled to when it had called it), a

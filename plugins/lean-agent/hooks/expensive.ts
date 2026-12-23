@@ -1,6 +1,6 @@
 // The expensive-model rule (the user's own: "opus or higher needs my approval").
 //
-// Expensive = any model that is not haiku or sonnet (opus, fable, a family nobody has heard of, a name that cannot be read): a
+// Expensive = any model that is not haiku or sonnet
 import { appendJsonl, homeDir, leanDir, threadsDir } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -16,7 +16,7 @@ export function isExpensiveModel(model: unknown): boolean {
   if (!m) return false
   return !(CHEAP.test(m) && !/opus|fable/.test(m))
 }
-// the family an approval is for: opus, fable, haiku, sonnet, else the first word of the name ('unknown' when it has none, e.g. `$MODEL`)
+// the family an approval is for: opus, fable, haiku, sonnet, else the first word of the name
 export function familyOf(model: string): string {
   const m = String(model ?? '').trim().toLowerCase()
   if (/opus/.test(m)) return 'opus'
@@ -56,7 +56,7 @@ async function logHistory(h: Host, scope: string, rec: Record<string, unknown>):
   await appendJsonl(h, file, rec).catch(() => undefined)
 }
 
-// ONLY pane.tsx (the user's press) and modelanswer.ts (the user's Approve in the desk's AskUserQuestion, read from the tool result) call this
+// ONLY pane.tsx (the user's press) and modelanswer.ts
 export async function grantModelApproval(h: Host, a: { scope: string; model: string; reason?: string; ttlMs?: number; by?: 'pane' | 'desk' }): Promise<ModelApproval> {
   if (!scopeOk(a.scope)) throw new Error('an approval needs a thread id (tN) or desk')
   if (!isExpensiveModel(a.model)) throw new Error(`${a.model} needs no approval`)

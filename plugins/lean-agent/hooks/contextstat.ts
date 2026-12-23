@@ -213,7 +213,7 @@ export async function readRecords(h: Host, file: string): Promise<any[]> {
 
 // ---- the DESK's own conversation: what its Messages consist of
 // The desk only routes, yet its conversation grows: every thread report that reaches it, every lean_thread / lean_doctor reply, the
-// user's long pastes. Tokens by source (chars / 4), the ten largest single items by kind and time (never their text), growth per turn.
+// user's long pastes. Tokens by source (chars / 4), the ten largest single items by kind and time (never their text)
 export type DeskItem = { kind: string; tokens: number; at: string }
 export type DeskStat = { by: Record<string, { items: number; tokens: number }>; top: DeskItem[]; turns: number; total: number; perTurn: number; recentPerTurn: number; sizeFirst: number; sizeLast: number }
 export const SRC_REPORTS = 'thread reports delivered'
@@ -315,8 +315,8 @@ export function deskText(s: DeskStat, label = ''): string {
   ].join('\n')
 }
 
-// `session` may be a thread id (tN): the transcript of that thread's current session, and the top three sources with a fix each.
-// No session, or "desk": the DESK's conversation (desk.json names it; the newest transcript when none is recorded): deskStat.
+// `session` may be a thread id (tN): the transcript of that thread's current session
+// No session, or "desk": the DESK's conversation (desk.json names it; the newest transcript when none is recorded)
 export async function contextReport(h: Host, home: string, session?: string): Promise<string> {
   try {
     if (!session || session === 'desk') {

@@ -1,11 +1,11 @@
-// What a thread's start did about the claude.ai connectors (1.0.43), and the cheap test "does this name ask for a connector".
+// What a thread's start did about the claude.ai connectors
 //
 // A connector's deferred tool list (a monitoring server with hundreds of tools) is listed in the context of EVERY request of a session that has the connectors
 // switched on: tokens on every turn. Since 1.0.15 the desk has them off on purpose; 1.0.39 switched them on for EVERY thread (so a thread that asks for one can
 // reach it) and every thread, the one-step lite thread and the selftest probe too, paid for the list again. From 1.0.43 a thread gets them only when it asks
 // (connectors.ts decides; this file is what the start wrote down and what the guard can read without scanning the user's MCP files).
 //
-//   <thread folder>/connectors.json   { on, names, mode, value, at }   written by every session start; read by lean_thread list, lean_doctor mcp and the guard
+//   <thread folder>/connectors.json   { on, names, mode, value, at }   written by every session start
 //
 // Imports only state.ts and profile.ts (guard.ts imports this file: no cycle through leantools / mcpscope).
 import { homeDir, readJson, threadsDir, writeJson } from './state'
@@ -39,7 +39,7 @@ export async function readConnectors(h: Host, home: string, id: string): Promise
   return { on: v.on, names, mode, ...(why ? { why } : {}), at: typeof v.at === 'number' ? v.at : 0 }
 }
 
-// the connectors the account has connected before (~/.claude.json claudeAiMcpEverConnected: display names such as "claude.ai Acme Metrics")
+// the connectors the account has connected before
 export async function everConnected(h: Host, home?: string): Promise<string[]> {
   const doc = await readJson<Record<string, unknown> | null>(h, `${home ?? (await homeDir(h))}/.claude.json`, null).catch(() => null)
   const ever = doc?.claudeAiMcpEverConnected
@@ -47,13 +47,13 @@ export async function everConnected(h: Host, home?: string): Promise<string[]> {
 }
 export const isConnectedName = (name: string, connected: string[]): boolean => connected.some(c => nameMatches(name, c) || squash(c) === squash(name) || squash(c) === `claudeai${squash(name)}`)
 
-// cheap (one file): which of these names ask for a claude.ai connector: its own spelling, or a connector the account has connected
+// cheap (one file): which of these names ask for a claude.ai connector: its own spelling
 export async function connectorsAmong(h: Host, names: string[], home?: string): Promise<string[]> {
   const connected = await everConnected(h, home)
   return [...new Set(names.map(n => n.trim()).filter(n => n && (isConnectorName(n) || isConnectedName(n, connected))))]
 }
 
-// "connectors: on (requested: Acme)" / "connectors: off (none requested)": the line of the start reply and of lean_thread list
+// "connectors: on (requested: Acme)" / "connectors: off (none requested)"
 export function connectorsText(r: Pick<ConnectorRec, 'on' | 'names' | 'mode' | 'why'>): string {
   const asked = r.names.length ? `requested: ${r.names.join(', ')}` : ''
   if (r.on) return `connectors: on (${asked || 'config threads.connectors on: every thread'})`

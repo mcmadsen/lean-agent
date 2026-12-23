@@ -1,4 +1,4 @@
-// WHOSE target a write under the approve-all window has, and what its text could make a bot do (approveallrun.ts asks here at every send).
+// WHOSE target a write under the approve-all window has, and what its text could make a bot do
 // Everything is read now, from the forge and the thread's record; what cannot be read is asked
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
@@ -37,7 +37,7 @@ export function textWhy(text: string): string | null {
   return null
 }
 
-// ---- the projects' remotes, pinned into the window's signed record when it opens: a remote changed since then is asked
+// ---- the projects' remotes, pinned into the window's signed record when it opens
 type Proj = { path?: unknown; guards?: { 'push-deny'?: unknown } }
 export const hostKey = (o: PrHost): string => (o.kind === 'github' ? `github/${o.owner}/${o.repo}` : o.kind === 'azure' ? `azure/${o.org}/${o.project}/${o.repo}` : '').toLowerCase()
 const projects = async (h: Host): Promise<Record<string, Proj>> => (await readJson<Record<string, Proj> | null>(h, `${leanDir(await homeDir(h))}/projects.json`, null).catch(() => null)) ?? {}

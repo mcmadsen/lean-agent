@@ -1,11 +1,11 @@
 // Subagents answer short, their findings go to a file (1.0.26). A reader's or worker's findings that came back into a thread in full were the
 // biggest single cost of a docs thread: a background subagent's result notification is not cut to the job schema (no hook sees it), so the
-// only place a long answer can still be stopped is the subagent's own stop event (classic.SubagentStop: `block` makes it continue).
+// only place a long answer can still be stopped is the subagent's own stop event
 //   - classic.SubagentStart tells the subagent its file: `<thread folder>/scratch/<job>-<short id>.md` (additionalContext; the Agent call's input is
 //     never changed, auto mode rejects a call whose input a hook changed)
 //   - classic.SubagentStop: an answer longer than `workers.answerChars` (default 1200) is answered ONCE with "write the full findings to <path>
 //     and answer again with the path and at most 5 lines"; a second long answer is let through and counted (rule `answer-too-long`)
-// Pure rules plus a little in-memory state (the paths told, the subagents already asked); nothing here touches a tool call.
+// Pure rules plus a little in-memory state (the paths told, the subagents already asked)
 import { appendJsonl, homeDir, leanDir, readJson, readJsonl } from './state'
 import type { Host } from './state'
 
@@ -62,7 +62,7 @@ export const scratchPath = (threadDir: string, job: string, agentId: string): st
 
 // The Agent call comes first (tool.call: it knows the job), the subagent's own start later (its id is known only there): a small queue per
 // thread pairs them by subagent type, oldest first.
-const calls = new Map<string, { type: string; job: string; effort?: string }[]>() // thread folder -> Agent calls not yet started (effort: the call's own `effort`, 1.0.50: the ledger's per-runner split)
+const calls = new Map<string, { type: string; job: string; effort?: string }[]>() // thread folder -> Agent calls not yet started
 const paths = new Map<string, string>() // subagent id -> its file
 const efforts = new Map<string, string>() // subagent id -> the effort its Agent call asked for (absent: the agent type's own)
 export const runnerEffortOf = (agentId: string): string | undefined => efforts.get(agentId)
@@ -115,7 +115,7 @@ export const answerBlock = (n: number, path: string): string =>
   `your answer is ${n} characters: write the full findings to ${path} and answer again with the path and at most ${ANSWER_LINES} lines`
 
 export type StopAnswer = { block?: string; tooLong?: { chars: number; path: string } } | null
-// null: nothing to say. `block`: the first long answer (sent back once). `tooLong`: the second long answer of the same subagent, let through and counted.
+// null: nothing to say. `block`: the first long answer (sent back once). `tooLong`
 // `usedBudget`: the subagent used its whole tool-call budget (orchestrate.ts hitBudget): its answer IS the report (the json block, it cannot write a
 // file any more), and a block there would cost the turn it no longer has (1.0.35): the first long answer is let through and counted.
 export function stopAnswer(threadDir: string, agentId: string, agentType: string, text: unknown, limit: number, usedBudget = false): StopAnswer {

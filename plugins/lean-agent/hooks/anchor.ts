@@ -58,7 +58,7 @@ const fromBlocks = (blocks: Range[][]): Range[] => blocks.flat().sort((a, b) => 
   return acc
 }, [])
 
-// GitHub `pulls/<n>/files` entry -> PrFile. No patch with changes means GitHub left it out (too large): the lines cannot be known.
+// GitHub `pulls/<n>/files` entry -> PrFile. No patch with changes means GitHub left it out (too large)
 export function fileFromGithub(f: unknown): PrFile | null {
   const o = f && typeof f === 'object' ? (f as Record<string, unknown>) : null
   if (!o || typeof o.filename !== 'string' || !o.filename) return null
@@ -149,7 +149,7 @@ async function loadAzure(r: Reader, a: Pick<Anchor, 'org' | 'project' | 'repo' |
   return { files: path => memo.get(path) ?? (memo.set(path, one(path)), memo.get(path)!), paths: [...known.keys()], iteration: last.id as number, truncated }
 }
 
-// Reads the diff of every distinct PR the anchors name (once each) and checks every anchor. refusals[i] is null for an anchor that stands; `heads` is the
+// Reads the diff of every distinct PR the anchors name (once each) and checks every anchor
 // PR head commit of each GitHub PR (the commit an inline GitHub comment must name)
 export const prKey = (a: Pick<Anchor, 'host' | 'org' | 'project' | 'repo' | 'pr'>): string => `${a.host}/${a.org}/${a.project}/${a.repo}#${a.pr}`
 // `infos[i]`: the Azure DevOps iteration anchor i was checked against
@@ -176,7 +176,7 @@ export async function verifyAnchors(r: Reader, thread: string, anchors: Anchor[]
   return { refusals, heads, infos }
 }
 
-// How many files the forge itself lists for a PR (GitHub pulls/<n>/files, Azure DevOps iteration changes: the same readers as the table below)
+// How many files the forge itself lists for a PR
 export async function forgeFileCount(r: Reader, a: Pick<Anchor, 'host' | 'org' | 'project' | 'repo' | 'pr' | 'iteration'>): Promise<{ files: number; truncated: boolean } | null> {
   const l = await (a.host === 'github' ? loadGithub(r, a as Anchor) : loadAzure(r, a)).catch(() => null)
   return l ? { files: l.paths.length, truncated: !!l.truncated } : null

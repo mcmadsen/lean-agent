@@ -10,7 +10,7 @@ import { newerPrompt } from './sendhold'
 import { setWindowRunner } from './workitemflow'
 
 type Ran = { sent: boolean; line: string; outcome?: string; final?: boolean /* tried or held: no other approval is looked at */ }
-// a request that was just made. null = the window does not reach it; {sent: false} = reached, but a guard rail stops it
+// a request that was just made. null = the window does not reach it; {sent: false} = reached
 export async function runApproveAll(h: Host, id: string, inline = false): Promise<Ran | null> {
   const w = await liveWindow(h)
   if (!w) return null
@@ -49,7 +49,7 @@ export async function runCovered(h: Host, id: string, inline = false): Promise<R
 }
 
 // ---- the desk's push of a sha with no approval on record (push.ts asks here after the review gate, and only for a full green, not degraded review)
-// The request is the thread's report that names the sha: a working or done report, no question, the first and the last word of the thread about it, inside the window
+// The request is the thread's report that names the sha: a working or done report, no question
 export async function pushAllowed(h: Host, thread: string, sha: string, texts: string[], at: { dir: string; branch: string; remote: string }): Promise<{ win: string; ts: number } | { why: string }> {
   const w = await liveWindow(h)
   if (!w) return { why: '' }

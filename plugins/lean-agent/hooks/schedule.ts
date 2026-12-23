@@ -1,5 +1,5 @@
-// SCHEDULES (docs/schedule.md): an adopted script, or a recurring thread, that the desk's mod starts on a clock. ONE core for both:
-// the next run, a missed run (it runs ONCE at the next wake or start, never once per missed day), the state, pause / resume / run-now / remove,
+// SCHEDULES (docs/schedule.md): an adopted script, or a recurring thread, that the desk's mod starts on a clock
+// the next run, a missed run (it runs ONCE at the next wake or start, never once per missed day), the state
 import { homeDir, leanDir, mkdirp, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -375,7 +375,7 @@ function failed(it: Item, now: number, slot: number, started: number, text: stri
   notes.push(noticeText(it, { ok: false, exit: null, durationMs: now - started, report: null, reason: text }, pause))
 }
 
-// a run that has an end: its record (script) or its thread's end (thread). Returns the notice, or '' while it goes on.
+// a run that has an end: its record (script) or its thread's end (thread). Returns the notice
 async function finish(h: Host, d: Deps, it: Item, home: string, now: number, cfg: Cfg): Promise<string> {
   const run = it.running!
   let rec: { ok: boolean; exit: number | null; timedOut?: boolean; durationMs: number; report: string | null; reason?: string; tid?: string } | null = null

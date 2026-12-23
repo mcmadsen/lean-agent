@@ -1,4 +1,4 @@
-// AN MCP WRITE GRANT THE USER GIVES (desk action allow-mcp-write): "let t5's workers use the write tools of acme-browser for 2 h".
+// AN MCP WRITE GRANT THE USER GIVES (desk action allow-mcp-write)
 //
 // The guard (mcpgrant.ts) refuses a worker's MCP write tool: `allow-mcp-write` in a brief is a REQUEST, never an approval. Before 1.0.45 nothing could turn the
 // request into an approval, so the user's yes had no place to land. Now it has, and it is model-proof like allow-ask (deskwrites.ts) and "let it edit itself"
@@ -6,10 +6,10 @@
 //   * `lean_thread allow-mcp-write` only stores a SIGNED OFFER (thread, server, tools, hours) and returns the canonical Allow / Not now question. Nothing is
 //     granted by that call, by a thread's report, or by a text that says "the user said yes".
 //   * the grant is made by bindMcpAnswers, which the desk's AskUserQuestion hook calls with the tool's own RESULT (`answers`): only the label Allow, for the
-//     canonical question and options of one live offer, signs the grant. Free text, another label, a changed question: nothing.
+//     canonical question and options of one live offer, signs the grant. Free text, another label, a changed question
 //   * the grant is signed (the mod's key): ONE thread (its workers run under it), ONE server (never a prefix match), write tools only (all of them, or
 //     exactly the tools named), 1-24 h (default 2), gone when the thread closes. The guard verifies the signature and the expiry at EVERY call.
-//   * revoking only takes power away: revoke-writes, the pane's revoke all, revoke-all, the user's typed "stop writes" and the thread closing.
+//   * revoking only takes power away: revoke-writes, the pane's revoke all, revoke-all
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -143,7 +143,7 @@ export async function askMcpWrite(h: Host, thread: string, target: unknown, kind
     if (read.length) return { ok: false, text: `${read.join(', ').slice(0, 80)} is not a write tool by its name: a worker already reads with allow-mcp, so it needs no grant. Leave it out` }
     tools = [...new Set(k)]
   }
-  // the guard's own record of what the thread's worker tried: the exact spelling of the server and the tools it names to the user
+  // the guard's own record of what the thread's worker tried
   const rec = await guardRefusalRec(h, thread)
   const seen = rec && sameServer(rec.server, raw) ? rec : null
   const server = seen && NAME.test(seen.server) ? seen.server : raw // (the record's spelling comes from a tool name: it must pass the same name check)

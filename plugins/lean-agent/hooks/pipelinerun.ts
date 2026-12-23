@@ -1,5 +1,5 @@
 // QUEUE A PIPELINE RUN (1.0.41): the two typed desk actions that start a CI run, so a thread never needs `az pipelines run` or `gh workflow run`
-// (a forge write a thread may not make: forgecli.ts) and never has to ask the user to type it. Same machinery as every other kind (deskactions.ts):
+// (a forge write a thread may not make: forgecli.ts) and never has to ask the user to type it
 // the thread asks with lean_report {action}, the user approves exactly what is shown, the desk-side mod sends it, the thread then watches it with
 // lean_run {ci: {..., id: <the run id of the result>}}.
 //

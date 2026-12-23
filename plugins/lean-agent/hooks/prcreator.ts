@@ -1,7 +1,7 @@
 // WHO CREATED A PR (1.0.41): read from the forge, never from a thread's record of the PR (thread.json `pr.how` says how the desk came to the PR: its own push, the `pr` the
 // user passed, "you started a review for it"; it says nothing about who wrote it). The mod never approves the user's OWN PR: "own" is the PR's creator being the identity the az /
-// gh login belongs to. READS only, the same door as every other forge read (deskactions.ts readerOf); the identity of an Azure DevOps token is owntask.ts `identity` (cached per org).
-//   Azure DevOps   GET {org}/{project}/_apis/git/repositories/{repo}/pullrequests/{n} -> createdBy, compared with connectionData authenticatedUser (id / uniqueName)
+// gh login belongs to. READS only, the same door as every other forge read (deskactions.ts readerOf)
+//   Azure DevOps   GET {org}/{project}/_apis/git/repositories/{repo}/pullrequests/{n} -> createdBy
 //   GitHub         gh api repos/{repo}/pulls/{n} -> user.login, compared with gh api user -> login
 // A read that fails is never a guess: the answer says why it could not be read.
 import type { Host } from './state'

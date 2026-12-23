@@ -1,4 +1,4 @@
-// The state of every message the desk sent to a thread (1.0.31). The inbox (threads/tN/inbox.jsonl) is the record: line n is message "m<n>".
+// The state of every message the desk sent to a thread (1.0.31). The inbox (threads/tN/inbox.jsonl) is the record
 // Its state is DERIVED, so no second list can drift from it:
 //   consumed  the thread's own mod handed it to the session (consumed.json n >= its position: takeBatch at a tool call, consumeWake at a prompt)
 //   delivered the desk handed it to the live session directly (thread.json delivered >= its position), not read back yet
@@ -23,7 +23,7 @@ export async function readMeta(h: Host, home: string, id: string): Promise<Recor
   return m && typeof m === 'object' && !Array.isArray(m) ? m : {}
 }
 const tails = new Map<string, Promise<unknown>>()
-// one writer at a time per thread inside this process (the desk and a thread's mod are separate processes: a lost update of a timestamp is harmless)
+// one writer at a time per thread inside this process
 export function patchMeta(h: Host, home: string, id: string, ns: number[], patch: (m: MsgMeta) => MsgMeta): Promise<void> {
   const run = (tails.get(id) ?? Promise.resolve()).then(async () => {
     if (!ns.length) return
@@ -73,7 +73,7 @@ export async function messageRecs(h: Host, home: string, id: string): Promise<Ms
 export const unread = (r: MsgRec): boolean => r.state === 'queued' || r.state === 'delivered'
 
 // ---- answers (1.0.31): a message sent while the thread waited for its answer
-// `lastAt`: when the newest answer was sent (0 = none): a question or blocked report OLDER than that is answered. `open`
+// `lastAt`: when the newest answer was sent (0 = none): a question or blocked report OLDER than that is answered
 export type AnswerInfo = { lastAt: number; last: MsgRec | null; open: MsgRec | null }
 export async function answerInfo(h: Host, home: string, id: string): Promise<AnswerInfo> {
   const as = (await messageRecs(h, home, id)).filter(r => r.answer)

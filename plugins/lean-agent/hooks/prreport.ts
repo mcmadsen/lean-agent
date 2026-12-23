@@ -10,7 +10,7 @@ export type Press = 'Check PR' | 'Check' | 'Check PRs'
 export type Entry = { n: number; url: string; thread?: string; title: string; state: string; merge: string; active?: number | null; comments?: number; checks?: string; failed: string[]; news: string /* '' = nothing new */; since: string; why?: string }
 const DETAILS = 20
 
-// quoted data: no control, format (bidi, zero width) or line characters, no quote, tag or bracket that could end the quote or look like harness text; cut
+// quoted data: no control, format (bidi, zero width) or line characters, no quote
 export const q = (v: unknown, n = 80): string => {
   const t = [...String(v ?? '').replace(/[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}\s]+/gu, ' ').replace(/["“”„<>`[\]]/g, "'").trim()]
   return `"${t.length > n ? `${t.slice(0, n - 1).join('')}…` : t.join('')}"`

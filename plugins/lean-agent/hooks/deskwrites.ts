@@ -1,5 +1,5 @@
 // APPROVAL IN ADVANCE: the user's own written instruction to the desk ("fix the comments on PR 42") covers the remote writes a thread then asks for on
-// that PR or work item, so the mod sends them WITHOUT a further question. No instruction: the desk asks with AskUserQuestion as before (deskactions.ts).
+// that PR or work item, so the mod sends them WITHOUT a further question. No instruction
 //
 // What makes it the HUMAN's and model-proof:
 //   * the words come from humanprompts.ts only: prompts the engine itself stamped as the person's (origin composer / bridge). Nothing a tool call,
@@ -8,11 +8,11 @@
 //     (a) names that exact target (the PR number as a whole token, or its URL, or the work item id) and (b) carries an instruction for that work from
 //     the script table in writeinstr.ts. No model judges it.
 //   * the grant is signed (the mod's key), names the exact target (resolved from the thread's project remote when only a number was written), the
-//     kinds, an expiry (24 h, or the thread closes), a cap of writes (config actions.maxWritesPerGrant, default 40) and quotes the words it rests on.
+//     kinds, an expiry (24 h, or the thread closes), a cap of writes
 //   * a request whose EVERY write is inside a live grant (same thread, same target, allowed kind) goes out through the SAME executor as an approved one
 //     (deskactions.ts claimAndSend -> approveAction: signature, hash re-check, token on stdin). Anything else is asked.
 //   * never covered: pushes, merges, deletes, permission or settings changes, kinds outside the table, a target the user did not name. A GitHub
-//     review-thread resolve only when the mod verifies by a read (gh api graphql) that the thread belongs to the granted PR.
+//     review-thread resolve only when the mod verifies by a read
 //   * only allowWrites (called by `lean_thread allow-writes`, the user's `/lean-agent:allow`) writes a grant; no lean_report action, thread text or tool
 //     call creates or extends one. Revoking only takes power away.
 import { homeDir, leanDir, readJson, threadsDir } from './state'
@@ -42,7 +42,7 @@ const GRANT_KIND: Partial<Record<ActionKind, string>> = { 'ado-pr-reply': 'reply
 // closed, active) or the work item states it covers, and a reply with a status needs the `status` kind as well
 type WGrant = { id: string; thread: string; scope: string; kinds: string[]; statuses: string[]; quote: string; qts: number; cap: number; used: number; ts: number; exp: number; sig: string }
 type WSent = { ts: number; thread: string; text: string; grant?: string; since?: number /* an own-PR default send (ownpr.ts): grant is `own:<tN>`, `since` when the thread took ownership */ }
-// the own-PR default (ownpr.ts) is not a grant: the user takes it back by marking the thread (or all, '*') revoked from now on
+// the own-PR default (ownpr.ts) is not a grant: the user takes it back by marking the thread
 const OWN_REVOKED = 'action.ownpr.revoked'
 export async function ownRevoked(h: Host): Promise<Record<string, number>> {
   const v = await h.store.get(OWN_REVOKED).catch(() => null)
@@ -482,7 +482,7 @@ export async function askWrites(h: Host, thread: string, target: unknown, kinds?
   return { ok: true, ask: q, text: `ask the USER with AskUserQuestion, pasting this question exactly, with exactly the options Allow, Not now (${q.options.map(o => `${o.label}: ${o.description}`).join(' | ')}): ${JSON.stringify(q.question)}. The mod reads their answer itself: only an Allow they give makes the grant; never answer for them. Offer valid 2 h` }
 }
 type Q = { question?: unknown; options?: unknown; multiSelect?: unknown }
-// The desk's AskUserQuestion, after the user answered it: an Allow (the label, or a typed clear approval) for the CANONICAL question of one live offer makes the grant.
+// The desk's AskUserQuestion, after the user answered it: an Allow
 export async function bindOfferAnswers(h: Host, questions: unknown, answers: unknown): Promise<{ notes: string[]; granted: { thread: string; target: { scope: string; type: 'pr' | 'workitem'; n: number } | undefined }[] }> {
   const qs: Q[] = Array.isArray(questions) ? (questions as Q[]) : []
   const given = answers && typeof answers === 'object' && !Array.isArray(answers) ? (answers as Record<string, unknown>) : null
@@ -599,7 +599,7 @@ async function coverOf(h: Host, thread: string, kind: ActionKind, params: Params
   }
   return null
 }
-// a grant of the dialog's choice (statuses named): a thread status needs its status in the list, a reply with a status needs the `status` kind too, a work item update its state
+// a grant of the dialog's choice (statuses named): a thread status needs its status in the list
 function statusCovered(g: WGrant, it: Item): boolean {
   const p = it.params
   if (it.kind === 'ado-pr-thread-status') return g.statuses.includes(String(p.status))
@@ -615,7 +615,7 @@ function statusCovered(g: WGrant, it: Item): boolean {
 const humanQuote = (label: string, req: string, via: Via): string =>
   `${via.how === 'pane' ? `you pressed "${label}" in the pane` : via.how === 'dialog' ? `you chose "${label}" in the desk's dialog` : `you typed "${(via.words ?? '').slice(0, 60)}" in the desk's dialog`} on request ${req}`
 // The dialog's fourth choice for every kind but a thread status (deskactions.ts answerAction calls this through setHumanGrantWriter, only after the human pressed it):
-// a signed written approval of the request's own PR or work item, for exactly the kinds of the request, 24 h, at most 40 writes
+// a signed written approval of the request's own PR or work item, for exactly the kinds of the request, 24 h
 async function writeHumanGrant(h: Host, r: { id: string; thread: string; kind: ActionKind; params: Params }, now: number, via: Via): Promise<boolean> {
   const items = itemsOf(r.kind, r.params)
   if (!items) return false
@@ -645,7 +645,7 @@ setBudgetReader(async (h, thread) => {
   return g ? { used: g.used, cap: g.cap } : null
 })
 
-// a request that was just made: when the user's written instruction covers it, the mod sends it at once (the same executor). null: the user is asked
+// a request that was just made: when the user's written instruction covers it, the mod sends it at once
 // `inline` (1.0.41): the thread's own call waits for it: the outcome rides in the return (`outcome`), no message goes
 export async function runGranted(h: Host, id: string, inline = false): Promise<{ sent: boolean; line: string; outcome?: string } | null> {
   const r = (await rows(h)).find(x => x.id === id)
@@ -656,7 +656,7 @@ export async function runGranted(h: Host, id: string, inline = false): Promise<{
   if (!cover) return null
   let taken: WGrant | null = null
   const out = await claimAndSend(h, id, `written instruction (grant ${cover.g.id})`, async () => {
-    // inside the executor's gate: the write count is taken once, against the grant as it is NOW (a revoked or expired one sends nothing)
+    // inside the executor's gate: the write count is taken once, against the grant as it is NOW
     const now = await h.clock.now()
     const all = await grantRows(h, now)
     const cur = all.find(x => x.id === cover.g.id)

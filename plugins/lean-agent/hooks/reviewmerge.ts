@@ -1,4 +1,4 @@
-// Two independent reviewer passes, merged (0.45's `review --runs 2`, ported). A high-risk diff (reviewrisk.ts requiredRuns) is reviewed by
+// Two independent reviewer passes, merged (0.45's `review --runs 2`, ported). A high-risk diff
 // TWO sonnet runs that never see each other's answer; this module turns their two JSON blocks into one:
 //   - findings are matched by category, file and wording; a finding both runs raised ends with ` [2/2]`, one only a run raised with
 //     ` [1/2]`; the UNION counts, so a major only one run found still blocks (that is the point of a second pass);

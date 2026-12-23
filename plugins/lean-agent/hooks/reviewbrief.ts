@@ -1,5 +1,5 @@
 // 1.0.57: what the reviewers got and ran on, seen by the mod: prepare keeps the brief's parts (hash in the store); each reviewer Agent call is
-// checked against them (whitespace aside) with its model and effort; record refuses green on a cut brief and marks a weaker green DEGRADED (push.ts).
+// checked against them (whitespace aside) with its model and effort
 import { homeDir, leanDir } from './state'
 import type { Host } from './state'
 import { atomicWrite } from './state'
@@ -58,7 +58,7 @@ export async function noteBrief(h: Host, thread: string, n: Omit<BriefNote, 'has
   } catch { /* no note: the record then sees no checked pass */ }
 }
 
-// a reviewer Agent call of the thread (register.tsx), after it ran: checked against the note of the head, AREA REVIEW and LIGHT REVIEW its prompt names
+// a reviewer Agent call of the thread (register.tsx), after it ran: checked against the note of the head
 export async function noteReviewerCall(h: Host, thread: string, e: { prompt?: unknown; model?: unknown; effort?: unknown }, reply?: string): Promise<void> {
   if (!isThread(thread)) return
   try {

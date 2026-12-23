@@ -1,5 +1,5 @@
 // 1.0.52: the user asks for a reviewer model and effort ("review PR 12 on fable at xhigh", "model=opus effort=high"). A script reads the words (never a model), so the
-// same sentence always means the same review. No new tool field: the ask travels in the `model` input of lean_review prepare as "<model>[:<effort>]" ("fable:xhigh",
+// same sentence always means the same review. No new tool field
 // "opus@high", "xhigh"), and a review thread keeps the words it was started with in its marker (reviewkind.ts). Pure functions; the rules that use them live in
 // reviewtool.ts (prepare), reviewrisk.ts (the effort) and reviews.ts (the push gate).
 import { modelFamily } from './models'
@@ -8,7 +8,7 @@ export type AskEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 export const ASK_EFFORTS: readonly AskEffort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 export type ReviewAsk = { model?: string; effort?: AskEffort }
 export const effortRank = (e: string): number => ASK_EFFORTS.indexOf(e as AskEffort)
-// the shipped reviewer: sonnet at high (agents/reviewer.md); anything above either is "above the default" and costs more
+// the shipped reviewer: sonnet at high (agents/reviewer.md)
 export const DEFAULT_REVIEW = { model: 'sonnet', effort: 'high' } as const
 const FAMILIES = ['haiku', 'sonnet', 'opus', 'fable']
 const EFFORT_WORD = 'xhigh|x-high|extra[- ]high|maximum|max|high|medium|med|low'
@@ -37,7 +37,7 @@ const MODEL_TOKEN = '(?:claude-)?(?:\\d+(?:[-.]\\d+)*-)?(haiku|sonnet|opus|fable
 export function parseReviewAsk(text: unknown): ReviewAsk & { bad?: string } {
   const t = ` ${String(text ?? '').toLowerCase()} `
   const out: ReviewAsk & { bad?: string } = {}
-  // keys: `=` is strict (an unknown value is named), `:` only counts when the value is one we know (prose says "model: the reviewer")
+  // keys: `=` is strict (an unknown value is named), `:` only counts when the value is one we know
   const key = (name: string, strict: (v: string) => string | null | undefined): string | undefined => {
     for (const m of t.matchAll(new RegExp(`(?:^|[\\s,;(])(?:review\\.)?${name}\\s*(=|:)\\s*([\\w.-]+)`, 'g'))) {
       if (m[2] === 'auto') continue // auto = no ask

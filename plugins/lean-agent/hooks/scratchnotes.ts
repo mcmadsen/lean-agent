@@ -4,7 +4,7 @@
 //   - the state snapshot lists the thread's scratch files (name, size, first line) and the handover carries scratch/notes.md (within the handover
 //     budget) plus that list, with the instruction to read them and NOT to re-read the sources they cover;
 //   - the hard stop text says the same in a few words.
-// Pure text helpers plus one reader of the thread's scratch folder (the subagents' findings files, answers.ts, live there too).
+// Pure text helpers plus one reader of the thread's scratch folder
 import { kTokens } from './threadcontext'
 import type { Host } from './state'
 
@@ -22,7 +22,7 @@ export const STOP_NOTES = 'your reading is kept in scratch/notes.md and the scra
 export const HANDOVER_RULE = 'read scratch/notes.md and the first lines of the listed scratch files (their summaries); do NOT re-read the sources they cover, that is what filled the last session'
 
 export type ScratchFile = { name: string; size: number; first: string }
-// a reviewer's JSON block the mod saved when the reviewer answered (reviewsave.ts): listed right after notes.md, so a restart finds it
+// a reviewer's JSON block the mod saved when the reviewer answered (reviewsave.ts): listed right after notes.md
 export const reviewBlock = (name: string): boolean => /^review-[\w.-]+-\d+\.json$/.test(name)
 
 // the files of <thread folder>/scratch (not folders), largest list capped

@@ -1,5 +1,5 @@
 // Work items and PRs belong to the TASK (1.0.31). A thread row (thread.json) carries `workItem: {id, org?, project?}` and `pr: {number, repo?, host?}`: set by `lean_thread new`
-// (workitem / pr, or taken by script from the brief and the user's typed prompt, unambiguous forms only), by `continues: tN`
+// (workitem / pr, or taken by script from the brief and the user's typed prompt, unambiguous forms only)
 import { leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { addItem } from './memory'
@@ -29,7 +29,7 @@ const GH_PR = /https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d{1,9})\b/g
 const WI_WORD = /\b(?:WI|work\s?items?)\s*#?\s*(\d{1,9})\b/gi
 const PR_WORD = /\b(?:PR|pull\s?requests?)\s*#?\s*(\d{1,9})\b/gi
 
-// The references a text names, in the unambiguous forms only: the Azure DevOps / GitHub URLs, "WI 4210", "work item 4210", "workitem #4210", "PR 4271", "pull request 4271".
+// The references a text names, in the unambiguous forms only: the Azure DevOps / GitHub URLs, "WI 4210"
 export function extractRefs(text: string): Refs & { notes: string[] } {
   const wis = new Map<number, WorkItemRef>()
   const prs = new Map<number, PrRef>()

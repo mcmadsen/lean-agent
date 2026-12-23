@@ -2,12 +2,12 @@
 // Per worktree one verdict:
 //   SAFE   all of: nothing uncommitted (untracked files that are not ignored count), no unpushed commit, the branch merged into the default
 //          branch OR its remote branch gone / merged OR its PR closed / merged (when the forge answers), the owner thread closed / gone / none,
-//          not marked shared, not the cwd of a running session, not the current session's folder, idle for worktrees.pruneMinDays (default 3);
+//          not marked shared, not the cwd of a running session, not the current session's folder
 //   KEEP   with the reason(s) (dirty: N files; unpushed: N commits; branch not merged: <sha>; owner t5 open; shared; too recent; running session);
 //   REVIEW git or the forge did not answer: nothing is guessed, nothing is removed.
 // Which worktrees: the ones worktrees.json knows, and with worktrees.pruneUnregistered also every other linked worktree git lists for the repo.
-// The main checkout, a project's own folder and the current session's folder are never candidates. `confirm` removes exactly the SAFE ones with
-// `git worktree remove` (never --force: git itself refuses a dirty or locked one), keeps every branch, drops the registry entries.
+// The main checkout, a project's own folder and the current session's folder are never candidates
+// `git worktree remove` (never --force: git itself refuses a dirty or locked one), keeps every branch
 import { ANALYSE_CAP, DU_MS, GIT_MS, SIZE_CUT, clearHeavyCache, fromCache, toCache } from './heavy'
 import { findOrphans, gb, orphanLines, refreshSpace, removeOrphan, scanFolder } from './worktreespace'
 import type { Orphan, OrphanScan } from './worktreespace'
@@ -37,7 +37,7 @@ export type PruneOpts = {
   minDays?: number // default: worktrees.pruneMinDays
   fresh?: boolean // ignore the 5-minute cache (the confirm form judges what is there now)
   cap?: number // worktrees analysed per call (default ANALYSE_CAP = 40)
-  only?: ReadonlySet<string> // pruneConfirm: remove only these paths, and only those the rules find safe NOW (the once-a-day question: what the user said yes to)
+  only?: ReadonlySet<string> // pruneConfirm: remove only these paths, and only those the rules find safe NOW
   deadlineMs?: number // the automatic cleanup (cleanup.ts): an absolute Date.now() past which no further worktree is analysed (counted as "not analysed"), no size is measured and nothing is cached
   onProgress?: (done: number, total: number, line?: string) => Promise<void> | void // a background job (jobwork.ts): told after every worktree (and the finished row's line), so "18 of 44" can be shown
 }
@@ -67,7 +67,7 @@ async function gitMs(h: Host, dir: string, ms: number, ...a: string[]): Promise<
   }
 }
 
-// the running sessions' folders (`claude agents --json --all`): null = the listing did not answer, so nobody can say what is running
+// the running sessions' folders (`claude agents --json --all`): null = the listing did not answer
 export type Sess = { cwd: string; name: string }
 export async function runningSessions(h: Host): Promise<Sess[] | null> {
   try {
@@ -274,7 +274,7 @@ async function judge(c: Ctx, repo: string, w: { path: string; head: string; bran
   return { verdict: 'safe', why: `${merged ? `merged into ${def}` : remoteMerged ? 'remote branch merged' : gone ? 'remote branch gone' : `PR ${pr.state}`}${note}` }
 }
 
-// the registry entries by the real path of their worktree, read once per analysis (a lookup per worktree used to stat every entry again)
+// the registry entries by the real path of their worktree, read once per analysis
 const byRealPath = async (h: Host, entries: Record<string, WtEntry>): Promise<Map<string, [string, WtEntry][]>> => {
   const out = new Map<string, [string, WtEntry][]>()
   for (const [k, e] of Object.entries(entries)) {
@@ -404,7 +404,7 @@ export async function pruneDryRun(h: Host, o: PruneOpts = {}): Promise<{ ok: boo
   return { ok: true, text: a.text + hint, a }
 }
 
-// confirm: exactly the SAFE ones (analysed again now), `git worktree remove` without --force, the branch stays, the registry entry goes
+// confirm: exactly the SAFE ones (analysed again now), `git worktree remove` without --force, the branch stays
 export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: boolean; text: string; removed: string[] }> {
   const a = await analyseWorktrees(h, { ...o, fresh: true })
   clearHeavyCache() // what is removed changes the worktree lists
@@ -414,7 +414,7 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
   const removed: PruneRow[] = []
   const failed: string[] = []
   // (1.0.52) one worktree after the other, in steps that can be resumed (worktreeremove.ts): the old single `git worktree remove` had a fixed 30 s and left a half-deleted
-  // folder that git still listed; now a worktree is first renamed away from its place, then emptied with its own long limit, then dropped by git and verified
+  // folder that git still listed; now a worktree is first renamed away from its place
   const unfinished: string[] = []
   for (const r of safe) {
     const x = await removeWorktree(h, r.repo, r.path)
@@ -489,7 +489,7 @@ export function asksPrune(text: string): boolean {
 }
 const WORDS_MS = 2 * 60 * 60 * 1000
 const USED = 'worktrees.prune.used'
-// the newest recorded prompt that orders the cleanup and was not spent by an earlier one (one typed order = one cleanup)
+// the newest recorded prompt that orders the cleanup and was not spent by an earlier one
 async function askedPrune(h: Host): Promise<{ ts: number } | null> {
   const now = await h.clock.now()
   const used = Number(await h.store.get(USED).catch(() => 0)) || 0

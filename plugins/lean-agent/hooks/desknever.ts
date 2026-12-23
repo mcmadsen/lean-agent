@@ -1,5 +1,5 @@
 // @ts-nocheck
-// desk-never-slow (1.0.41, docs/timers.md, capabilities.json): the table of what the desk's mod does per timer, with a declared COST CLASS, and the big desk the budget spec runs them in.
+// desk-never-slow (1.0.41, docs/timers.md, capabilities.json): the table of what the desk's mod does per timer
 import { sendReport } from './prreport'
 import { takeSummary } from './approveall'
 import { buildIndex, indexDue } from './threadidx'

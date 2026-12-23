@@ -20,7 +20,7 @@ export const isAdoUrl = (url: string): boolean => isAdoOrigin(url)
 
 const FILL = '\u0001'
 const blank = (s: string, re: RegExp): string => s.replace(re, m => FILL.repeat(m.length))
-// the text with code blocks, inline code and (optionally) URLs blanked out: same length, so an index in it is an index in the original
+// the text with code blocks, inline code and (optionally) URLs blanked out: same length
 function masked(text: string, urls: boolean): string {
   let m = blank(text, /^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?(?:\n[ \t]*\1[^\n]*|(?![\s\S]))/gm)
   m = blank(m, /(`+)(?:[^`]|[^`][\s\S]*?[^`])\1(?!`)/g)
@@ -81,7 +81,7 @@ export function checkAdoText(text: string, o: AdoOpts): AdoResult {
   const m1 = masked(text, true)
   const markdown = o.kind !== 'commit' && o.kind !== 'pr-title' && o.kind !== 'workitem-html' // (a work item's description and acceptance criteria are HTML fields: only the #id and @mention rules apply, wifields.ts converts the text)
 
-  // 1. "#<digits>": a WORK ITEM on Azure DevOps ("!<digits>" is a pull request; "AB#<digits>" and "&#123;" are left alone)
+  // 1. "#<digits>": a WORK ITEM on Azure DevOps
   for (const m of m1.matchAll(/(?<![\w&#\\])#(\d{1,9})(?!\w)/g)) {
     const n = Number(m[1])
     if (known.has(n)) {
@@ -165,7 +165,7 @@ export async function adoMode(h: Host): Promise<AdoMode> {
   const v = cfg?.ado?.textRules ?? cfg?.['ado.textRules']
   return v === 'convert' || v === 'off' || v === 'warn' ? v : 'warn'
 }
-// the PRs the mod KNOWS for this task: the thread's own (thread.json pr), every PR of workitems.json, the PR numbers in its stored work item map
+// the PRs the mod KNOWS for this task: the thread's own (thread.json pr), every PR of workitems.json
 export async function knownPrsOf(h: Host, thread: string): Promise<number[]> {
   const home = await homeDir(h)
   const out = new Set<number>()
@@ -191,7 +191,7 @@ export async function adoContext(h: Host, thread: string): Promise<{ mode: AdoMo
   return mode === 'off' ? { mode, knownPrs: [], userText: '' } : { mode, knownPrs: await knownPrsOf(h, thread), userText: await userWords(h) }
 }
 
-// the repo web URL (origin remote) and the full sha of each bare hash of the text (git rev-parse --verify <hash>^{commit} in dir)
+// the repo web URL (origin remote) and the full sha of each bare hash of the text
 export async function commitContext(h: Host, dir: string, text: string, remote = 'origin'): Promise<CommitCtx | null> {
   try {
     const cands = bareHashes(text)

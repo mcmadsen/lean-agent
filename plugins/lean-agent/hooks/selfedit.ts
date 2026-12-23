@@ -1,4 +1,4 @@
-// A GRANT THE USER GIVES IN WORDS (or by a click): "let t9 edit its worktree itself". With it the thread's OWN Edit / Write / NotebookEdit / Read / Grep /
+// A GRANT THE USER GIVES IN WORDS (or by a click): "let t9 edit its worktree itself"
 // Glob work inside its registered worktrees (orchestrate.ts selfEditOk), never outside and never lean-agent's own state
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'

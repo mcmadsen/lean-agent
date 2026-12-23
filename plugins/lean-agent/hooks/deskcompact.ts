@@ -4,13 +4,13 @@
 // at 95% of the limit the mod opens the new desk itself at the end of the turn (also for an update, a pin that cannot be applied, lost tools: autoRestartDesk). When it is idle and
 // over its limit the mod also tries to compact it (`$.session.compact` with fixed instructions; the app's desk cannot, see below). Every compaction that was vetoed or failed is recorded with its
 // reason (desk/compact.json, a notice, the doctor check) and tried again when the desk's turn ends. When compaction is not possible
-// the mod writes desk/handover.md and the status line asks the user to type /compact or start a new desk session, which reads it.
+// the mod writes desk/handover.md and the status line asks the user to type /compact or start a new desk session
 // "Restart desk" (pane button, /lean-agent-restart-desk) writes the same handover on demand and opens a new desk session.
 //
 // A headless (-p / SDK) session, which is what the desk is in Claude Desktop, rejects `$.session.compact` ("not available in a headless
 // (-p / SDK) session yet: compaction here runs inside a turn (a /compact prompt)"). That is no failure and no retry will help: it is
 // tried ONCE per session start, recorded as `unavailable` (not `failed`: no notice, the doctor shows an info row, not FIX) and from then on
-// the pane and the status line say that the app cannot compact the desk automatically, with the Restart desk button next to it.
+// the pane and the status line say that the app cannot compact the desk automatically
 //
 // Why the mod does not start a /compact itself in such a session: the engine types (plugin-authoring skill) document `$.command.run`
 // ("as if the person typed /command args", queued until the session is idle), `$.prompt.submit` and `$.skill.prompt`, but none of them
@@ -18,8 +18,8 @@
 // would be an ordinary user message to the model, not the command, in an engine that does not run commands there. Until the engine
 // documents a headless path, the user types /compact or presses Restart desk.
 //
-// Threads have no compaction: a thread that reports done is finished as a session (finish.ts), a thread whose recorded context is over
-// `threadTokens` gets a new session at its next message (threadcontext.ts), and the pane's Restart button starts one on demand.
+// Threads have no compaction: a thread that reports done is finished as a session (finish.ts)
+// `threadTokens` gets a new session at its next message
 import { goalState } from './goalstate'
 import type { GoalEntry } from './goalstate'
 import { atomicWrite, homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
@@ -61,7 +61,7 @@ export async function configuredDeskTokens(h: Host): Promise<number> {
   const v = [c?.desk?.contextLimit, c?.['desk.contextLimit'], c?.deskTokens, c?.checkpoint?.deskTokens].find(ok)
   return v !== undefined ? Math.floor(v) : DEFAULT_TOKENS
 }
-// the real context window of the desk's model, as the engine reports it (`$.session.usage().context.window`, noted by the desk's tick)
+// the real context window of the desk's model, as the engine reports it
 let deskWindow = 0
 export const noteWindow = (n: unknown): void => {
   if (typeof n === 'number' && Number.isFinite(n) && n > 0) deskWindow = Math.floor(n)
@@ -104,7 +104,7 @@ export const DESK_COMPACT_INSTRUCTIONS =
   "lean-agent desk compaction. KEEP: the user's goals; the open threads table (id, title, project, state, last report line); every unanswered thread question; the user's stated preferences and decisions of this session; pending approvals. DROP: tool outputs and old report texts (the desk finds them again with lean_thread inbox: no shell command)."
 
 // config desk.autoRestart (1.0.33: default FALSE, opt-in): with it off NOTHING restarts, compacts or stops the desk by itself, however far over its limit it is. The limit is a warning
-// level only: the handover is written in the background (script only) so the click on Restart desk is instant, the pane says so (a quiet chip in the header line and one amber
+// level only: the handover is written in the background (script only) so the click on Restart desk is instant
 // Health finding) and ONE toast says it when the context first crosses the limit. Everything below that acts on the limit (deskTick's compaction, the automatic restart, the
 // "reached its limit" line in the desk's prompt) runs only with desk.autoRestart true: the old behaviour, unchanged.
 export async function deskAutoOn(h: Host): Promise<boolean> {
@@ -126,8 +126,8 @@ export type DeskDeps = {
 }
 // fallback: the size the handover file was written at (0 = none); again: try at the turn's end; vetoes: in a row; episode: a failure or a
 // veto is on record and not yet settled; manual: the size at which the engine said it cannot compact this (headless) session (0 = not so)
-// written / limitWritten: the handover was written at 80% / at the limit (once each, until the size is below it again); limitPending: the one line
-// "the desk reached its limit" is still to be said (`limitLineOnce`); auto: the mod opened the new desk itself (config desk.autoRestart)
+// written / limitWritten: the handover was written at 80% / at the limit
+// "the desk reached its limit" is still to be said (`limitLineOnce`); auto: the mod opened the new desk itself
 type Desk = { retryAt: number; fallback: number; rejected: number; again: boolean; vetoes: number; episode: boolean; manual: number; written: boolean; limitWritten: boolean; limitPending: boolean; limitSaid: boolean; at: { tokens: number; limit: number }; auto: boolean }
 const freshDesk = (): Desk => ({ retryAt: 0, fallback: 0, rejected: 0, again: false, vetoes: 0, episode: false, manual: 0, written: false, limitWritten: false, limitPending: false, limitSaid: false, at: { tokens: 0, limit: 0 }, auto: false })
 export const MAX_VETOES = 3 // vetoes in a row before the handover file and the /compact line
@@ -188,7 +188,7 @@ async function ensureHandover(h: Host, d: DeskDeps, tokens: number, stage: 'writ
 }
 
 // warn mode (desk.autoRestart not true): the handover is kept ready from 80% of the limit and again from the limit (once each, until the size is below it again); no compaction, no status
-// line, no line in the desk's prompt, no restart. The first crossing of the limit is ONE toast; nothing repeats it every turn.
+// line, no line in the desk's prompt, no restart. The first crossing of the limit is ONE toast
 async function warnTick(h: Host, d: DeskDeps, tokens: number, limit: number): Promise<'quiet' | 'soon'> {
   if (tokens < soonAt(limit)) {
     ds.written = false
@@ -269,7 +269,7 @@ export async function deskTick(h: Host, d: DeskDeps): Promise<'compacted' | 'ski
     }
     ds.episode = true
     if (isHeadlessReject((err as Error)?.message ?? err)) {
-      // nothing is broken and no retry will help: one calm state, no failure row, no notice, no handover (Restart desk writes it)
+      // nothing is broken and no retry will help: one calm state, no failure row, no notice, no handover
       await record(h, tokens, 'unavailable', why(err))
       ds.manual = tokens
       ds.rejected = 0
@@ -320,7 +320,7 @@ export async function deskTick(h: Host, d: DeskDeps): Promise<'compacted' | 'ski
   return 'compacted'
 }
 
-// what the pane header says from 80% of the limit (view.ts): amber, with the Restart desk button next to it ('' = below 80%)
+// what the pane header says from 80% of the limit (view.ts): amber, with the Restart desk button next to it
 export const soonText = (tokens: number, limit: number): string => (limit > 0 && tokens >= soonAt(limit) ? `desk context ${kTokens(tokens)} of ${kTokens(limit)}: restart the desk ${tokens >= limit ? 'now' : 'soon'} (the handover is ready)` : '')
 
 // At the limit the desk's next reply starts with ONE line saying so, once
@@ -333,7 +333,7 @@ export const limitLineOnce = (): string | null => {
 }
 
 // config desk.autoRestart (default FALSE since 1.0.33, it was true from 1.0.28; false = the Restart desk button only): at the end of a desk turn the mod opens the new desk itself
-// (restartDesk: the handover is written first, the link is opened without taking the focus) for one of four reasons, in this order:
+// (restartDesk: the handover is written first, the link is opened without taking the focus) for one of four reasons
 //   context  the desk's context is at 95% of its limit or over (deskTokens)
 //   version  lean-agent was updated and this desk still runs the older code (skew.ts: the same comparison as the status line and the doctor)
 //   model    the model pin could not be applied in two tries of this session (deskmodel.ts)
@@ -421,7 +421,7 @@ export const handoverFile = (home: string) => `${deskState(home)}/handover.md`
 // (anchored to the END of the file: the user's messages, titles and report texts above it may quote such a comment, and none of them counts)
 const WRITER = /\n<!-- lean-agent: written-by-session ([A-Za-z0-9_-]{1,80}) -->\s*$/
 const sidOk = (s: unknown): s is string => typeof s === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(s)
-// what one open thread is doing now, by script: its current task (the snapshot's), else its goal (the thread's own line)
+// what one open thread is doing now, by script: its current task (the snapshot's), else its goal
 async function doingOf(h: Host, home: string, id: string, goal: string): Promise<string> {
   const snap = await readSnapshot(h, home, id).catch(() => null)
   const task = snap?.tasks?.find(t => t.status === 'in_progress') ?? snap?.tasks?.find(t => t.status === 'pending')
@@ -451,7 +451,7 @@ async function buildDeskHandover(h: Host, tokens: number, recent: string[], sid:
   }
   const goalLines = Object.entries(goals && typeof goals === 'object' ? goals : {}).filter(([, g]) => g && typeof g.text === 'string').map(([id, g]) => `- ${id}: ${flat(g.text!, w(200))} [${goalState(g as GoalEntry)}]`)
   const qs = (await openQuestions(h)).map(q => `- ${q.from ?? 'desk'}: ${flat(q.question ?? '', w(300))}`)
-  // requests that wait for the user's yes (a thread asked the desk to send something), and the written grants that are still in force
+  // requests that wait for the user's yes (a thread asked the desk to send something)
   const now = await h.clock.now()
   const reqs = (await listActions(h).catch(() => [])).map(a => `- ${a.id} (${a.thread}, ${a.state}): ${flat(a.headline, w(160))}${a.writes ? ` (${a.writes} writes)` : ''}; the exact text: lean_thread action-list`)
   const grantLines = [
@@ -477,7 +477,7 @@ async function buildDeskHandover(h: Host, tokens: number, recent: string[], sid:
     recent.length && !tight ? `## What the user said last (newest last; their preferences and decisions of the old session are in the old conversation)\n${recent.map(m => `- ${flat(m, 300)}`).join('\n')}` : '',
     sidOk(sid) ? `<!-- lean-agent: written-by-session ${sid} -->` : '',
   ]
-  // core (config handover.mode, default core; full = the sections above): the open items and a one-line-per-thread table, plus an INDEX of what the old desk knew (a pull list:
+  // core (config handover.mode, default core; full = the sections above)
   // sizes and file names, nothing loaded). The user's last words and the goals (already in each thread's "doing") stay in their files.
   const memory = (await readJsonl(h, `${leanDir(home)}/memory/notes.jsonl`).catch(() => [])).length
   // (the same section titles as the full form: deskauto.ts handoverDigest counts the lines under them)
@@ -575,7 +575,7 @@ async function restartDeskNow(h: Host, o: RestartIn): Promise<{ ok: boolean; tex
   } catch (e) {
     return { ok: false, text: `desk not restarted: the handover could not be written (${why(e)})` }
   }
-  // this (old) desk's id and title go into the store BEFORE the new desk opens: its session start finds them (olddesk.ts)
+  // this (old) desk's id and title go into the store BEFORE the new desk opens: its session start finds them
   const oldSid = (await o.sid?.().catch(() => '')) || ''
   const recorded = oldSid ? await recordOldDesk(h, oldSid, await titleOf(h, oldSid)) : false
   await noteRestartAt(h) // (the 60 s floor starts here, whoever asked)

@@ -5,7 +5,7 @@
 // review.contextLines extra lines each side, default 0), or an absence finding that cites no changed line. They are COUNTED ("N findings dropped:
 // outside the change (files: a.ts, b.ts)") and the files that are not in the PR are named. A cross-file category (tests, docs, scope,
 // completeness) is kept only when it names a changed file. Deleted files have no new-side lines: a finding about a deleted file (its removal)
-// stays. A removal is reported at the line where it was cut (a deletion-only hunk marks that spot), or at the added line that replaces it.
+// stays. A removal is reported at the line where it was cut (a deletion-only hunk marks that spot)
 import type { Prep } from './reviewprep'
 import { formatRanges } from './anchor'
 
@@ -93,7 +93,7 @@ export function scopeLine(s: Scoped, max = 8): string {
   return `${head}${out}${s.version ? `\nthis thread ran lean-agent ${s.version}` : ''}`
 }
 
-// the changed hunks of a (-U0) diff with new-side line numbers: "### path", then "<line>: <added text>" and "-: <removed text>"
+// the changed hunks of a (-U0) diff with new-side line numbers
 export const HUNK_BUDGET = 24_000
 export function hunkText(diff: string): string {
   const out: string[] = []

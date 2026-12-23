@@ -1,8 +1,8 @@
 // The live-thread index (1.0.41): which thread folders are worth looking at. Field (1.0.40): a desk with hundreds of thread folders listed ALL of them and read every thread.json from
 // a dozen 5-60 s timers (the wake sweep, the finish sweep, delivery, continue, stall, restart ... each did it again): seconds of work per tick, 369 slow ticks in one session. Closed threads
-// are the bulk and never need a tick. This file keeps the OPEN and PARKED ones: ~/.lean-agent/threads-live.json { v, built, ids: { t5: 'open', t9: 'parked' } }.
+// are the bulk and never need a tick. This file keeps the OPEN and PARKED ones
 //   - threads.ts save() keeps it current (markThread: one small read and write, only once the index is built);
-//   - the full build (a scan of every folder) is a BACKGROUND JOB (jobwork.ts kind `index`), started by a 60 s timer while the index is missing or older than 6 h;
+//   - the full build (a scan of every folder) is a BACKGROUND JOB (jobwork.ts kind `index`)
 //   - a timer asks liveNames(): the index when it is built; before it is built a desk with at most SMALL (100) folders is scanned as before (cheap), a bigger one answers nothing until
 //     the job finished (a few seconds): the ticks skip, they never scan.
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'

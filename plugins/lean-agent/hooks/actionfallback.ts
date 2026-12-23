@@ -11,7 +11,7 @@ import { COMMENT_TYPES, STATUS_CODES } from './deskactions'
 
 export const shq = (s: string): string => `'${s.replace(/\0/g, '').replace(/'/g, `'\\''`)}'`
 const flag = (name: string, v: string | number): string => `--${name}=${shq(String(v))}`
-// what must never be printed into a command line: a token, a key, a password assignment (the request text could carry one by mistake)
+// what must never be printed into a command line: a token, a key, a password assignment
 const SECRET = /\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|\bAKIA[0-9A-Z]{16}\b|\bBearer\s+[A-Za-z0-9._~+/=-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(password|passwd|secret|token|api[_-]?key)\s*[=:]\s*\S{8,}/i
 export const looksSecret = (s: string): boolean => SECRET.test(s)
 

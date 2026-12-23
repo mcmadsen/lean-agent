@@ -1,4 +1,4 @@
-// The thread's own notes, wherever it kept them (the handover's lookup used to know only threads/tN/notes.md): `notes.md`, every `*.md` in
+// The thread's own notes, wherever it kept them (the handover's lookup used to know only threads/tN/notes.md)
 // `notes/` and in `scratch/` (one level). The handover carries the content of notes.md and notes/progress.md (else the newest file of notes/),
 // the rest by name, size and first line, newest first, at most NOTE_FILES_MAX files in all; `lean_doctor handover tN` says which it used and
 // which it found but left out. Never throws.

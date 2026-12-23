@@ -26,7 +26,7 @@ type Form = { title: string; project: string; model: string; effort: string; bri
 const fresh = (surface?: string): Form => ({ title: '', project: NO_PROJECT, model: DEFAULT, effort: DEFAULT, brief: '', reason: '', keep: false, errors: [], notice: '', busy: false, ...(surface ? { surface } : {}) })
 export const KEEP_OFF = 'off'
 export const KEEP_ON = 'on'
-// opus (any model that is not haiku or sonnet) needs the user's Approve at the desk: Start only files the request (expensive.ts)
+// opus (any model that is not haiku or sonnet) needs the user's Approve at the desk: Start only files the request
 export const needsApproval = (model: string) => model !== DEFAULT && isExpensiveModel(model)
 export const APPROVAL_NOTE = 'opus needs your approval: Start creates the thread and a request; the desk then asks you (Approve / Deny / Use sonnet instead) and nothing runs on opus before your answer. Say why sonnet is not enough:'
 let form: Form = fresh()
@@ -96,7 +96,7 @@ export async function drawNewThread($: any, e: any, roleOf: () => Role): Promise
     f.busy = true
     tell()
     try {
-      // the same steps as the tool's handler for `new` (register.tsx): a stale parent guide is cleared first, the git hooks refreshed after
+      // the same steps as the tool's handler for `new` (register.tsx): a stale parent guide is cleared first
       await guardParents(host).catch(() => [])
       const out = await bounded($, leanThread(host, $.plugin.root, { action: 'new', title: f.title.trim(), text: f.brief.trim(), ...(project ? { project } : {}), ...(f.model !== DEFAULT ? { model: f.model } : {}), ...(f.effort !== DEFAULT ? { effort: f.effort } : {}), ...(needsApproval(f.model) ? { reason: f.reason.trim() } : {}), ...(f.keep ? { keep: true } : {}) }), 'start thread', 130_000)
       await ensureGitHooks(host).catch(() => undefined)

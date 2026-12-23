@@ -1,6 +1,6 @@
 // Execution model (config lean.orchestrate, default on): the desk only routes, a thread only orchestrates, every read/search/edit is one
 // small step for a haiku worker. Enforced here by the guard (guard.ts calls orchDecide), not by text a model has to remember.
-// Pure rules over a call plus a little in-memory state (per-turn direct reads, workers in flight, per-worker step counts).
+// Pure rules over a call plus a little in-memory state
 import { plainPipeline } from './shell'
 import { jobOf, retryDenial, retryRan, retryReset, reviewerBudget, stepBudget, stepNote } from './jobs'
 import { homeDir, leanDir, readJson } from './state'
@@ -78,7 +78,7 @@ export function orchConfig(cfg: any): OrchConfig {
 
 // The built-in tool list of a thread session, as the argv pair for `claude --bg`. Measured (haiku, one word answer, a real thread folder): the
 // built-in tool definitions are most of what a session carries on EVERY request (47.1k with the full set, 31.0k with the list below). A subagent can
-// only use tools its parent session has, so the list keeps what workers and readers need (Edit, Write, Grep, Glob, WebFetch, WebSearch) and
+// only use tools its parent session has, so the list keeps what workers and readers need
 // ToolSearch (MCP tools stay deferred and loadable). config.json `threads.tools`: an array of names replaces the list; an empty array or "all"
 // means no flag (the full set). Off with lean.orchestrate false (the thread then edits itself)
 export const THREAD_TOOLS = ['Agent', 'Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Skill', 'SendMessage', 'TaskStop', 'ToolSearch', 'WebFetch', 'WebSearch']
@@ -97,7 +97,7 @@ export async function threadToolsArgv(h: Host): Promise<string[]> {
 }
 
 // config.json plus a host's LEAN_ORCHESTRATE variable (0 / false = off). The engine host (host.ts) answers only $HOME, so in a real session
-// the file is the switch; a host that does answer the variable (the specs' fake host) can switch it off without a file.
+// the file is the switch; a host that does answer the variable
 export async function loadOrch(h: Host): Promise<OrchConfig> {
   const home = await homeDir(h)
   const c = orchConfig(await readJson<any>(h, `${leanDir(home)}/config.json`, {}))
@@ -123,7 +123,7 @@ const stopped = new Set<string>() // subagents that ended before their launch re
 const MAX_TRACKED = 500
 const budgetHit = new Set<string>() // subagent ids whose call past the step budget was refused
 export const hitBudget = (agentId: string | undefined): boolean => !!agentId && budgetHit.has(agentId)
-// the tool-call count and budget of the refusal just made for a worker (said once per refusal, then gone): the refusal record names them
+// the tool-call count and budget of the refusal just made for a worker (said once per refusal, then gone)
 const over = new Map<string, { calls: number; budget: number }>()
 export function takeOver(workerKey: string | undefined): { calls: number; budget: number } | null {
   const o = (workerKey && over.get(workerKey)) || null
@@ -409,7 +409,7 @@ function threadDenial(c: OrchConfig, ctx: OCtx, e: Call): string | null {
   return null
 }
 
-// The engine's own tool a subagent hands its answer back with (field, 1.0.35: 61 refusals in the reviewer runs that "ended without a report":
+// The engine's own tool a subagent hands its answer back with
 // past call 16 the hand-back itself was counted and refused with "write the json block and answer", so the answer could never be delivered).
 // It is the answer, not a tool call: never counted, never refused, whatever the budget.
 export const HANDBACK_TOOL = 'SubagentHandback'
@@ -452,7 +452,7 @@ export function orchDecide(c: OrchConfig, ctx: OCtx, e: Call): string | null {
   return null
 }
 
-// the Agent call RAN a worker (a real result came back, or a background launch was accepted): one try of this brief is used.
+// the Agent call RAN a worker (a real result came back, or a background launch was accepted)
 // A call our guard denied, the permission check or the classifier rejected, or that errored before a worker started never gets here.
 export function orchRan(ctx: OCtx, e: Call): void {
   if (!isAgentTool(e) || ctx.agentType || ctx.agentId || ctx.kind !== 'thread' || !isSmall(typeof e.subagent_type === 'string' ? e.subagent_type : '')) return
@@ -477,7 +477,7 @@ function freeSlot(id: string): void {
   inflight.set(sl.key, Math.max(0, (inflight.get(sl.key) ?? 0) - 1))
 }
 // an Agent call's result that only LAUNCHED a background subagent: `status: "async_launched"` with `agentId` (the engine's result record), or
-// the text "Async agent launched ... agentId: <id>". The subagent is still running; its life ends at classic.SubagentStop.
+// the text "Async agent launched ... agentId: <id>". The subagent is still running
 export function launchOf(r: any, text: string): { async: boolean; agentId?: string } {
   const o = [r?.result, r?.result?.data, r?.data, r].find(x => x && typeof x === 'object' && x.status === 'async_launched')
   const async = !!o || /async agent launched/i.test(text)
@@ -500,7 +500,7 @@ export function orchAgentEnd(agentId: string): void {
 // Our guard is a token policy, not a safety boundary: it must never turn a permission denial (the auto mode classifier, a rule) of the
 // thread's worker Agent call into a dead end. When the engine reports the denial (classic.PermissionDenied, or a failed Agent result that
 // says so), the thread's OWN Edit/Write on the paths that call named in its brief (and its own small reads there) are allowed for the
-// rest of the session; the engine's own permission check still judges each of those edits itself. Nothing here changes a permission.
+// rest of the session; the engine's own permission check still judges each of those edits itself
 export const DELEGATION_DENIED = 'the permission check denied the worker call: do this one step yourself (your own edit is allowed here now), then carry on'
 type DeniedRec = { roots: string[]; told: boolean; category: string; kind: 'worker' | 'reader' | 'other'; broad: string }
 const denied = new Map<string, DeniedRec>() // thread key -> roots of the denied worker call(s), said once
@@ -574,13 +574,13 @@ const inDenied = (ctx: OCtx, abs: string): boolean => {
 const inSelfEdit = (ctx: OCtx, abs: string): boolean => (ctx.selfEdit ?? []).some(r => under(abs, r)) && !protectedLean(ctx, abs)
 const FALLBACK_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit', 'Read', 'Grep', 'Glob'])
 const pathOf = (e: Call): string => String(e.file_path ?? e.notebook_path ?? e.path ?? '')
-// the thread's own edit / read / search of a path the denied worker call named (or of its worktrees): the guard's fallback
+// the thread's own edit / read / search of a path the denied worker call named (or of its worktrees)
 export function deniedEdit(ctx: OCtx, e: Call): boolean {
   if (ctx.kind !== 'thread' || ctx.agentId || ctx.agentType || !FALLBACK_TOOLS.has(e.tool)) return false
   const f = pathOf(e)
   return !!f && inDenied(ctx, normPath(f, ctx.cwd))
 }
-// the thread's own work inside a worktree the USER let it edit itself (selfedit.ts grant, verified before the call: ctx.selfEdit)
+// the thread's own work inside a worktree the USER let it edit itself
 export function selfEditOk(ctx: OCtx, e: Call): boolean {
   if (ctx.kind !== 'thread' || ctx.agentId || ctx.agentType || !FALLBACK_TOOLS.has(e.tool)) return false
   const f = pathOf(e)

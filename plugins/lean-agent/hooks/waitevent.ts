@@ -8,8 +8,8 @@
 //   kind 'answer' : the thread asked the user (waiting.json while nothing was done since; or an open lean_ask line in questions.jsonl with no activity after it)
 //   kind 'ci'     : <thread folder>/ci-wait.json {since, text}: a run the thread started and left running (nothing in 1.0.30 runs in the background: lean_run {ci} waits inside
 //                   its own call; the record is the hook for one that will), at most 40 min
-//   kind 'desk'   : the thread's own last report is state `waiting` (a restarted thread told to wait) and nothing was done since
-// The first kind that holds wins, in the order above. `since` is the ms of the record; `text` is waitText(kind): what the desk shows ("waiting for push").
+//   kind 'desk'   : the thread's own last report is state `waiting`
+// The first kind that holds wins, in the order above. `since` is the ms of the record; `text` is waitText(kind)
 // Never throws: a record that cannot be read says nothing (null).
 import { leanDir, readJson, readJsonl, threadsDir } from './state'
 import type { Host } from './state'

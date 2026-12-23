@@ -85,7 +85,7 @@ export async function mergeModelSettings(h: Host, path: string, c: Choice): Prom
   return true
 }
 
-// The Claude app opens a file only inside the session's folders ("This file is outside this session's folders"): the desk folder's
+// The Claude app opens a file only inside the session's folders ("This file is outside this session's folders")
 export async function mergeAdditionalDirectory(h: Host, path: string, dir: string): Promise<boolean> {
   let cur: Record<string, any> = {}
   if (await h.fs.exists(path)) {

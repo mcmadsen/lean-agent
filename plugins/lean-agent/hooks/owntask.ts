@@ -1,5 +1,5 @@
 // ONLY YOUR OWN TASKS ARE MOVED (1.0.31). The mod links a PR to a work item and moves the work item's state (Reviewing) ONLY when the work item is ASSIGNED TO THE USER
-// and the PR was CREATED BY THE USER, read from the forge itself (never from what a thread says). Otherwise it does nothing and says one line why.
+// and the PR was CREATED BY THE USER, read from the forge itself (never from what a thread says)
 // READS only, the same door as the other Azure DevOps reads (deskactions.ts readerOf: bearer token on curl's stdin, never in an argument list or an output):
 //   identity of the token   GET {org}/_apis/connectionData                      (cached per org for the session)
 //   PR creator              GET {org}/{project}/_apis/git/repositories/{repo}/pullrequests/{n}  -> createdBy
@@ -56,7 +56,7 @@ export function identity(h: Host, org: string): Promise<Who | null> {
 
 export const CANT = 'could not verify the owner/assignee: not moving it'
 export const CREATED_OK = '; items this thread created are allowed' // (what a thread may do about it: create the item itself, or assign it to the user first, in the same write or batch)
-// the words that lift a refused link NAME the work item (1.0.35, the stricter form): "link WI 4210 anyway" (userSaidAnyway)
+// the words that lift a refused link NAME the work item (1.0.35, the stricter form): "link WI 4210 anyway"
 const SAY_LINK = (wi: number) => `(say 'link WI ${wi} anyway' in the chat to allow once)`
 export async function ownTask(h: Host, t: OwnTarget): Promise<OwnResult> {
   const org = t.workItem?.org ?? t.pr?.org
@@ -208,7 +208,7 @@ export async function onlyOwn(h: Host, home: string): Promise<boolean> {
   const v = cfg && typeof cfg === 'object' ? (cfg.workitems && typeof cfg.workitems === 'object' ? cfg.workitems.onlyOwn : undefined) ?? cfg['workitems.onlyOwn'] : undefined
   return v !== false
 }
-// the user's OWN typed words lift the rule for the one work item they name ("move WI 4210 anyway"); a thread cannot pass anything that does
+// the user's OWN typed words lift the rule for the one work item they name ("move WI 4210 anyway")
 // The words name the work item: "link WI 4210 anyway", "move WI 4210 anyway". The plain "link it anyway" (1.0.35: it used to lift EVERY refused link of the next
 // minutes) counts only for a LINK request and only when exactly ONE link request waits for the desk (`links`), and then only for that one.
 export async function userSaidAnyway(h: Host, wi: number, link = false, links = 0): Promise<boolean> {

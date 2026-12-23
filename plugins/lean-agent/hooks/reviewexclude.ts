@@ -25,7 +25,7 @@ export function globRe(g: string): RegExp {
 }
 export const globsOk = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 100) : [])
 
-// which of `names` the .gitattributes mark linguist-generated (set or true); the answer of `git check-attr`, in chunks
+// which of `names` the .gitattributes mark linguist-generated (set or true); the answer of `git check-attr`
 async function attributed(h: Host, repo: string, names: string[]): Promise<{ hit: Set<string>; failed: boolean }> {
   const hit = new Set<string>()
   for (let i = 0; i < names.length; i += 150) {
@@ -81,7 +81,7 @@ export function dropSections(diff: string, drop: Set<string>): { diff: string; l
   return { diff: out.join('\n'), lines, per }
 }
 
-// what the prepare text says, and the pathspecs that keep those files out of the diff the reviewer reads (the biggest ones first)
+// what the prepare text says, and the pathspecs that keep those files out of the diff the reviewer reads
 export const EXCLUDE_SPECS = 40
 export function excludeSpecs(ex: Excluded | undefined): string {
   if (!ex?.files.length) return ''

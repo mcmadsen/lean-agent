@@ -8,7 +8,7 @@
 //   connector the account's claude.ai connectors           every folder, unless ENABLE_CLAUDEAI_MCP_SERVERS is false for the session
 // The desk (~/lean-agent-desk) routes: its tool pool is lean-agent's own tools (squeeze.ts) and the guard refuses an MCP call (guard.ts). A thread
 // runs in ~/.lean-agent/threads/<id>: a user / plugin server and the connectors are there, a LOCAL or project server of the user's repo is not,
-// unless the project's profile (or the thread's `needs` / its brief's `allow-mcp`) names it and lean-agent mirrors it (mcpmirror.ts).
+// unless the project's profile (or the thread's `needs` / its brief's `allow-mcp`) names it and lean-agent mirrors it
 import { deskDir, leanDir, readJson, realPath, threadsDir } from './state'
 import type { Host } from './state'
 import { enabledPlugins, looksSecret, pluginServers, readObj, secretValue } from './mcpenv'
@@ -35,7 +35,7 @@ export type Def = { name: string; scope: Scope; at: string; url: string; type: s
 export const toolPrefix = (name: string) => `mcp__${name.replace(/[^A-Za-z0-9_-]/g, '_')}__`
 export { isConnectorName } // (connectorrec.ts: one spelling of what names a claude.ai connector)
 
-// a URL as a report may show it: no user info, no query or fragment (their content is never printed), a path part that looks like a secret cut
+// a URL as a report may show it: no user info, no query or fragment (their content is never printed)
 export function redactUrl(u: unknown): string {
   if (typeof u !== 'string') return ''
   const m = /^([a-z][a-z0-9+.-]*:\/\/)([^/?#]*)([^?#]*)([?#].*)?$/i.exec(u.trim())
@@ -46,7 +46,7 @@ export function redactUrl(u: unknown): string {
 }
 export const hostOf = (u: unknown): string => (typeof u === 'string' ? (/^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(u.trim())?.[1] ?? '').replace(/^.*@/, '').replace(/:\d+$/, '').toLowerCase() : '')
 
-// does a name a user wrote (profile entry, `needs`, `allow-mcp`) name this server: by its name, its tool prefix, or its URL's host
+// does a name a user wrote (profile entry, `needs`, `allow-mcp`) name this server: by its name, its tool prefix
 export const nameOrHost = (entry: string, d: { name: string; url?: string }) => nameMatches(entry, d.name) || nameMatches(entry, hostOf(d.url).replace(/^(mcp|api|www)\./, '')) || (!!hostOf(d.url) && entry.trim().toLowerCase() === hostOf(d.url))
 
 function defs(map: unknown, scope: Scope, at: string, out: Def[]) {
@@ -112,8 +112,8 @@ export async function envLines(h: Host, home: string, connectorsOnDesk: boolean)
   ]
 }
 // what the newest LIVE sessions' starts carried (connectors.json of each thread folder): "t7 true (requested: Acme), t8 false (none requested)"; at most ROWS_MAX, newest first
-// (one small read each: lean_doctor mcp has a budget of 30 file operations in a big desk, desknever.ts). lean_thread list says it for every thread.
-// Through the live-thread index (threadidx.ts), never a listing of every folder: lean_doctor check runs this on the desk's path
+// (one small read each: lean_doctor mcp has a budget of 30 file operations in a big desk, desknever.ts)
+// Through the live-thread index (threadidx.ts), never a listing of every folder
 const ROWS_MAX = 5
 async function threadRows(h: Host, home: string): Promise<string[]> {
   const ids = (await liveNames(h, home)).map(e => e.name).filter(n => /^t\d+$/.test(n)).sort((a, b) => Number(b.slice(1)) - Number(a.slice(1))).slice(0, ROWS_MAX)
@@ -127,7 +127,7 @@ async function threadRows(h: Host, home: string): Promise<string[]> {
 
 // The WHOLE definition is walked (any key: headers, env, url, args, oauth.clientSecret, headersHelper ...). A `${VAR}` reference is taken out of a value
 // first and what is left is judged, so `Bearer ${TOKEN}` passes and `Bearer sk-live... ${X}` does not; a field whose NAME looks secret must be a
-// reference (it holds one) or empty. Names of fields only, never a value. (The mirror refuses to copy such a definition: mcpmirror.ts.)
+// reference (it holds one) or empty. Names of fields only, never a value
 const REF = /\$\{[A-Za-z_][A-Za-z0-9_]*(?::-[^}]*)?\}/
 export function literalSecrets(cfg: Record<string, any>): string[] {
   const bad = new Set<string>()

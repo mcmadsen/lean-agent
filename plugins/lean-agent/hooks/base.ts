@@ -8,14 +8,14 @@ import { recordParts, requestText } from './ctxparts'
 import type { Parts } from './ctxparts'
 
 // 1.0.26: `tokens` is the FIRST REQUEST of the session (fixed parts + the first prompt + whatever the first turn loaded), not a base; the real
-// fixed base comes from the breakdown at the first turn end (ctxparts.ts), kept here as `parts` when it is the same thread's session.
+// fixed base comes from the breakdown at the first turn end
 export type Base = { tokens: number; at: number; thread: string; tools: string; parts?: Parts }
 export const baseFile = (home: string) => `${leanDir(home)}/base.json`
 const seen = new Set<string>() // sessions whose first request was measured
 
 export const baseOf = (u: any): number => (Number(u?.input_tokens) || 0) + (Number(u?.cache_read_input_tokens) || 0) + (Number(u?.cache_creation_input_tokens) || 0)
 
-// the first main-loop request of a session; `tools`: the built-in tool list it was started with ('' = the full default set)
+// the first main-loop request of a session; `tools`: the built-in tool list it was started with
 export async function noteBase(h: Host, thread: string, sid: string, usage: unknown, tools: string): Promise<boolean> {
   try {
     const key = `${thread}:${sid}`

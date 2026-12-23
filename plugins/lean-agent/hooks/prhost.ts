@@ -30,7 +30,7 @@ export function parseOrigin(url: string): PrHost {
   // https://dev.azure.com/{org}/{project}/_git/{repo}, https://{org}@dev.azure.com/{org}/{project}/_git/{repo}
   m = /^https?:\/\/(?:[^@/]+@)?dev\.azure\.com\/([^/]+)\/([^/]+)\/_git\/([^/?#]+?)\/?$/i.exec(u)
   if (m) return { kind: 'azure', org: dec(m[1]!), project: dec(m[2]!), repo: dec(m[3]!) }
-  // git@ssh.dev.azure.com:v3/{org}/{project}/{repo}, ssh://git@ssh.dev.azure.com/v3/..., {org}@vs-ssh.visualstudio.com:v3/...
+  // git@ssh.dev.azure.com:v3/{org}/{project}/{repo}, ssh://git@ssh.dev.azure.com/v3/
   m = /^(?:ssh:\/\/)?[^@/\s]+@(?:ssh\.dev\.azure\.com|vs-ssh\.visualstudio\.com)[:/]v3\/([^/]+)\/([^/]+)\/([^/\s]+?)\/?$/i.exec(u)
   if (m) return { kind: 'azure', org: dec(m[1]!), project: dec(m[2]!), repo: dec(m[3]!) }
   // https://{org}.visualstudio.com/[DefaultCollection/]{project}/_git/{repo}
@@ -87,7 +87,7 @@ export function githubComments(n: number, view: unknown, inline: unknown): Raw[]
   return out
 }
 
-// Azure DevOps: GET .../pullRequests/<n>/threads. A thread is a conversation: {id, status, isDeleted, properties, threadContext, comments[]}.
+// Azure DevOps: GET .../pullRequests/<n>/threads. A thread is a conversation
 // System threads (a vote, a policy result, a ref update, a reviewer change ...) carry the property CodeReviewThreadType and/or comments
 // with commentType "system"; a deleted thread or comment is gone for the author too.
 export function azureComments(n: number, threads: unknown): Raw[] {
@@ -179,7 +179,7 @@ export async function azureToken(h: Host): Promise<{ token: string } | { error: 
   const tok = await sh(h, ['az', 'account', 'get-access-token', '--resource', AZURE_DEVOPS_RESOURCE, '--query', 'accessToken', '--output', 'tsv'])
   const token = tok.out.trim()
   if (!tok.ok || !token) {
-    await azFailed(h, tok.err) // 1.0.36: an expired login is one fact for the desk (azlogin.ts): the alert, the Health finding, the wake when it works again
+    await azFailed(h, tok.err) // 1.0.36: an expired login is one fact for the desk (azlogin.ts): the alert, the Health finding
     return { error: `az could not give an access token for Azure DevOps (${oneLine(tok.err, 120)}): az login` }
   }
   await azWorked(h)
@@ -217,7 +217,7 @@ export function joinPages(text: string): unknown[] {
 // (said in the result), anything else = that id, login or unique name
 export type FetchIn = { repo: string; pr?: number; last?: number; base?: string; creator?: string }
 export const MAX_PAGES = 10 // Azure: pages of PRs scanned for the creator before it says "found 3 of 5 within 10 pages"
-// who is asked for: `want` goes to the forge ('' = nobody filtered), `how` is what the result says about where it came from
+// who is asked for: `want` goes to the forge
 export function creatorWant(raw: string | undefined, owner: string, signedIn: string): { want: string; how: string } {
   const c = (raw ?? '').trim()
   if (!c) return { want: owner, how: `${owner} (${signedIn})` }
@@ -257,7 +257,7 @@ export async function fetchPrs(h: Host, project: string, i: FetchIn): Promise<{ 
 
 // What learn reports its counts from: the PRs the model was actually given. Every last-N fetch replaces the record (a wrong first fetch is
 // gone once the right one is made). A look at ONE PR by number leaves the record alone when that PR is in it; otherwise the PRs fetched by
-// number are the set being learned from (the thread re-fetched PR by PR): the record becomes those PRs, each added once, counts summed.
+// number are the set being learned from (the thread re-fetched PR by PR): the record becomes those PRs
 type FetchRec = { at?: number; host?: string; mode?: 'last' | 'one'; filter?: string; counts?: Counts; prs?: number[] }
 const fetchFile = async (h: Host, project: string) => `${leanDir(await homeDir(h))}/${project}/pr-fetch.json`
 const FRESH = 12 * 3_600_000

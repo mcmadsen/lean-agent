@@ -1,5 +1,5 @@
 // 1.0.50: config threads.cwd = folder (default, as ever) | worktree. In worktree mode a thread's session starts INSIDE its own git worktree
-// (Claude Desktop follows the session's cwd, so it shows the thread's changed files), and stays lean: the start carries
+// (Claude Desktop follows the session's cwd, so it shows the thread's changed files), and stays lean
 // `--setting-sources user --settings <thread folder>/.claude/settings.json`, so the repo's CLAUDE.md, skills, hooks, MCP servers and settings never load.
 // What lives where: the worktree under ~/.lean-agent/worktrees/<project>/<tN-slug> (registered, trusted, thread.json `wt`); the thread's guide, brief,
 // settings and scratch stay in the THREAD folder; nothing but the change goes into the worktree.
