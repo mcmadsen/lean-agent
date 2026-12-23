@@ -42,7 +42,7 @@ export function stepNote(n: number, budget: number): string | null {
 
 // ---- retries per (thread, job hash)
 export const WHY_SONNET = /^\s*why-sonnet:\s*\S/m
-// the brief as the retry rule compares it: why-sonnet lines dropped, spacing and case ignored (the second try only ADDS that line)
+// the brief as the retry rule compares it: why-sonnet lines dropped, spacing and case ignored
 export function jobHash(prompt: unknown): string {
   const t = String(typeof prompt === 'string' ? prompt : '')
     .split('\n')

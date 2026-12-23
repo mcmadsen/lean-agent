@@ -143,7 +143,7 @@ export async function readFrom(h: Host, path: string, offset: number): Promise<s
     return dec.decode(enc.encode(String((await h.fs.read(path)) ?? '')).subarray(Math.max(0, offset)))
   }
   if (offset <= 0) {
-    // `$.fs.read` rejects a file over 4 MiB (a 27 MB ledger): the whole text then comes from `tail -c +1`, never as an empty string
+    // `$.fs.read` rejects a file over 4 MiB (a 27 MB ledger)
     try {
       return String((await h.fs.read(path)) ?? '')
     } catch {
@@ -242,7 +242,7 @@ async function foldRollup(h: Host, now?: number): Promise<Rollup> {
       const off = ro.files[n] ?? 0
       if (size < off) { shrank = true; break }
       if (size === off) continue
-      // longer than folded: the same file only if it still starts as it did (a fresh file that outgrew an old offset does not)
+      // longer than folded: the same file only if it still starts as it did
       if (off > 0 && ro.ids[n] !== undefined && (await head(h, path)) !== ro.ids[n]) { shrank = true; break }
       let text: string
       try {

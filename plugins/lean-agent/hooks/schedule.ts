@@ -216,7 +216,7 @@ export async function scheduleApply(h: Host, p: { key: string; verb: string; has
     return { ok: true, text: `${it.name} is live: ${whenText(it.when)}, next ${when(nextRun(it.when, now, await zoneOf(h), it.since), await zoneOf(h))}` }
   })
 }
-// the hash of what the schedule would run now; null when it cannot run (a script that is no longer adopted and intact)
+// the hash of what the schedule would run now; null when it cannot run
 async function currentHash(h: Host, it: Item): Promise<string | null> {
   if (it.kind === 'thread') return defHash(it, '')
   const a = await adoptedScript(h, it.name)

@@ -312,7 +312,7 @@ function existsIn(h: Host, repo: Repo, dirs: Set<string>): Exists {
   let symbols = 0
   let globs = 0
   let checks = 0
-  // a path the repo's .gitignore names is generated or local: unknown, not gone (git check-ignore needs no file to exist)
+  // a path the repo's .gitignore names is generated or local: unknown, not gone
   const ignored = async (t: string): Promise<boolean> => {
     if (checks >= MAX_GLOB_CHECKS) return false
     checks++

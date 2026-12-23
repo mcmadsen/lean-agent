@@ -55,7 +55,7 @@ export async function newOrReview(h: Host, root: string, i: any, create: (i: any
   if (typeof t === 'string') return { ok: false, text: `new: ${t}` }
   const project = str(i.project)
   if (!project) return { ok: false, text: 'new with review needs project (a registered project: lean_thread projects; the reviewed repo)' }
-  // 1.0.52: "on fable at xhigh" in the user's words (the call's `text`): read by script, kept in the marker, and refused here
+  // 1.0.52: "on fable at xhigh" in the user's words (the call's `text`)
   const parsed = parseReviewAsk(str(i.text))
   if (parsed.bad) return { ok: false, text: `new: the review request is not clear: ${parsed.bad}` }
   // 1.0.56: "1 opus and 5 sonnet runs": the counts are read by script

@@ -74,7 +74,7 @@ export const dropNotes = (d: Dropped, max = 6): string => (d.notes?.length ? `dr
 export const droppedText = (d: Dropped, max = 8): string =>
   d.n ? `${d.n} finding${d.n === 1 ? '' : 's'} dropped: outside the change (files: ${d.files.slice(0, max).join(', ')}${d.files.length > max ? `, and ${d.files.length - max} more` : ''})` : ''
 
-// the part of a record the user sees: how much was reviewed and what the filter dropped (written by the mod, not by the thread)
+// the part of a record the user sees: how much was reviewed and what the filter dropped
 export type Scoped = { files: number; lines: number; dropped: number; droppedFiles: string[]; notInPr: string[]; version?: string; byArea?: Record<string, { files: number; lines: number; dropped: number; droppedFiles: string[]; notInPr: string[] }> }
 export function scopedOf(prep: Pick<Prep, 'changed' | 'lines'>, d: Dropped, version = ''): Scoped {
   return { files: prep.changed.length, lines: prep.lines, dropped: d.n, droppedFiles: d.files.slice(0, 40), notInPr: (d.notInPr ?? []).slice(0, 40), ...(version ? { version } : {}) }

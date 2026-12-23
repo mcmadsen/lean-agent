@@ -121,7 +121,7 @@ export async function refreshMyPrs(h: Host, d: Deps = {}): Promise<MyFile> {
   await atomicWrite(h, fileOf(home), JSON.stringify(file) + '\n')
   return file
 }
-// 1.0.67 (the desk's report): PRs of the list before that the new one lacks, at most 5 read: closed since, or not readable
+// 1.0.67 (the desk's report): PRs of the list before that the new one lacks, at most 5 read
 export async function leftMine(h: Host, before: MyPr[], have: string[], get?: Getter): Promise<{ left: { p: MyPr; state?: string; why?: string }[]; more: number }> {
   const g = get ?? forgeGetter(h)
   const out: { p: MyPr; state?: string; why?: string }[] = []

@@ -227,7 +227,7 @@ export async function makeAnonymiser(h: Host): Promise<Anonymiser> {
     const out: string[] = []
     if (homeRe && new RegExp(homeRe.source).test(t)) out.push('home directory')
     if (/\/(?:Users|home)\/[A-Za-z0-9._-]+/.test(t)) out.push('/Users or /home path')
-    // the user name: a substring for a long one (it may sit inside a host name), a word for a short one (so "tests" is not a leak)
+    // the user name: a substring for a long one (it may sit inside a host name), a word for a short one
     if (userOk && new RegExp(user.length < 6 ? `(?<![A-Za-z0-9])${esc(user)}(?![A-Za-z0-9])` : esc(user), 'i').test(tn)) out.push('user name')
     if (projects.some(([n]) => nameRe(n).test(tn))) out.push('project name')
     if (new RegExp(EMAIL_RE.source).test(t) || new RegExp(SCP_RE.source).test(t)) out.push('email address')
@@ -427,7 +427,7 @@ function render(c: Collected, at: number, lim: Limits): string {
   const out: string[] = ['# lean-agent feedback export', '', `Anonymised by the mod (no model, nothing posted). Covers ${at ? `everything since the last export (${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC)` : 'everything so far (no earlier export)'}.`, '']
   const more = (n: number, what: string) => (n > 0 ? [`_... ${n} more ${what} summarised (oldest / least repeated)._`] : [])
   const top = <T,>(xs: T[]): [T[], number] => [xs.slice(0, lim.top), Math.max(0, xs.length - lim.top)]
-  // every section is always printed, "none" when it is empty: a section that is missing from the file can never hide a bug
+  // every section is always printed, "none" when it is empty
   const none = ['none', '']
   out.push('## Notes', '', ...(c.notes ? [c.notes, ''] : none))
   out.push('## Environment', '', ...c.env, '')

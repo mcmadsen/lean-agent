@@ -382,7 +382,7 @@ async function refusalText(h: Host, thread: string, tg: Target, label: string, p
   const last = prompts[prompts.length - 1]
   const tried = last && (/lean-agent:allow/i.test(last.text) || COMMAND_TRY.test(last.text.trim()) || instructionIn(last.text) || createIn(last.text) || SOFT_IN.test(last.text)) ? last.text.replace(/\s+/g, ' ').trim().slice(0, 60) : ''
   const miss = tried ? `your last message '${tried}' did not name ${create ? 'a new work item to create' : 'a PR number or URL'} that matches ${label}${create ? '' : ' (a number counts as a whole word, after PR, or the PR / work item URL of this thread\'s project)'}: ` : ''
-  // what the mod can SEE, and a ready-made canonical question (a signed offer) so the desk is never left with only a refusal
+  // what the mod can SEE, and a ready-made canonical question
   const offer = await makeOffer(h, thread, tg, offerKinds).catch(() => null)
   const ask = offer ? offerQuestion(offer) : undefined
   const what = create ? 'a new work item' : `${tg.type === 'pr' ? 'PR' : 'work item'} ${tg.n}`

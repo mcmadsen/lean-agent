@@ -2,7 +2,7 @@
 // nothing else. Azure: the bearer token from `az account get-access-token` goes to curl on STDIN (never argv, a log or the output; scrubbed from
 // every error), as in prhost.ts. GitHub: `gh api <path>` (argv, gh holds the login). The answer is the JSON, compact, cut to GET_MAX characters,
 // with `select` (dotted field paths, applied by script) to keep a few lines
-import { azureToken, oneLine } from './prhost'
+import { commentGet, azureToken, markReader, oneLine } from './prhost'
 import type { Host } from './state'
 
 export const GET_MAX = 8000
@@ -95,7 +95,8 @@ export function threadLines(json: unknown): string {
     .join('\n')
 }
 
-export async function runGet(h: Host, g: GetRequest): Promise<GetResult> {
+// `thread`: the calling thread's id; a read that returns PR comments marks it first (no mark, no read)
+export async function runGet(h: Host, g: GetRequest, thread = ''): Promise<GetResult> {
   for (const k of Object.keys(g)) if (!KEYS.has(k)) throw new Error(`get: unknown field "${k.slice(0, 30)}" (host, org, project, path, query, select; repo, pr, threads for the PR threads check)`)
   if (g.method !== undefined && !/^get$/i.test(str(g.method))) throw new Error('get is GET only: a write goes through the desk (lean_report action kinds)')
   const host = g.host === 'ado' || g.host === 'github' ? g.host : null
@@ -136,6 +137,7 @@ export async function runGet(h: Host, g: GetRequest): Promise<GetResult> {
     target = q ? `${path}?${q}` : path
     argv = ['gh', 'api', target, '-H', 'Accept: application/vnd.github+json']
   }
+  if (commentGet(g)) await markReader(h, thread)
   const r = await h.process.run(argv, { timeoutMs: 60_000, ...(stdin !== undefined ? { stdin } : {}) }).catch((e: unknown) => ({ exitCode: 127, stdout: '', stderr: String((e as Error)?.message ?? e) }))
   if (r.exitCode !== 0) throw new Error(scrub(oneLine(r.stderr || r.stdout || `exit ${r.exitCode}`, 200)))
   let json: unknown

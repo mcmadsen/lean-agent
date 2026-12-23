@@ -17,7 +17,7 @@ export type { Audit, Meta, Verdict, Version }
 export const SCRIPT_TOOL = 'lean_script'
 export const MAX_SCRIPT_BYTES = 256 * 1024
 export const scriptsDir = (home: string) => `${leanDir(home)}/scripts`
-// folder names the stores use themselves, and the top-level folders of ~/.lean-agent: never a script or project name here
+// folder names the stores use themselves, and the top-level folders of ~/.lean-agent
 const RESERVED = new Set(['candidates', 'retired'])
 const LEAN_DIRS = new Set(['scripts', 'threads', 'worktrees', 'logs', 'memory', 'output', 'desk', 'bin', 'recipes', 'legacy-0.45', 'feedback-drafts', 'handovers', 'global', 'compare', 'feedback-export'])
 
@@ -73,9 +73,9 @@ const RISKY: [RegExp, string][] = [
   [/\brm\s+-|\bos\.(?:remove|unlink|rmdir)\b|\bshutil\.(?:rmtree|move)\b|\b(?:unlink|rmdir)(?:Sync)?\s*\(|\bfs\.(?:rm|rmSync|unlink|rmdir)\b|\bRemove-Item\b|-delete\b|\bmv\s+-f\b|\.truncate\s*\(/, 'deletes or moves over files (the mod\'s text scan)'],
 ]
 export const riskyText = (text: string): string[] => RISKY.filter(([re]) => re.test(text)).map(([, what]) => what)
-// a script that declares only stdout/stderr as outputs but opens a file for writing: its declaration is wrong (not a proof either way
+// a script that declares only stdout/stderr as outputs but opens a file for writing: its declaration is wrong
 const WRITE_API = /\bopen\s*\([^)\n]*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+][^'"]*['"]|\bopen\s*\([^)\n]*,\s*(?:mode\s*=\s*)?[A-Za-z_]\w*\s*[,)]|\.(?:write_text|write_bytes|touch|mkdir|rename|replace|unlink|symlink_to|hardlink_to)\s*\(|\bos\.(?:rename|replace|makedirs|mkdir|link|symlink|truncate|chmod|chown|utime)\b|\bshutil\.(?:copy\w*|move)\b|\bfs\.(?:writeFile|appendFile|createWriteStream|rename|copyFile|mkdir|symlink|truncate|chmod)(?:Sync)?\b|\b(?:tee|cp|mv|touch|mkdir|install|dd|truncate)\s+\S|\bsed\s+-[A-Za-z]*i\b/
-// a shell redirect to a file (not `2>&1`, `>&2`, `> /dev/null`): only looked for in a shell script, where `>` is not a comparison
+// a shell redirect to a file (not `2>&1`, `>&2`, `> /dev/null`)
 const SHELL_REDIRECT = /(?<![0-9&<>-])>>?\s*(?!&|\/dev\/null\b)[^\s&|;>]/
 const isShell = (run: string) => /^(?:ba|z)?sh$/.test((run.trim().split(/\s+/)[0] ?? '').split('/').pop() ?? '')
 export const strayWriteText = (text: string, outputs: string[], run = ''): string[] =>
@@ -86,7 +86,7 @@ const OWN = /\.lean-agent\b|\b(?:ledger|feedback|gaps|inbox|questions|answers|go
 export const ownData = (...texts: string[]) => texts.some(t => OWN.test(t))
 
 const INTERP = /^(?:python[0-9.]*|node|nodejs|bash|sh|zsh|ruby|perl|deno|bun|tsx|ts-node)$/
-// the only flags allowed before {script} in a run line, by interpreter family (inline code and modules are never among them)
+// the only flags allowed before {script} in a run line, by interpreter family
 const okFlag = (base: string, a: string) => (/^(?:ba|z)?sh$/.test(base) ? /^-[exu]+$/.test(a) : /^python/.test(base) ? /^-(?:u|B|O|OO|s|S|E|I|q)$/.test(a) : a === '--no-warnings')
 
 // the run line shows the command with {script} where the script's path goes
@@ -230,7 +230,7 @@ async function propose(h: Host, who: Who, i: any): Promise<Out> {
   const same = all.find(x => x.meta.sha256 === sha && x.meta.name !== name)
   if (same) return err(`this exact script is already ${same.meta.status} as ${same.meta.name}`)
   const have = all.find(x => x.meta.name === name)
-  // a name another project (or the global store) holds is not this thread's to replace: a waiting script of project A is never
+  // a name another project (or the global store) holds is not this thread's to replace
   if (have && have.meta.project !== project) return err(`${name} is already used by ${have.meta.project === 'global' ? 'a global script' : `project ${have.meta.project}`}: use another name`)
   if (have && have.meta.status === 'adopted') return err(`${name} is already adopted: use another name, or retire it first`)
   if (have && have.meta.status !== 'candidate' && have.meta.status !== 'audited' && have.meta.status !== 'rejected') return err(`${name} exists (${have.meta.status})`)
@@ -273,7 +273,7 @@ export function auditBrief(meta: Meta, dir: string): string {
   ].join('\n')
 }
 
-// The brief block (between the markers) is the one prompt a lean-agent:auditor may be started with: the mod generates it and the thread
+// The brief block (between the markers) is the one prompt a lean-agent:auditor may be started with
 const BRIEF_OPEN = '--- auditor brief ---'
 export const briefBlock = (brief: string): string => {
   const a = brief.indexOf(BRIEF_OPEN)
@@ -411,7 +411,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
   const path = pend ? `${f.dir}/${pend.v}/${pend.file}` : `${f.dir}/${f.meta.file}`
   const sha = pend ? pend.sha256 : f.meta.sha256
   const prior = pend ? pend.audit : f.meta.audit
-  // the auditor was started with exactly the brief the mod generated for this script (and so names exactly this folder)
+  // the auditor was started with exactly the brief the mod generated for this script
   if (relay) {
     const a = f.meta.auditing
     if (!a || a.sha !== sha || !a.agent) return err(`${reply.name}: the mod saw no auditor start with the brief lean_script audit generates for this text (${sha.slice(0, 12)}...), so there is no audit to record a verdict for; ask lean_script audit and start the auditor with that block unchanged first`)
@@ -555,7 +555,7 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
   if (!f) return err(`no script ${str(i.name)}`)
   let pend = f.meta.status === 'adopted' ? f.meta.pending : undefined
   if (f.meta.status === 'retired' || (f.meta.status === 'adopted' && !pend)) return err(`${f.meta.name} is ${f.meta.status}${pend === undefined && f.meta.status === 'adopted' ? ' with no update waiting' : ''}: use retire to take an adopted script out, rollback to go back a version`)
-  // the decision is about the text the user saw: a caller that names its sha256 (the pane does) is refused when the script was
+  // the decision is about the text the user saw: a caller that names its sha256
   const cur = pend ? pend.sha256 : f.meta.sha256
   const seen = str(i.sha)
   if (seen && (seen.length < 12 || !cur.startsWith(seen))) return err(`${f.meta.name} changed since it was looked at (now ${cur.slice(0, 12)}): look at it again before deciding`)
@@ -808,7 +808,7 @@ export async function useCounts(h: Host): Promise<Record<string, number>> {
 }
 
 const short = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
-// a thread sees its own project's scripts and the global ones (other projects' names and purposes are not its business, a private
+// a thread sees its own project's scripts and the global ones
 async function visible(h: Host, who: Who, meta: Meta): Promise<boolean> {
   return who.kind !== 'thread' || meta.project === 'global' || (await threadProject(h, await homeDir(h), who.id)) === meta.project
 }
@@ -1174,7 +1174,7 @@ export async function unauditedRun(h: Host, cmd: string): Promise<string | null>
   return null
 }
 
-// When a thread reports done: one question per thread and session, never for workers (the caller passes only a thread's own call).
+// When a thread reports done: one question per thread and session, never for workers
 const asked = new Set<string>()
 export const DONE_QUESTION = 'Could any step of this task have been a script? If yes: lean_script propose.'
 export function doneQuestion(thread: string): string | null {

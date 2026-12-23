@@ -33,7 +33,7 @@ export const resetProjectsQueue = () => {
 }
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
 
-// projects.json for a WRITE: a missing file is {}, a damaged one stops the write (it carries the private flags: never clobber it)
+// projects.json for a WRITE: a missing file is {}, a damaged one stops the write
 async function readForWrite(h: Host, home: string): Promise<Record<string, any> | null> {
   if (!(await h.fs.exists(file(home)))) return {}
   try {
@@ -55,7 +55,7 @@ export async function worktreeInfo(h: Host, home: string, path: string): Promise
   let linked = false
   const st = await h.fs.stat(`${real}/.git`).catch(() => null)
   if (st && st.kind === 'file') {
-    // a `.git` FILE is also what a submodule or a --separate-git-dir checkout has: only "<main>/.git/worktrees/<name>" is a linked worktree
+    // a `.git` FILE is also what a submodule or a --separate-git-dir checkout has
     const body = await h.fs.read(`${real}/.git`).catch(() => '')
     const m = typeof body === 'string' ? /^gitdir:\s*(.+?)\/\.git\/worktrees\/[^/\n]+\s*$/m.exec(body) : null
     if (m) {

@@ -43,7 +43,7 @@ export async function memoryTool(h: Host, home: string, i: In, ctx?: Ctx): Promi
   const action = str(i.action)
   if (action === 'add') {
     const o = await addItem(h, home, { text: str(i.text), scope: str(i.scope) || undefined, kind: str(i.kind) || undefined, trigger: str(i.trigger) || undefined, output: str(i.output) || undefined, source: 'desk' }, c)
-    // a scope that is full: the add is kept and the desk asks the user (retire one and save / raise the limit / do not save)
+    // a scope that is full: the add is kept and the desk asks the user
     const offer = !o.ok && o.pend && c.role === 'desk' ? await offerFull(h, o.pend).catch(() => null) : null
     return { ok: o.ok, text: offer ? `${o.text}\n${offer}` : o.text }
   }

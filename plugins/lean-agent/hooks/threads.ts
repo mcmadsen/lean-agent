@@ -1,5 +1,5 @@
 import { learnsReviews } from './ownwrite'
-import { markReader } from './prhost'
+import { isReader, markReader } from './prhost'
 import { approvalFacts, writeApproval } from './reviews'
 import { stopWindow } from './approveall'
 import { pause } from './pause'
@@ -145,7 +145,6 @@ export type Thread = {
   wtBranch?: string
   remotes?: Remote[] // Remote Control sessions of its sessions, read before those are removed (remotesessions.ts)
   oldLeft?: string[] // what the last cleanOld left in the app's list, and why
-  learn?: true // it reads reviewers' comments (review-learn): the approve-all window never covers it (approveallrun.ts)
   oldWts?: string[] // earlier worktrees (gone): their sessions are the thread's
 }
 export type Inbox = { ts: number; text: string; from?: string; instr?: boolean /* the text of a restart / reopen / start / wake / resume: the LAST part of the first prompt (handover.ts) */ }
@@ -195,15 +194,17 @@ export const needsYou = (r: AgentRow | undefined) => !!r && (!!r.waitingFor || r
 
 // null = the listing failed or was not JSON: the caller must not treat that as "nothing is running"
 export { agents as listAgents, save as saveThread }
-// Learn from PRs: may thread `id` still make its learn call? (unknown = yes: never a second thread on a guess)
-export async function learnBusy(h: Host, id: string): Promise<boolean> {
-  const t = ID.test(id) ? await load(h, await homeDir(h), id) : null
-  if (!t || t.state !== 'open' || t.finished) return false
-  if (!t.sid) return true // (held or queued: it starts later)
+// Learn from PRs: what became of the thread that was given PRs and has not made its learn call. 'gone' (closed, finished, no such thread): its
+// PRs may go to another; 'idle' (not working now, also stopped by a restart): it can be woken, so it keeps them
+export async function learnState(h: Host, id: string): Promise<'gone' | 'working' | 'idle'> {
+  if (!ID.test(id)) return 'gone'
+  const home = await homeDir(h)
+  const t = await load(h, home, id)
+  if (!t) return (await h.fs.exists(`${tpath(home, id)}/thread.json`)) ? 'idle' : 'gone'
+  if (t.state === 'closed' || t.state === 'closing' || t.finished) return 'gone'
+  if (!t.sid) return 'working' // (held or queued: it starts later)
   const live = await agents(h)
-  if (!live) return true
-  const row = live.find(a => a.sid === t.sid)
-  return !!row && liveOf(row) !== 'gone'
+  return !live || isWorking(live.find(a => a.sid === t.sid)) ? 'working' : 'idle'
 }
 // Never without a timeout (15 s unless the caller gives one) and one listing at a time
 export const AGENTS_MS = 15_000
@@ -287,7 +288,7 @@ export async function threadSettings(h: Host, id: string, hooks = true, choice?:
         additionalDirectories: [lean],
         deny: [...lt.permissions.deny, ...DENY_RULES],
       },
-      // git itself refuses a push from a private project (githooks.ts); without working wrappers core.hooksPath is not set,
+      // git itself refuses a push from a private project (githooks.ts)
       ...(Object.keys(env).length ? { env } : {}),
       ...((await remoteOn(h)) ? {} : REMOTE_OFF), // (also what a copy reads)
       ...(cfg?.attribution === true ? {} : attributionOff),
@@ -345,10 +346,10 @@ async function load(h: Host, home: string, id: string): Promise<Thread | null> {
 // the session's own mod appends to `sids` and writes `running` from another process: a save keeps whatever is on disk
 async function save(h: Host, home: string, t: Thread): Promise<void> {
   const file = `${tpath(home, t.id)}/thread.json`
-  const disk = await readJson<{ sids?: unknown; running?: unknown; learn?: unknown } | null>(h, file, null)
+  const disk = await readJson<{ sids?: unknown; running?: unknown } | null>(h, file, null)
   const ids = [...(Array.isArray(disk?.sids) ? disk!.sids : []), ...(t.sids ?? [])].filter((x): x is string => typeof x === 'string')
   const running = disk?.running && typeof disk.running === 'object' ? { running: disk.running as Thread['running'] } : {}
-  await writeJson(h, file, { ...t, ...running, ...(disk?.learn ? { learn: true } : {}), ...(ids.length ? { sids: [...new Set(ids)].slice(-20) } : {}) })
+  await writeJson(h, file, { ...t, ...running, ...(ids.length ? { sids: [...new Set(ids)].slice(-20) } : {}) })
   await markThread(h, home, t.id, t.state)
 }
 // `budget tN weekly 97` / `limit tN weekly 97` / `weekly off` (weeklycap.ts)
@@ -399,7 +400,7 @@ async function nextId(h: Host, home: string): Promise<string> {
   } catch {
     /* no threads yet */
   }
-  // a number is handed out ONCE: the highest ever given is kept (a removed folder must not free its id: the new thread would meet the old one's ledger rows, usage.ts)
+  // a number is handed out ONCE: the highest ever given is kept
   const mark = `${leanDir(home)}/thread-last-id` // (beside config.json, not inside threads/: nothing that lists that folder meets it)
   try {
     const m = Number(String((await h.fs.read(mark)) ?? '').trim())
@@ -604,7 +605,7 @@ function needsOf(v: unknown): string[] | string | undefined {
   return names(v)
 }
 
-// `allowEdit` / `allowCmd` on `new` are accepted and ignored: workers may read and edit, readers read, and no brief needs a grant for it.
+// `allowEdit` / `allowCmd` on `new` are accepted and ignored
 export const GRANTS_MAX = 20
 export function grantsBlock(_i: Pick<Input, 'allowEdit' | 'allowCmd'>): string | { error: string } {
   return ''
@@ -636,7 +637,8 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   const id = await nextId(h, home)
   const dir = tpath(home, id)
   await mkdirp(h, dir)
-  const t: Thread = { id, title, project, state: 'open', sid: '', created: await h.clock.now(), lastWake: 0, delivered: 0, ...(i.priority === 'low' || i.priority === 'urgent' ? { priority: i.priority } : {}), ...(needs?.length ? { needs } : {}), ...(learnsReviews(i.text) || (i.continues && (await load(h, home, i.continues))?.learn) ? { learn: true as const } : {}), ...(i.keep === true ? { keep: true } : {}), ...(i.keepGoing === true ? { keepGoing: true } : i.keepGoing === false ? { keepGoing: false } : {}) }
+  if (learnsReviews(i.text) || (i.continues && ID.test(i.continues) && (await isReader(h, i.continues)))) await markReader(h, id)
+  const t: Thread = { id, title, project, state: 'open', sid: '', created: await h.clock.now(), lastWake: 0, delivered: 0, ...(i.priority === 'low' || i.priority === 'urgent' ? { priority: i.priority } : {}), ...(needs?.length ? { needs } : {}), ...(i.keep === true ? { keep: true } : {}), ...(i.keepGoing === true ? { keepGoing: true } : i.keepGoing === false ? { keepGoing: false } : {}) }
   applyRefs(t, refd.refs)
   // a small thread (haiku / low, a one-step brief that names no review, PR or work item) gets the lite first request
   const anyOf = (v: unknown) => v !== undefined && v !== null && v !== false && v !== ''
@@ -901,7 +903,7 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
     const head = over ? `${t.id} ${overText(size!, limits.limit)}` : `${t.id} finished earlier: a new session was started with the handover (old conversation kept read-only); ${notKeepText}`
     return { ...r, text: `${head}. ${r.text}`, data: { ...(r.data as object), resumed: false } }
   }
-  // a resume continues the model the session was started on, and cannot change it: when that is expensive and not approved for the thread
+  // a resume continues the model the session was started on, and cannot change it
   if (t.model && isExpensiveModel(t.model) && !(await modelAllowed(h, t.id, t.model))) {
     const was = t.model
     const r = await freshSession(h, opts.root ?? '', home, t, opts.current ?? '', `Its saved model ${was} is not approved for this thread and a resume cannot change a saved model; this is a new session on sonnet.`, {}, false, !!opts.limit)
@@ -941,7 +943,7 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
     await watchDelivery(h, home, t.id, { sid: t.sid, from: upTo - msgs.length, upTo, kind })
     await answered(h, home, t.id)
   }
-  // the name a resumed session keeps is the one it was started with (`--resume` takes no -n): read back, said when it is not the thread's
+  // the name a resumed session keeps is the one it was started with (`--resume` takes no -n)
   const bad = copied ? '' : nameProblem(after.find(a => a.sid === t.sid), sessionName(t.id, t.title, t.gen ?? 1))
   const named = bad ? ` · the app lists it as "${bad.slice(0, 60)}": Claude Code cannot rename a background session (the doctor says more)` : ''
   const kept = dec.act === 'resume' && (dec.why === 'keep' || size !== null) ? ` · ${resumedText(dec.why, size, t.model ?? 'sonnet')}` : '' // which rule applied and its estimated cost (said when the size is known or keep mode decided)
@@ -1364,7 +1366,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
         case 'send': {
           const text = (i.text ?? '').trim()
           if (!text) return err('send needs text')
-          // the same text, still unread, within 10 minutes: not queued twice (the desk sent one answer twice in the field)
+          // the same text, still unread, within 10 minutes: not queued twice
           const sentAt = await h.clock.now()
           const dup = await duplicateOf(h, home, id, text, sentAt)
           if (dup) return { ok: true, text: `already queued as ${dup.id} (${ageText(sentAt - dup.at)} ago, ${stateWord(dup)}); not queued again. lean_thread messages ${id} shows its state`, data: { duplicate: dup.id } }
@@ -1401,7 +1403,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           const recs = await messageRecs(h, home, id)
           const mine = recs.at(-1)
           if (!mine || t.state !== 'open' || !t.sid) return out
-          // still unread: WATCHED from now (deliverToThread's tick): unread for threads.answerWaitSeconds and the session idle or stuck = restarted by script with the text
+          // still unread: WATCHED from now (deliverToThread's tick)
           if (kind0 === 'answer') await answered(h, home, id)
           const now2 = await load(h, home, id)
           if (mine.state === 'queued' && now2?.state === 'open' && now2.sid && !/waits on a permission prompt/.test(out.text)) await watchDelivery(h, home, id, { sid: now2.sid, from: (recs.find(r => r.state === 'queued') ?? mine).n - 1, upTo: mine.n, kind: kind0, again: true })
@@ -1434,7 +1436,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           const o = await setRefAction(h, home, id, i, x => save(h, home, x as Thread), t)
           if (!o.ok) return err(o.text)
           if (mline) o.text = `${mline}\n${o.text}`
-          // a PR reported with its full URL while the thread has a work item: the mod builds the one link + Reviewing request
+          // a PR reported with its full URL while the thread has a work item
           const rp = i.pr !== undefined && !isNone(i.pr) ? parsePr(i.pr) : null
           const after = rp && typeof rp !== 'string' && rp.host === 'azure' && rp.org && rp.project && rp.repo ? await afterPrOpened(h, id, { org: rp.org, project: rp.project, repo: rp.repo, number: rp.number }).catch(() => null) : null
           return { ok: true, text: after ? `${o.text}\n${after}` : o.text }
@@ -1442,7 +1444,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
         case 'wake':
           return await wake(h, home, t, { root, current: installed, explicit: true })
         case 'resume': {
-          // a resume that names an expensive model is held like a start on it (the model itself is the session's saved one)
+          // a resume that names an expensive model is held like a start on it
           if (i.model !== undefined && isExpensiveModel(i.model)) {
             const held = await holdExpensive(h, t, i.model, i.effort ?? t.effort, i, 'resume')
             if (held) return held
@@ -1538,7 +1540,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           return { ok: true, text: finishedText(id), data: { finished: true } }
         }
         case 'restart': {
-          // the pane's Restart button, or the desk on request: the session is stopped (a working one too: its current step is lost; only
+          // the pane's Restart button, or the desk on request: the session is stopped
           if (t.state !== 'open' && t.state !== 'parked') return err(`${id} is ${t.state}: reopen it first`)
           const badNeeds = addNeeds(t, i.needs)
           if (badNeeds) return err(badNeeds)
@@ -1613,7 +1615,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           return replaces && fresh(r) ? { ...r, text: `${r.text} · ${restartCost(prompt, t.model ?? 'sonnet')}` } : r
         }
         case 'release': {
-          // the pane's "Open tN" (a thread blocked on an `approval`): the user answers Claude Code's permission check in the thread's OWN
+          // the pane's "Open tN" (a thread blocked on an `approval`)
           if (t.state !== 'open') return err(`${id} is ${t.state}: reopen it first`)
           if (!t.sid) return err(`${id} has no session to open`)
           const live = await agents(h)
@@ -1663,7 +1665,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           if (t.sid) await keepRemotes(h, home, t)
           const far = remoteNote(t.remotes)
           if (far) await save(h, home, t)
-          // Take the stopped session out of the app's list when the CLI can (`claude rm`: it keeps the conversation and never discards
+          // Take the stopped session out of the app's list when the CLI can
           if (t.sid && row) {
             const rm = await removeSession(h, home, { id, sid: t.sid, current: '', row, wts: wtsOf(t) }) // (current '': its own session, on purpose)
             outcome += rm.removed ? ` and removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}` : `; the app keeps stopped sessions in its list (${rm.refused ? `claude rm: ${rm.refused}` : rm.skipped})`
@@ -1690,7 +1692,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
         case 'goal-clear':
           return { ok: true, text: (await clearGoal(h, home, id)) ? `${id} goal cleared` : `${id} has no goal` }
         case 'approve-push': {
-          // the user said yes in the desk chat; only the desk's lean_thread reaches this. One sha, one push, two hours.
+          // the user said yes in the desk chat; only the desk's lean_thread reaches this
           const sha = (i.sha ?? '').trim().toLowerCase()
           if (!t.project) return err(`${id} has no project, so there is nothing to approve a push for`)
           const pj = (await readJson<Record<string, { private?: boolean }>>(h, `${leanDir(home)}/projects.json`, {}))?.[t.project]
@@ -1714,7 +1716,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           return { ok: true, text: `approved: one push of ${sha.slice(0, 8)} for ${t.project} by ${id}${branch ? ` to the remote branch ${branch}` : ''}${override ? ', without a green review' : ''}${asis ? ', as is (branch name)' : ''}${textAsis ? ', as is (PR text)' : ''}${degraded ? ', with the degraded review' : ''}, valid 2 h, single use` }
         }
         case 'push':
-          // the push (and an optional PR) runs here, in the desk, where the user said yes: a thread's own session never saw that yes
+          // the push (and an optional PR) runs here, in the desk, where the user said yes
           return await deskPush(h, home, t, i)
         case 'park': {
           t.state = 'parked'

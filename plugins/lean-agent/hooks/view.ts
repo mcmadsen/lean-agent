@@ -58,7 +58,7 @@ import type { Level } from './threadcontext'
 export type GoalTone = 'working' | 'waiting' | 'stuck' | 'quiet'
 export type GoalRow = { id: string; text: string; ts: number; tone: GoalTone; state: GoalState; doneWhen?: string; derived?: boolean }
 export type AnswerRow = { n: number; rec: DeskRec; unread: boolean }
-// the review record of the commit a thread's last report names: green (a signed green record), red (a record that is not green), none
+// the review record of the commit a thread's last report names: green (a signed green record), red
 export type Verdict = 'green' | 'light' /* 1.0.58: green below high effort: not green for push */ | 'red' | 'none'
 // working: the session is busy or reports state working (never closed from the pane)
 export type ThreadRow = { goalState?: GoalState; goalText?: string; goalLine?: string; finishing?: boolean; restarting?: boolean /* hard-stopped at the context limit, the mod restarts it */; id: string; title: string; model?: string; effort?: string; state: string; run: 'running' | 'idle' | 'parked'; live?: Word; unread?: number; liveNote?: string; oldLeft?: string; last: string; resumable: boolean; working: boolean; done: boolean; asking: boolean; blocked: boolean; needsYou: boolean; pausedUntil?: number; finished?: boolean; ctx?: string; ctxLevel?: Level /* "ctx 108k/120k" and its level (threadcontext.ts), only for an open thread with a recorded size */; keep?: boolean; keepGoing?: boolean /* the standing order "keep going" (continuepending.ts) */; rules?: number /* standing rules of this thread (threadrules.ts): the pane says "N rules" */; approval?: string; pending?: string /* "waiting for your Approve: reply to thread 7": a request for a remote write waits (the thread's state stays working, 1.0.28) */; denial?: string /* the reason category of a classifier denial: no permission prompt exists (denial.ts) */; lastReport: string; branch?: string; sha?: string; pr?: PrRow /* the thread's PR link and its last "Check PR" snapshot (prcheck.ts) */; review: Verdict; cost: number; costBadge?: string; costLine?: string /* "window 48k tokens (reviews 12k, restarts 3k)" */; costOver?: boolean; ready: boolean; recTs: number; agents?: string; blockedDismissed?: boolean /* its blocked report is the one the user dismissed */; waitId?: string /* which prompt wait (session + what it waits for), for Dismiss */; permWait?: string /* "tN waits for your permission: <command> (open the thread to allow or deny)" (permwait.ts) */; stallId?: string /* which stall (the last wake), for Dismiss */; noReport?: string /* "idle, no report 12 min": the turn ended with no report (endnudge.ts); a chip, and needs-you in the sort */; synth?: boolean /* lastReport is a script-made line from the last tool result (synthline.ts) */; activity?: number /* ms of its last event: the later of its last report, its recorded activity, its last wake and its newest queued message (the pane sorts by it) */ }
@@ -73,7 +73,7 @@ import type { Waiting } from './scripts'
 export const pendingText = (r: Pick<ActionView, 'headline'>, n = 1): string => `waiting for your Approve: ${r.headline.replace(/\s+/g, ' ').replace(/\s*\([^)]*\)\s*$/, '').slice(0, 70)}${n > 1 ? ` (+${n - 1})` : ''}`
 export type NeedKind ='goal' | 'approval' | 'denial' | 'question' | 'push' | 'blocked' | 'script' | 'context' | 'model' | 'deskmodel' | 'action' | 'stalled'
 export type NeedRow = { key: string; kind: NeedKind; thread?: string; text: string; notify: boolean; script?: Waiting; request?: ModelRequest; action?: ActionView; dk?: DItem }
-// one thread's inbox: unread rows first, then at most READ_SHOWN read ones (`read` holds every read row that is not archived)
+// one thread's inbox: unread rows first, then at most READ_SHOWN read ones
 export type NoticeRow = { key: string; text: string; dk: DItem; budget?: boolean; warn?: boolean /* a heads-up, nothing is broken (the rules cap, the old desk, the restart guard): amber, one line */; info?: boolean /* information only (1.0.32): a standing own-PR / own-work-item grant. Never an error, the pane lists it under Standing approvals */; thread?: string /* the thread an info notice is about (its Revoke button) */ }
 export type InboxGroup = { from: string; title: string; unread: AnswerRow[]; read: AnswerRow[]; newest: number }
 export type DeskInfo = { context: number; limit: number; model: string; effort: string; note: string; restarting?: boolean /* the context is at the automatic restart level and the guard allows one: the desk restarts itself (deskauto.ts) */ }
@@ -193,7 +193,7 @@ export const resetViewCache = () => {
 // 1.0.48: a CLOSED thread's thread.json and notes.md, kept between builds for CLOSED_TTL
 const CLOSED_TTL = 20_000
 const closedMemo = new Map<string, { at: number; t: Thread; notes: string }>()
-// The view the pane's refresh (every 5 s) and the 15 s toast tick share: built at most every VIEW_TTL, not once per ask
+// The view the pane's refresh (every 5 s) and the 15 s toast tick share
 export const VIEW_TTL = 8_000
 let viewFlight: Promise<View> | null = null
 let flightReuse = false
@@ -242,7 +242,7 @@ let approvalsLogged = '' // the last failure of the approvals count that went to
 export const resetApprovalsLog = (): void => {
   approvalsLogged = ''
 }
-// `snapshot` (the pane's render and the toast tick, through loadViewCached): the usage ledger is read from memory only
+// `snapshot` (the pane's render and the toast tick, through loadViewCached)
 export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolean; alive?: () => boolean } = {}): Promise<View> {
   const tally: RenderTally = { ops: 0, hits: 0, steps: [] }
   const h = renderHost(h0, tally, o.snapshot === true, o.reuse === true, o.alive)
@@ -341,7 +341,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
           if (closedMemo.size > 300) closedMemo.clear()
           closedMemo.set(e.name, { at: now, t, notes: typeof notes === 'string' ? notes : '' })
         }
-        // a closed thread is a row of the pane's list (1.0.32): the newest CLOSED_MAX, and always one that still has an unread message
+        // a closed thread is a row of the pane's list (1.0.32)
         if (v.closed.length < CLOSED_MAX || unreadFrom.has(t.id)) v.closed.push({ id: t.id, title: t.title, last: lastLine(typeof notes === 'string' ? notes : '') || owner.get(t.id) || '', activity: Math.max(Number(t.closedAt) || 0, lastRec.get(t.id)?.ts ?? 0, Number(t.lastWake) || 0, Number(t.created) || 0), cost: v.spend?.byThread[t.id] ?? 0, ...(t.model ? { model: t.model } : {}), ...(t.effort ? { effort: t.effort } : {}) })
         // 1.0.60: a closed thread's own PR is still a row of the pane's PR list
         if (t.pr && closedPrs++ < PR_LIST_MAX * 2) prRows.push({ id: t.id, pr: t.pr, row: await prRowOf(h, t.id, t.pr).catch(() => null) })
@@ -350,7 +350,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const ag = t.sid ? rows.get(t.sid) : undefined
       const running = !!ag?.run
       const lr = lastRec.get(t.id)
-      // blocked by the usage limit with a known reset (and the desk's auto-resume not given up): paused, not "waiting", not working
+      // blocked by the usage limit with a known reset (and the desk's auto-resume not given up)
       const paused = t.state === 'open' && ag?.limit ? pausedRec(await readLimit(h, home, t.id), t.sid, now) : null
       // the branch and the commit its latest reports name, and that commit's review record (newest report first)
       let branch: string | undefined
@@ -375,7 +375,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
         break
       }
       const isDone = !!lr && lr.kind === 'report' && lr.state === 'done'
-      // the desk's push is recorded in the thread's history (push.ts), not in the desk inbox: a pushed commit is not "ready to push"
+      // the desk's push is recorded in the thread's history (push.ts), not in the desk inbox
       const pushed = isDone && review === 'green' && !!full && (await readJsonl<{ kind?: string; ok?: boolean; sha?: string }>(h, `${threadsDir(home)}/${t.id}/history.jsonl`).catch(() => [])).some(x => x?.kind === 'push' && x.ok === true && typeof x.sha === 'string' && x.sha.length >= 7 && full!.startsWith(x.sha))
       const used = await agentsText(h, home, t.id).catch(() => '')
       // running | idle (N unread queued) | stuck | done | parked: from the session's own state and the queue
@@ -470,7 +470,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     }
     v.goals.sort((a, b) => b.ts - a.ts)
   })
-  // the desk runs a model other than its pin and the mod could not change it: one top row says what to pick (not also a red notice line)
+  // the desk runs a model other than its pin and the mod could not change it: one top row says what to pick
   let deskModelNote = ''
   let deskRuns = ''
   await guard('desk model', async () => {
@@ -493,7 +493,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     const open = new Set(v.threads.map(t => t.id))
     v.modelRequests = (await listRequests(h)).filter(r => r.thread === 'desk' || open.has(r.thread))
   })
-  // thread requests for a typed remote write (reply to a PR thread, work item update ...): pending or approved and not yet sent
+  // thread requests for a typed remote write (reply to a PR thread, work item update ...)
   await guard('action requests', async () => {
     const open = new Set(v.threads.map(t => t.id))
     v.actionRequests = (await listActions(h)).filter(r => open.has(r.thread))
@@ -555,7 +555,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     const restarting = limit > 0 && ctx >= Math.floor((limit * 95) / 100) && (await deskAutoOn(h)) && (await autoGuard(h)) === null
     v.desk = { context: ctx, limit, model: deskRuns || pin.model, effort: deskRuns ? '' : pin.effort, note: deskNote(), ...(restarting ? { restarting } : {}) }
   })
-  // what the mod set is information, not an error: a dim line at the top, not a red one (and not counted in a thread's status line)
+  // what the mod set is information, not an error: a dim line at the top, not a red one
   const setNote = await peekNotice(h, NOTICE_SET)
   if (setNote) v.deskModelSet = setNote
   const day = dayOf(now)

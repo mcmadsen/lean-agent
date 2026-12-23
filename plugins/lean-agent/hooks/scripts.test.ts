@@ -16,7 +16,7 @@ const SRC = '/tmp/w/count.py'
 const T: Who = { kind: 'thread', id: 't1' }
 const D: Who = { kind: 'desk' }
 const CAND = '/h/.lean-agent/scripts/candidates/count-lines'
-// an auditor's reply is recorded only when its prompt is exactly the brief the mod generated for that script (the default here: the
+// an auditor's reply is recorded only when its prompt is exactly the brief the mod generated for that script
 const briefFor = async (host: any, name = 'count-lines') => {
   const r = await scriptTool(host, T, { action: 'audit', name })
   return r.ok ? briefBlock(r.text) : `no brief for ${name}`

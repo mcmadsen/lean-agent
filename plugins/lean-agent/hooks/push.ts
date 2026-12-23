@@ -227,7 +227,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   const pj = (await readJson<Record<string, { private?: boolean; path?: string }>>(h, `${leanDir(home)}/projects.json`, {}))?.[t.project]
   if (pj?.private === true) return err(`${t.project} is a private project: it is never pushed. Give the user the manual push command instead`)
   if (typeof pj?.path !== 'string' || !pj.path.startsWith('/')) return err(`${t.project} is not a registered project with a folder, so the desk cannot tell which repository the worktree must belong to`)
-  // worktrees.json and the folders under ~/.lean-agent/worktrees are writable by the thread: only a LINKED worktree of the project's own
+  // worktrees.json and the folders under ~/.lean-agent/worktrees are writable by the thread
   const common = await git(h, pj.path, 'rev-parse', '--path-format=absolute', '--git-common-dir')
   if (!common.ok || !common.out.startsWith('/')) return err(`not pushed: cannot read the git directory of project ${t.project} (${common.first})`)
   // 2. the thread's worktree: the registered one whose HEAD is the approved commit
@@ -422,7 +422,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
 
   let pushed: { stdout: string; stderr: string; exitCode: number }
   try {
-    // the approved OBJECT is pushed, not whatever the branch points at by now (the thread's session may commit meanwhile)
+    // the approved OBJECT is pushed, not whatever the branch points at by now
     pushed = await h.process.run(['git', '-C', dir, '-c', 'push.followTags=false', 'push', '--no-follow-tags', remote, `${sha}:refs/heads/${rbranch}`], { timeoutMs: NET_MS, env: NO_PROMPT })
     if (pushed.exitCode === 0 && !(await git(h, dir, 'config', `branch.${branch}.remote`)).out) await git(h, dir, 'branch', `--set-upstream-to=${remote}/${rbranch}`, branch) // best effort
   } catch (e) {

@@ -124,7 +124,7 @@ async function claims(h: Host, win: string, upTo = Infinity): Promise<Claim[] | 
 }
 const sum = (cs: Claim[] | null): number => (cs ? cs.reduce((n, c) => n + c.writes, 0) : Infinity)
 export const usedOf = async (h: Host, w: Win): Promise<number> => Math.min(sum(await claims(h, w.id)), w.cap)
-// the number of the claim, or why there is none. `win`: the window the caller looked at: another one since then is refused
+// the number of the claim, or why there is none. `win`: the window the caller looked at
 export async function claimWrites(h: Host, win: string, ts: number, c: { id: string; thread: string; what: string; writes: number }): Promise<{ n: number } | { why: string }> {
   const w = await liveWindow(h)
   if (!w || w.id !== win || ts < w.start) return { why: 'the window is over' }

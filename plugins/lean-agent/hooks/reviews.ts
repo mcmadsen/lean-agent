@@ -76,7 +76,7 @@ export async function writeReview(h: Host, r: Review): Promise<string> {
   return file
 }
 
-// the record of a sha when its HMAC matches its own green flag (a forged or hand-edited green/not-green flag is no record), else null
+// the record of a sha when its HMAC matches its own green flag
 export async function readReview(h: Host, project: string, sha: string): Promise<Review | null> {
   if (!/^[0-9a-f]{7,64}$/.test(sha) || !slugOk(project)) return null
   const rec = await readJson<Partial<Review> | null>(h, reviewFile(await homeDir(h), project, sha), null)
@@ -111,7 +111,7 @@ export async function greenReview(h: Host, project: string, sha: string): Promis
   return (await signedEffort(key, project, sha, rec as Review & { sig: string })).valid
 }
 
-// 1.0.58: a green record the push gate refuses for its effort (linkOk's rule) reads LIGHT_TEXT everywhere; '' = not such a record
+// 1.0.58: a green record the push gate refuses for its effort (linkOk's rule) reads LIGHT_TEXT everywhere
 export const LIGHT_TEXT = 'light, not green for push'
 const haiku = (model?: string) => modelFamily(String(model ?? '').toLowerCase()) === 'haiku'
 export const belowHigh = (effort: string | undefined, model?: string): boolean => !effort || !AT_LEAST_HIGH.includes(effort) || haiku(model)
@@ -178,7 +178,7 @@ export async function pushReview(h: Host, project: string, sha: string, dir?: st
   return { ok: true, chain: covered, covers: `whole range ${mb.slice(0, 8)}..${covered[0]!.slice(0, 8)}${covered.slice(1).map((s, i) => `, delta ${covered[i]!.slice(0, 8)}..${s.slice(0, 8)}`).join('')}` }
 }
 
-// ---- push approval: the user's yes for ONE sha, given in the desk (a thread has no tool that writes it) ----------------
+// ---- push approval: the user's yes for ONE sha, given in the desk
 export const APPROVAL_TTL_MS = 2 * 60 * 60 * 1000
 // `branch`: the remote branch the user saw in the question; `override`
 export type Approval = { project: string; sha: string; thread: string; reason?: string; branch?: string; override?: boolean; asis?: boolean; textAsis?: boolean; degraded?: boolean /* 1.0.57: the user chose push in spite of a degraded review (reviewbrief.ts) */; ts: number; exp: number; sig: string }

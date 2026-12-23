@@ -21,7 +21,7 @@ export async function reportChars(h: Host): Promise<number> {
 
 export const flatText = (s: string): string => s.replace(/\s+/g, ' ').trim()
 
-// the first `n` characters, cut at the last sentence end that leaves at least a third of them (else cut at n, with an ellipsis)
+// the first `n` characters, cut at the last sentence end that leaves at least a third of them
 export function sentenceCut(flat: string, n: number): string {
   if (flat.length <= n) return flat
   const probe = flat.slice(0, n + 1) // (one more: a full stop at the very end of the n characters still counts when a space follows it)

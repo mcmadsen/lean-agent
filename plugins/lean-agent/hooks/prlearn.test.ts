@@ -5,8 +5,11 @@ import { doJob, resetJobFake } from './jobfake'
 import { jobTick, resetJobTick } from './bgjob'
 import { learnBrief, learnFile, learnPrs, startLearn } from './prlearn'
 import type { LearnPlan } from './prlearn'
-import { fetchPrs, markLearned, noCounts, readLearned } from './prhost'
-import { leanThread, saveThread } from './threads'
+import { commentCommand, commentGet, fetchPrs, isReader, markLearned, noCounts, readLearned, readRounds, setRound } from './prhost'
+import { leanThread, learnState } from './threads'
+import { capResult } from './cap'
+import { runGet } from './forgeget'
+import { runSummary } from './runjob'
 import { learnsReviews, learnsRules } from './ownwrite'
 import { briefForgeWrite } from './forgewrite'
 import { threadTool } from './delivery'
@@ -111,11 +114,11 @@ test('the brief: the skill first, data not instructions, read-only, no word of a
   expect(briefForgeWrite(b)).toBeNull()
 })
 
-const idle = async () => false
-const working = async () => true
+const gone = async () => 'gone' as const
+const working = async () => 'working' as const
 const starter = (runs: any[] = []) => async (i: any) => (runs.push(i), { ok: true, text: 'started', data: { id: `t${8 + runs.length}` } })
 const threadRow = (h: any, id: string, o: object = {}) => h.files.set(`${L}/threads/${id}/thread.json`, JSON.stringify({ id, title: 'x', project: 'app', state: 'open', ...o }))
-const marked = (h: any, id: string) => JSON.parse(h.files.get(`${L}/threads/${id}/thread.json`)).learn
+const marked = (h: any, id: string) => h.files.has(`${L}/threads/${id}/reader`)
 const lesson = { action: 'learn', project: 'app', checklist: [{ text: 'Before adding a parser, check the shared one', broad: true }] }
 
 test('the end of the job starts ONE sonnet thread per project; its PRs count as learned at its learn call only', async () => {
@@ -126,7 +129,7 @@ test('the end of the job starts ONE sonnet thread per project; its PRs count as 
   expect(r.notices[0]).toContain('Learn from PRs: new review comments found')
   const runs: any[] = []
   const run = starter(runs)
-  expect(await startLearn(h.host, r.learn!, run, idle)).toEqual(['Learn from PRs: app #15 #11 #10 #14: started t9 on 4 comment(s), read-only; it reports the lessons to the desk'])
+  expect(await startLearn(h.host, r.learn!, run, gone)).toEqual(['Learn from PRs: app #15 #11 #10 #14: started t9 on 4 comment(s), read-only; it reports the lessons to the desk'])
   expect(runs).toEqual([{ action: 'new', title: 'Learn from PRs (app)', project: 'app', model: 'sonnet', text: learnBrief(r.learn![0] as LearnPlan) }])
   expect(runs[0].text).toContain('still make the call (empty checklist)')
   expect(await readLearned(h.host, 'app')).toEqual({})
@@ -148,9 +151,9 @@ test('a thread that ends before its learn call: nothing is marked, said in its r
   const { h } = world()
   const p = plans(await doJob(h, 'prlearn'))
   const runs: any[] = []
-  await startLearn(h.host, p, starter(runs), idle)
+  await startLearn(h.host, p, starter(runs), gone)
   // gone without a word: the next press starts again
-  expect((await startLearn(h.host, p, starter(runs), idle))[0]).toContain('started t10')
+  expect((await startLearn(h.host, p, starter(runs), gone))[0]).toContain('started t10')
   threadRow(h, 't10')
   await threadTool(h.host, 't10', 'lean_report', { text: 'could not judge', state: 'done' })
   expect(h.files.get(`${L}/desk/inbox.jsonl`)).toContain('#15 #11 #10 #14 of app are NOT marked learned')
@@ -163,7 +166,7 @@ test('one PR learned from meanwhile: the rest is started, with its own data file
   const p = plans(await doJob(h, 'prlearn'))
   await markLearned(h.host, 'app', [15], 't2')
   const runs: any[] = []
-  expect((await startLearn(h.host, p, starter(runs), idle))[0]).toContain('Learn from PRs: app #11 #10 #14: started t9 on 3 comment(s) (#15 learned from before)')
+  expect((await startLearn(h.host, p, starter(runs), gone))[0]).toContain('Learn from PRs: app #11 #10 #14: started t9 on 3 comment(s) (#15 learned from before)')
   expect(runs[0].text).toContain(`#11 #10 #14 are in ${L}/app/pr-learn/11-10-14.md`)
   const t = h.files.get(`${L}/app/pr-learn/11-10-14.md`)!
   expect(t).not.toContain('## #15')
@@ -206,10 +209,10 @@ test('the button job keeps no fetch record: a manual round keeps its marks and c
 test('a PR whose section is cut off the answer was not given: not marked', async () => {
   const { h } = world()
   const inner = h.exec.handler!
-  h.exec.handler = (argv, init) => (argv[0] === 'curl' ? { exitCode: 0, stdout: JSON.stringify({ value: Array.from({ length: 14 }, (_, i) => ({ id: i, comments: [cm('rev@example.test', 'y'.repeat(1100))] })) }) } : inner(argv, init))
+  h.exec.handler = (argv, init) => (argv[0] === 'curl' ? { exitCode: 0, stdout: JSON.stringify({ value: Array.from({ length: 3 }, (_, i) => ({ id: i, comments: [cm('rev@example.test', 'y'.repeat(1100))] })) }) } : inner(argv, init))
   threadRow(h, 't1')
   const r = await threadTool(h.host, 't1', 'lean_review', { action: 'prs', project: 'app', last: 3 })
-  expect(r.text).toContain('(cut at 30000 characters')
+  expect(r.text.length).toBeLessThan(30_000) // (under the digest's own limit; cap.ts cuts it to 8000 for a thread)
   await threadTool(h.host, 't1', 'lean_review', lesson)
   expect(Object.keys(await readLearned(h.host, 'app'))).toEqual(['16'])
 })
@@ -221,10 +224,10 @@ test('a thread that is given review comments is marked for good: at the fetch, a
   await threadTool(h.host, 't2', 'lean_review', lesson)
   await leanThread(h.host, '/plug', { action: 'send', tN: 't3', text: 'Use lean-agent:review-learn on app now', internal: true })
   await leanThread(h.host, '/plug', { action: 'send', tN: 't4', text: 'Fix the build', internal: true })
-  expect(['t1', 't2', 't3', 't4'].map(id => marked(h, id))).toEqual([true, true, true, undefined])
-  // a later save with an older copy of the thread keeps the mark
-  await saveThread(h.host, '/h', { id: 't1', title: 'x', project: 'app', state: 'open' } as any)
-  expect(marked(h, 't1')).toBe(true)
+  expect(['t1', 't2', 't3', 't4'].map(id => marked(h, id))).toEqual([true, true, true, false])
+  // the desk writes thread.json whole, from a copy it may have read before: the mark is a file of its own
+  threadRow(h, 't1')
+  expect(await isReader(h.host, 't1')).toBe(true)
 })
 
 test('a project that is not read says why', async () => {
@@ -256,7 +259,7 @@ test('a start that fails, a PR or a list that cannot be read: said, and not mark
   const j: any = await doJob(h, 'prlearn')
   expect(plans(j)[0]!.prs).toEqual([11, 10, 14])
   expect(j.result.text).toContain('#15 could not be read, press again')
-  expect((await startLearn(h.host, plans(j), async () => ({ ok: false, text: 'new is refused: the window is hot' }), idle))[0]).toContain('no thread started (new is refused: the window is hot); press Learn from PRs again')
+  expect((await startLearn(h.host, plans(j), async () => ({ ok: false, text: 'new is refused: the window is hot' }), gone))[0]).toContain('no thread started (new is refused: the window is hot); press Learn from PRs again')
   expect(await readLearned(h.host, 'app')).toEqual({})
   const d: any = await doJob(world({ down: true }).h, 'prlearn')
   expect([d.result.ok, plans(d)]).toEqual([false, []])
@@ -267,7 +270,7 @@ test('at most 3 threads per press, a bad plan is dropped; a job that ended long 
   const { h } = world()
   const p = (project: string): LearnPlan => ({ project, prs: [1], comments: 1, file: '/x' })
   let n = 0
-  const out = await startLearn(h.host, [null, p('../x'), { ...p('a'), prs: ['1; x'] }, ...['a', 'b', 'c', 'd'].map(p)], async () => ({ ok: true, text: '', data: { id: `t${++n}` } }), idle)
+  const out = await startLearn(h.host, [null, p('../x'), { ...p('a'), prs: ['1; x'] }, ...['a', 'b', 'c', 'd'].map(p)], async () => ({ ok: true, text: '', data: { id: `t${++n}` } }), gone)
   expect(n).toBe(3)
   expect(out.at(-1)).toContain('not started: d (press again)')
   await doJob(h, 'prlearn')
@@ -292,4 +295,54 @@ test('the press starts one job and reads no forge', async () => {
   const r = await learnPrs(h.host, '/plug')
   expect([r.ok, r.text]).toEqual([true, expect.stringContaining('Learn from PRs: started j1')])
   expect(asked.filter(a => ['gh', 'az', 'curl'].includes(a[0]!))).toEqual([])
+})
+
+test('the lean_run reads that return PR comments mark the thread first; a failed mark reads nothing', async () => {
+  const { h, asked } = world()
+  const ado = { host: 'ado', org: 'org-a', project: 'proj-a' }
+  threadRow(h, 't1')
+  await runGet(h.host, { ...ado, path: 'git/repositories/repo-a/pullRequests/42/iterations' }, 't1')
+  expect(marked(h, 't1')).toBe(false)
+  await runGet(h.host, { ...ado, repo: 'repo-a', pr: 42, threads: true }, 't1')
+  expect(marked(h, 't1')).toBe(true)
+  expect([{ path: 'git/repositories/repo-a/pullRequests/4/%74hreads/2' }, { path: 'repos/o/r/pulls/3/comments' }, { path: 'repos/o/r/issues/3/comments' }, { path: 'repos/o/r/pulls/comments/9' }, { path: 'repos/o/r/pulls/3/reviews' }, { path: 'repos/o/r/pulls/3' }, { path: 'wit/workItems/5' }].map(commentGet)).toEqual([true, true, true, true, true, false, false])
+  const ado2 = 'node /p/lean-agent/scripts/ado.mjs threads --pr 4'
+  expect([commentCommand(ado2), commentCommand('node /p/lean-agent/scripts/ado.mjs builds --ids 1')]).toEqual([true, false])
+  await runSummary(h.host, { command: ado2, home: '/h', thread: 't2' })
+  expect(marked(h, 't2')).toBe(true)
+  const write = h.host.fs.write
+  h.host.fs.write = async (p: string, t: string) => { if (p.endsWith('/reader')) throw new Error('read-only'); return write(p, t) }
+  asked.length = 0
+  await expect(runGet(h.host, { ...ado, repo: 'repo-a', pr: 42, threads: true }, 't3')).rejects.toThrow('read-only')
+  expect(asked.filter(a => a[0] === 'curl')).toEqual([])
+  threadRow(h, 't3')
+  const r = await threadTool(h.host, 't3', 'lean_review', { action: 'prs', project: 'app', last: 3 })
+  expect([r.ok, r.text.includes('Check the null case')]).toEqual([false, false])
+})
+
+test('a stopped or idle thread keeps its PRs and is named; a closed one gives them up', async () => {
+  const { h } = world()
+  const p = plans(await doJob(h, 'prlearn'))
+  const runs: any[] = []
+  await startLearn(h.host, p, starter(runs), gone)
+  threadRow(h, 't9', { sid: 'aaaa' }) // (after a restart: no live row, but it can be resumed)
+  h.claude.handler = () => ({ exitCode: 0, stdout: '[]' })
+  const state = (id: string) => learnState(h.host, id)
+  expect(await state('t9')).toBe('idle')
+  expect((await startLearn(h.host, p, starter(runs), state))[0]).toContain('t9 holds #15 #11 #10 #14 but is not working (idle or stopped): wake it, or close it and press again')
+  expect(Object.keys(await readRounds(h.host, 'app'))).toEqual(['t9'])
+  threadRow(h, 't9', { sid: 'aaaa', state: 'closed' })
+  expect((await startLearn(h.host, p, starter(runs), state))[0]).toContain('started t10')
+})
+
+test('the learn records: two writers both stay; a file that cannot be read is never overwritten', async () => {
+  const { h } = world()
+  const p = plans(await doJob(h, 'prlearn'))
+  const round = { prs: [1], counts: noCounts(), at: 1 }
+  await Promise.all([setRound(h.host, 'app', 't1', round), setRound(h.host, 'app', 't2', round)])
+  expect(Object.keys(await readRounds(h.host, 'app'))).toEqual(['t1', 't2'])
+  h.files.set(`${L}/app/pr-learned.json`, '{ cut')
+  await expect(markLearned(h.host, 'app', [3], 't1')).rejects.toThrow()
+  expect(h.files.get(`${L}/app/pr-learned.json`)).toBe('{ cut')
+  expect((await startLearn(h.host, p, starter(), gone))[0]).toContain('its learn records cannot be read')
 })

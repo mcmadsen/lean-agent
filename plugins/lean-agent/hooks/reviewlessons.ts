@@ -491,7 +491,7 @@ export async function verifyLessons(h: Host, project: string, repo: string, appl
 export type Pick = { id: number; family: Family; topic: string; why: string; score: number; general?: boolean }
 export type LessonsOut = { text: string; picked: Pick[]; tokens: number; total: number }
 const dirName = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '')
-// a folder's neighbours: the same folder, or its parent / child one level away (never the repo root against a deep folder)
+// a folder's neighbours: the same folder, or its parent / child one level away
 function near(lp: string, c: string): boolean {
   const a = dirName(lp.replace(/\/$/, ''))
   const b = dirName(c)
@@ -700,7 +700,7 @@ export function splitChecklist(list: unknown[]): { store: unknown[]; routed: { a
 async function learnTool(h: Host, project: string, i: any, thread = ''): Promise<{ ok: boolean; text: string }> {
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const split = splitChecklist(Array.isArray(i.checklist) ? i.checklist : [])
-  // a helper is added only when its code path or symbol exists (the same check as lessons-verify): the others are refused, by name
+  // a helper is added only when its code path or symbol exists (the same check as lessons-verify)
   let helpers: unknown[] = Array.isArray(i.helpers) ? i.helpers : []
   const refusedHelpers: string[] = []
   const notes: string[] = []
@@ -719,7 +719,7 @@ async function learnTool(h: Host, project: string, i: any, thread = ''): Promise
       helpers = ok
     }
   }
-  // the paths of the checklist lines are checked against the repo's own files (git ls-files): null = no repo, only the syntax is checked
+  // the paths of the checklist lines are checked against the repo's own files (git ls-files)
   const repoDir = await repoOf(h, project, str(i.repo) || undefined)
   const files = split.store.length || (Array.isArray(i.replace) && i.replace.length) ? await repoFiles(h, repoDir) : null
   if (files === null && split.store.length) notes.push(`paths were NOT checked against the repo's files (${repoDir.startsWith('/') ? 'git ls-files failed' : 'no repo: pass repo, or register the project'}); lessons-check finds them later`)
@@ -732,7 +732,8 @@ async function learnTool(h: Host, project: string, i: any, thread = ''): Promise
   }
   // what the last `prs` fetch dropped before the model saw it, next to what this call did
   const seen = await lastFetchCounts(h, project, thread)
-  const round = thread ? (await readRounds(h, project))[thread] : undefined // (Learn from PRs gave this thread these PRs in a data file)
+  // (Learn from PRs gave this thread these PRs in a data file)
+  const round = thread ? await readRounds(h, project).then(r => r[thread], e => void rows.push(`the PRs this thread was given could not be read (${String((e as Error)?.message ?? e).slice(0, 120)}): not recorded as learned from, call learn again`)) : undefined
   // only what THIS session was given counts as learned from (Learn from PRs skips it)
   const learned = [...new Set([...(seen?.shown ?? []), ...(round?.prs ?? [])])]
   if (learned.length) {

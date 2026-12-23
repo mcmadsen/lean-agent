@@ -150,7 +150,7 @@ export function truthOf(o: { threadState: string; finished?: boolean; row: Agent
   return { word, unread, oldestMs, text, ...(word === 'stalled' ? { stalledMs } : {}), ...(lastAt ? { lastAt } : {}) }
 }
 
-// what to do about a stuck session: wake replaces one whose turn ended; one that still works is replaced only by restart
+// what to do about a stuck session: wake replaces one whose turn ended
 export const stuckAdvice = (r: AgentRow | undefined): string => (liveOf(r) === 'working' ? 'it still works: restart replaces it (its current step is lost)' : 'wake or restart it')
 
 // A [working] report is only true while the session works: a working report of a session that is not running is stale
@@ -215,7 +215,7 @@ export async function rmBlock(h: Host, home: string, o: { id: string; sid: strin
   return /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(row.id || o.sid.slice(0, 8)) ? '' : 'its id is not a plain token' // (an id that starts with - would be read as a flag)
 }
 export const wtsOf = (t: { wt?: string; oldWts?: string[] }): string[] => [t.wt ?? '', ...(t.oldWts ?? [])].filter(Boolean)
-// `claude rm` takes a session out of `claude agents` only; the desktop app lists recent transcripts itself (docs/threads.md, 1.0.70)
+// `claude rm` takes a session out of `claude agents` only; the desktop app lists recent transcripts itself
 export const SIDEBAR = "The Claude desktop app keeps its own list and lean-agent cannot remove the row there: the reported way to hide it is to untick Terminal sessions (the list's filter or Group and sort icon, Show); it should leave by itself about 48 h after the session's last activity"
 export const SIDEBARS = "The Claude desktop app keeps its own list and lean-agent cannot remove the rows there: the reported way to hide them is to untick Terminal sessions (the list's filter or Group and sort icon, Show); they should leave by themselves about 48 h after their last activity"
 // `side`: what is said about the app's list ('' when the caller says it)

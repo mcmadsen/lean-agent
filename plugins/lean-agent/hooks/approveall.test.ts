@@ -242,7 +242,8 @@ test('a covered request goes out by script, recorded as approved by the window; 
 })
 
 test('a thread that learns from review comments: the window sends nothing for it, everything is asked', { timeoutMs: 20_000 }, async () => {
-  const s = world({}, { row: { learn: true } })
+  const s = world()
+  s.h.files.set(`${L}/threads/t5/reader`, 'x')
   await s.on()
   for (const [k, p] of [['ado-pr-comment', COMMENT], ['ado-workitem-comment', { ...WI, body: 'done' }]] as const) {
     const id = await s.ask(k, p)
@@ -254,8 +255,8 @@ test('a thread that learns from review comments: the window sends nothing for it
   // the mark is set when the thread is made, from its brief
   templates(s.h, ROOT, '# {{id}}', true)
   s.h.claude.handler = (a: string[]) => ({ exitCode: 0, stdout: a[0] === 'agents' ? '[]' : '' })
-  const made = async (text: string) => ((await leanThread(s.host, ROOT, { action: 'new', title: 'x', project: 'app', text })).data as any)?.learn
-  expect([await made('Run lean-agent:review-learn for app.'), await made('Fix the build')]).toEqual([true, undefined])
+  const made = async (text: string) => s.h.files.has(`${L}/threads/${((await leanThread(s.host, ROOT, { action: 'new', title: 'x', project: 'app', text })).data as any).id}/reader`)
+  expect([await made('Run lean-agent:review-learn for app.'), await made('Fix the build')]).toEqual([true, false])
 })
 
 test('a request made before the window stays asked, also when the thread asks the same again', { timeoutMs: 20_000 }, async () => {
@@ -388,7 +389,8 @@ test('push: a full green review goes out; every other push is asked', { timeoutM
   const WT = `${L}/worktrees/app/feat`
   const GH = 'https://github.com/acme/shop-api.git'
   const go = async (o: { report?: 'before' | 'none' | 'blocked' | 'question' | 'ask-after'; say?: string; pr?: { title: string; body?: string }; effort?: 'medium'; green?: false; degraded?: true; off?: true; name?: string; cap?: number; prs?: number[]; there?: string | null; url?: string; list?: string; review?: true; learn?: true }) => {
-    const s = world(o.cap ? { approveAllMax: o.cap } : {}, { remote: GH, prs: o.prs, ...(o.learn ? { row: { learn: true } } : {}), ...(o.review ? { row: { pr: { host: 'github', org: 'acme', project: '', repo: 'shop-api', id: 42, since: 1, how: 'you started a review for it' } } } : {}) })
+    const s = world(o.cap ? { approveAllMax: o.cap } : {}, { remote: GH, prs: o.prs, ...(o.review ? { row: { pr: { host: 'github', org: 'acme', project: '', repo: 'shop-api', id: 42, since: 1, how: 'you started a review for it' } } } : {}) })
+    if (o.learn) s.h.files.set(`${L}/threads/t5/reader`, 'x')
     let pushes = 0
     s.h.git.handler = a => {
       const t = a.join(' ')

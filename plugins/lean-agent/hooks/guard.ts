@@ -498,7 +498,7 @@ async function grantFor($: Host, ctx: Ctx): Promise<Grants> {
   })
 }
 
-// Built-in read-only commands, so a reader never depends on a brief: only OUR agent types (exact `lean-agent:` prefix) get them;
+// Built-in read-only commands, so a reader never depends on a brief: only OUR agent types
 const GIT_EXPLORER = ['log', 'ls-files']
 const GIT_READER = ['log', 'ls-files', 'show', 'diff', 'status', 'rev-parse', 'merge-base']
 export const builtinGit = (t?: string): string[] => {
@@ -523,7 +523,7 @@ async function cRoots($: Host, ctx: Ctx): Promise<string[]> {
 }
 // ---- read-only search commands (this Claude Code build has no Grep / Glob: a reader can only search through Bash) ----------------
 const SEARCH_CMDS = new Set(['rg', 'grep', 'find', 'ls', 'wc', 'head', 'tail', 'cat'])
-// more plain read-only file commands, only for the readers and the reviewer (not the explorer, the auditor or the desk):
+// more plain read-only file commands, only for the readers and the reviewer
 const MORE_CMDS = new Set(['sed', 'stat', 'file', 'diff', 'jq', 'tree', 'sort', 'uniq', 'cut', 'tr', 'nl'])
 // the commands whose plain file operands may be an unquoted glob
 const GLOB_CMDS = new Set(['rg', 'grep', 'ls', 'wc', 'head', 'tail', 'cat', 'sort', 'cut', 'nl'])
@@ -625,7 +625,7 @@ function sedScriptOk(s: string): boolean {
   }
   return true
 }
-// sed [-n] [-E|-r] [-s] [-e script | script] [file ...]: -n is required (no automatic printing), no -i / --in-place / -f / -z / --posix
+// sed [-n] [-E|-r] [-s] [-e script | script] [file ...]: -n is required
 function sedWordsOk(rest: string[]): { script: boolean; pos: string[] } | null {
   let quiet = false
   const scripts: string[] = []
@@ -852,7 +852,7 @@ async function gitOk($: Host, ctx: Ctx, w: string[], allowed: string[], roots: s
   return true
 }
 
-// A thread's OWN read-only git and `ls` (one cheap command is cheaper than a reader): the same read-only flag checks the readers have
+// A thread's OWN read-only git and `ls` (one cheap command is cheaper than a reader)
 const THREAD_GIT = ['log', 'ls-files', 'show', 'diff', 'status', 'rev-parse', 'merge-base', 'branch', 'worktree']
 const BRANCH_LIST = /^(-a|-r|-v|-vv|--all|--remotes|--verbose|--show-current|--list|--no-color|--(contains|merged|no-merged|format|sort)=\S+)$/
 const WORKTREE_LIST = /^(--porcelain|-v|--verbose)$/
@@ -991,7 +991,7 @@ export function readerWrite(c: string, scratch?: string): string | null {
   if (/\b(sed|perl)\b[^;&|\n]*\s(-[a-zA-Z]*i\S*|--in-place\S*)(\s|$)/.test(u) || WRITING_PROGS.test(u) || WRITING_GIT.test(u)) return 'lean-agent: a reader changes nothing in the project (no rm / mv / cp / touch / sed -i / git write); give the step to a worker'
   return null
 }
-// the program and subcommand of the outward command a refusal is about (`gh pr`, `az pipelines`, `git remote`), never an argument
+// the program and subcommand of the outward command a refusal is about
 const OUTWARD = /(?:^|[\s;&|(])(gh|az|lean-agent|git|curl|wget|npm|docker)\s+(?:(?:-R|--repo|-C|--org|--organization|--project|--subscription)\s+\S+\s+|-\S+\s+)*([a-z][a-z0-9-]*)/g
 export function forgeTried(c: string): string {
   const all = [...c.matchAll(OUTWARD)]
@@ -1106,7 +1106,7 @@ async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?
     const rel = abs.slice(lean.length)
     if (/^\/worktrees\//.test(rel)) return null
     const th = /^\/threads\/([^/]+)\/(.*)$/.exec(rel)
-    if (th && own && th[1] === own && !/^(grants\.json$|approvals|reviews(\/|$)|brief\.md$)/.test(th[2]!)) return null
+    if (th && own && th[1] === own && !/^(grants\.json$|approvals|reviews(\/|$)|brief\.md$|reader$)/.test(th[2]!)) return null
     // 1.0.36 (ownwrite.ts): a NEW feedback draft (Write only, never over a file, <= 256 KB) and a project rules file the briefs name
     if (/^\/feedback-drafts(\/|$)/.test(rel)) {
       const content = typeof e?.content === 'string' ? new TextEncoder().encode(e.content).length : null
@@ -1127,16 +1127,16 @@ async function threadJsonDenial($: Host, ctx: Ctx, e: Call): Promise<string | nu
   if (ctx.role.kind !== 'thread') return null
   const lean = leanDir(await homeDir($))
   const id = ctx.role.id
-  const why = (how: string) => `lean-agent: thread.json is lean-agent's own state (the mod's record of a thread: its state, session and worktree, which the thread's role rests on); a session never writes it. Use lean_report and lean_thread, scratch notes go to ${lean}/threads/${id}/scratch${tried(`${how} thread.json`)}`
+  const why = (how: string) => `lean-agent: thread.json and the reader mark are lean-agent's own state (the mod's record of a thread: its state, session and worktree, which the thread's role rests on); a session never writes it. Use lean_report and lean_thread, scratch notes go to ${lean}/threads/${id}/scratch${tried(`${how} thread.json`)}`
   if (e.tool === 'Edit' || e.tool === 'Write' || e.tool === 'NotebookEdit') {
     const raw: string = e.file_path ?? e.notebook_path ?? ''
     if (!raw) return null
     const p = await resolve($, raw, ctx.cwd)
     const q = await realPath($, p).catch(() => p)
-    return [p, q].some(x => /\/\.lean-agent\/threads\/[^/]+\/thread\.json$/.test(x) || (within(x, lean) && /^\/threads\/[^/]+\/thread\.json$/.test(x.slice(lean.length)))) ? why(String(e.tool)) : null
+    return [p, q].some(x => /\/\.lean-agent\/threads\/[^/]+\/(?:thread\.json|reader)$/.test(x) || (within(x, lean) && /^\/threads\/[^/]+\/(?:thread\.json|reader)$/.test(x.slice(lean.length)))) ? why(String(e.tool)) : null
   }
   const c = String(e.command ?? '')
-  if (e.tool === 'Bash' && c.includes('thread.json') && (await leanStateShell($, c, ctx.role.id))) return why('Bash')
+  if (e.tool === 'Bash' && (c.includes('thread.json') || /\/threads\/[^\s;&|]*\/reader(?![\w.-])/.test(c)) && (await leanStateShell($, c, ctx.role.id))) return why('Bash')
   return null
 }
 const LEAN_TYPE = /^(lean-agent:)?(worker-|reader-|reviewer$|explorer$|auditor$)/
@@ -1144,7 +1144,7 @@ async function workerDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
   const t = ctx.agentType ?? 'unresolved' // a subagent whose type is not known is a reader with no grants
   const edits = e.tool === 'Edit' || e.tool === 'Write' || e.tool === 'NotebookEdit'
   if (e.tool === 'AskUserQuestion') return 'lean-agent: a subagent never asks the user; report the question to the thread'
-  // MCP is opt-in per job: a lean-agent subagent reaches a server only when the brief says `allow-mcp: <server>` (read-only tools)
+  // MCP is opt-in per job: a lean-agent subagent reaches a server only when the brief says `allow-mcp: <server>`
   if (isMcpTool(e.tool) && !isOwn(serverOf(e.tool)) && (t === 'unresolved' || LEAN_TYPE.test(t))) {
     const user = ctx.role.kind === 'thread' && isWriteTool(e.tool) ? await mcpUserWrite($, ctx.role.id, e.tool).catch(() => null) : null
     const why = mcpDecision(await grantFor($, ctx), e.tool, user)
@@ -1235,7 +1235,7 @@ async function expensiveDenial($: Host, ctx: Ctx, e: Call): Promise<string | nul
   return `lean-agent: ${needsApprovalText(family, what)}`
 }
 
-// a new Agent call while the 5h window is hot (throttle.ts): the model it would run on is the call's override, else its type's own, else the session's
+// a new Agent call while the 5h window is hot (throttle.ts)
 async function windowDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if ((e.tool !== 'Agent' && e.tool !== 'Task') || (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk')) return null
   if (ctx.role.kind === 'thread') {
@@ -1255,7 +1255,7 @@ type EscNote = { esc?: { thread?: string; type: string; job: string | null; what
 async function runnerDenial($: Host, ctx: Ctx, e: Call, note: EscNote): Promise<string | null> {
   if ((e.tool !== 'Agent' && e.tool !== 'Task') || (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk') || ctx.agentId) return null
   const raw = typeof e.subagent_type === 'string' ? e.subagent_type.trim() : ''
-  // the bare spelling (worker-sonnet) is the same lean-agent type as lean-agent:worker-sonnet (isLeanAgentType's rule)
+  // the bare spelling (worker-sonnet) is the same lean-agent type as lean-agent:worker-sonnet
   const sub = isLeanAgentType(raw) && !raw.startsWith('lean-agent:') ? `lean-agent:${raw}` : raw
   const kind = /^lean-agent:/.test(sub) ? runnerKind(sub) : null
   if (!kind) return null
@@ -1281,7 +1281,7 @@ export const capKind = (e: Call): 'review' | 'second' | 'counted' => {
   if (/^lean-agent:reader-(haiku|sonnet)$/.test(sub) && SECOND_OPINION_LINE.test(String(e.prompt ?? ''))) return 'second'
   return 'counted'
 }
-// "agents 3/4": the subagents a thread's session has counted against agents.cap (reviewer passes are not in it); '' when no cap is set
+// "agents 3/4": the subagents a thread's session has counted against agents.cap (reviewer passes are not in it)
 export async function agentsText($: Host, home: string, id: string): Promise<string> {
   const cap = Number((await readJson<{ agents?: { cap?: unknown } }>($, `${leanDir(home)}/config.json`, {}))?.agents?.cap)
   if (!Number.isInteger(cap) || cap <= 0) return ''
@@ -1296,7 +1296,7 @@ async function capDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   const cfg = await readJson<{ agents?: { cap?: unknown } }>($, `${leanDir(home)}/config.json`, {})
   const cap = Number(cfg?.agents?.cap)
   if (!Number.isInteger(cap) || cap <= 0) return null
-  // execution model: the small workers (worker-*, reader-*) are the work itself; they never count against the user's subagent cap
+  // execution model: the small workers (worker-*, reader-*) are the work itself
   if ((await loadOrch($)).on && isSmall(typeof e.subagent_type === 'string' ? e.subagent_type : '') && capKind(e) === 'counted') return null
   return locked(async () => {
     const dir = `${threadsDir(home)}/${ctx.role.kind === 'thread' ? ctx.role.id : ''}`
@@ -1388,7 +1388,7 @@ async function decideRaw($: Host, ctx: Ctx, e: Call, note: EscNote = {}): Promis
     if (d) return orch.on ? DESK_ROUTE : d
   }
   if (ctx.role.kind === 'thread' && !ctx.agentType && !ctx.agentId && e.tool === 'AskUserQuestion') return 'lean-agent: a thread never asks the user directly; use lean_ask (the desk relays it)'
-  // a review thread (the mod's marker), its workers and its reviewers: the PR's checkout is read-only (reviewguard.ts)
+  // a review thread (the mod's marker), its workers and its reviewers: the PR's checkout is read-only
   if (ctx.role.kind === 'thread' && e.tool === 'Bash') {
     const ro = reviewGitDenial(String(e.command ?? ''))
     if (ro && (await markerOf($, ctx.role.id))) return `lean-agent: ${ro}`

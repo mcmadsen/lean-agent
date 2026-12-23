@@ -52,7 +52,7 @@ const pick = (cfg: any, key: string): unknown => {
 }
 const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= 1 ? Math.floor(v) : d)
 
-// config.json `workers.stepsByJob: { lookup, edit, run, check }`: whole numbers >= 1 for the four job types, anything else ignored
+// config.json `workers.stepsByJob: { lookup, edit, run, check }`
 const byJob = (v: unknown): Partial<Record<string, number>> => {
   const out: Partial<Record<string, number>> = {}
   if (v && typeof v === 'object' && !Array.isArray(v)) for (const j of ['lookup', 'edit', 'run', 'check']) { const n = (v as any)[j]; if (typeof n === 'number' && Number.isFinite(n) && n >= 1) out[j] = Math.floor(n) }
@@ -117,7 +117,7 @@ export function takeStepNote(workerKey: string): string | null {
   return n
 }
 const slots = new Map<string, { key: string; at: number; type?: string }>() // subagent id -> the thread whose worker slot it holds (a background worker outlives its Agent call)
-// the background workers a thread's session has running now (launched, not ended): what a restarted session must not wait for
+// the background workers a thread's session has running now (launched, not ended)
 export const liveWorkers = (threadKey: string): { id: string; type?: string }[] => [...slots].filter(([, s]) => s.key === threadKey).map(([id, s]) => ({ id, ...(s.type ? { type: s.type } : {}) }))
 const stopped = new Set<string>() // subagents that ended before their launch result was seen
 const MAX_TRACKED = 500
@@ -172,7 +172,7 @@ const normPath = (p: string, cwd?: string): string => {
 }
 // lean-agent's own state, for a direct read or edit: not the project worktrees (that is a worker's step) and not the settings, grants or
 // review records (a thread that wrote them could switch the model off or forge a record)
-const LEAN_PROTECTED = /^\/(worktrees\/|config\.json$|projects\.json$|grants\.json$|approvals|[^/]+\/reviews(\/|$))/
+const LEAN_PROTECTED = /^\/(worktrees\/|config\.json$|projects\.json$|grants\.json$|approvals|threads\/[^/]+\/reader$|[^/]+\/reviews(\/|$))/
 const inLean = (ctx: OCtx, p: string) => {
   const abs = normPath(p, ctx.cwd)
   const root = `${ctx.home}/.lean-agent`

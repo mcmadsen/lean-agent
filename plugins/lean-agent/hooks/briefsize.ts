@@ -181,7 +181,7 @@ export async function briefLint(h: Host, text: string, roots: string[], o: { lim
   try {
     const words = pathWords(text)
     const fan = fanWords(text)
-    // a brief that only lists / deletes / moves / archives reads no sources: its estimate is the brief itself (far under the floor: no hint)
+    // a brief that only lists / deletes / moves / archives reads no sources: its estimate is the brief itself
     if (listOnly(text)) return null
     const src: Sources = words.length ? await sourceBytes(h, words, roots, await homeDir(h)) : { bytes: 0, files: 0, found: 0, skipped: 0, largest: [] }
     const tokens = Math.round(src.bytes / 4)

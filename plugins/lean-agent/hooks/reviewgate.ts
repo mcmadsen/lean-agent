@@ -228,7 +228,7 @@ export function enforce(res: Result, ctx: Context): Verdict {
     for (const f of findings) {
       if (f.auto || (f.severity !== 'blocker' && f.severity !== 'major')) continue
       if (earlier.some(e => jaccard(words(f.text), e) >= 0.3)) continue
-      // only a finding with a known file and line, away from everything the delta touched (never line 0, never an unmatched path spelling)
+      // only a finding with a known file and line, away from everything the delta touched
       if (f.path && f.line > 0 && !nearDelta(f, ctx.delta)) { f.severity = 'minor'; notes.push(`new on re-review, about code that did not change since the last review: minor (${f.path}:${f.line})`) }
     }
   }

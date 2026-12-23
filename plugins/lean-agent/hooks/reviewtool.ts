@@ -40,7 +40,7 @@ import { spendStop } from './reviewspend'
 import { planStop } from './reviewplan'
 import { reviewWindowGate } from './throttle'
 import { fmtTokens } from './formatusage'
-// "\nreview usage for <sha>: 410k tokens over 2 passes, 41 requests" (the line every prepare and record reply ends with), or '' when no pass ran for the sha
+// "\nreview usage for <sha>: 410k tokens over 2 passes, 41 requests"
 const costNote = async (h: Host, project: string, thread: string, sha: string): Promise<string> => {
   const l = await reviewCostLine(h, project, thread, sha).catch(() => '')
   return l ? `\n${l}` : ''
@@ -137,7 +137,7 @@ async function findEarlier(h: Host, project: string, r: Range, branch: string, s
     if (carry && typeof carry === 'object' && Array.isArray(carry.open) && (!branch || !carry.branch || carry.branch === branch)) cands.push({ sha, carry })
   }
   cands.sort((a, b) => b.carry.ts - a.carry.ts)
-  // an earlier round lies between the merge base and the head: a record from before the branch or from another line of history is not one
+  // an earlier round lies between the merge base and the head
   for (const c of cands) if ((await isAncestor(c.sha, r.head)) && (await isAncestor(r.mb, c.sha))) return c
   if (since && refOk(since)) {
     const ok = await git('rev-parse', '--verify', '--end-of-options', `${since}^{commit}`)
@@ -247,7 +247,7 @@ async function doPrepare(h: Host, project: string, i: any, thread: string, root 
     ownN = own?.commits
     if (rangeLooksWrong(ctx.prep.changed.length, own, maxFiles)) limits.push(`prepare: range looks wrong: ${ctx.prep.changed.length} files / ${ctx.prep.lines} lines for a PR of ${own?.commits ?? '?'} commits (${forgeN !== null ? `the forge lists ${forgeN} files` : 'the forge list was not read'}). Range: merge base ${range.mb.slice(0, 8)}, head ${range.head.slice(0, 8)}. Pass base (parent1 = the merge commit's first parent, merge-base, or a commit sha) if the range is not what the user means.`)
   }
-  // a diff over 300 files or 20000 lines (generated files out) is not reviewed in one: counts only, and the areas to review one by one
+  // a diff over 300 files or 20000 lines (generated files out) is not reviewed in one
   const whole = perFileStats(diff)
   // the forge's own file count (preflight-review.ts)
   const stop = await forgeCountStop(h, project, thread, refAsked, whole.length)
@@ -546,7 +546,7 @@ async function doRecord(h: Host, project: string, i: any, thread: string): Promi
   }
   const base = str(i.base)
   const branch = str(i.branch)
-  // the same checkout prepare read (the thread's own worktree): generated-file marks and the lists must be the same on both sides
+  // the same checkout prepare read (the thread's own worktree)
   const askedWt = str(i.worktree)
   const ext = external ? await externalOf(h, project, sha) : null
   // 1.0.31: a review whose changed lines cannot be read is never recorded (it would be unfiltered): refused
@@ -730,7 +730,7 @@ export async function reviewTool(h: Host, project: string, i: any, thread = '', 
 async function reviewToolRun(h: Host, project: string, i: any, thread = '', root = ''): Promise<Out> {
   if (!slugOk(project)) return { ok: false, text: 'lean_review needs a project name' }
   const action = str(i.action) || 'record'
-  // 1.0.57: lessons-list with apply writes the local lessons into the repo format, in a registered worktree only (reviewlessonsrepo.ts)
+  // 1.0.57: lessons-list with apply writes the local lessons into the repo format, in a registered worktree only
   if (action === 'lessons-list' && i.apply === true) {
     const wt = str(i.repo) || str(i.worktree)
     const co = wt ? await checkoutOf(h, project, thread, '', wt) : await checkoutOf(h, project, thread, str(i.branch), '')

@@ -102,7 +102,7 @@ async function gitPart(h: Host, home: string, t: Thread, wt: { path: string; exi
   if (!wt) return { diffNote: 'no worktree is registered for this thread' }
   if (!wt.exists) return { diffNote: `the worktree ${wt.path} is gone` }
   const git = async (...a: string[]): Promise<string | null> => {
-    // the path comes from worktrees.json, which a thread can write: a repo there must not run its own fsmonitor or hooks in the desk
+    // the path comes from worktrees.json, which a thread can write
     const r = await h.process.run(['git', '-C', wt.path, '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', ...a], { timeoutMs: 15_000 }).catch(() => null)
     return r && r.exitCode === 0 ? r.stdout : null
   }

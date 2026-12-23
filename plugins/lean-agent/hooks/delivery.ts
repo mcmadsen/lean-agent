@@ -518,7 +518,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       const ww = str(i.state) === 'done' ? Object.values((await readJson<any>(h, tjf, null).catch(() => null))?.wiWarn ?? {}).join('; ') : '' // 1.0.60: a work item left generic (widefaults.ts)
       // 1.0.70: a Learn from PRs thread that ends without its learn call leaves its PRs unlearned: said in its report
       const lp = str(i.state) === 'done' ? (await readJson<Partial<Thread>>(h, tjf, {}).catch(() => ({} as Partial<Thread>))).project ?? '' : ''
-      const left = lp ? (await readRounds(h, lp))[id] : undefined
+      const left = lp ? (await readRounds(h, lp).catch(() => ({} as Awaited<ReturnType<typeof readRounds>>)))[id] : undefined
       const lw = left ? `(lean-agent: Learn from PRs: no learn call was made, ${left.prs.map(n => `#${n}`).join(' ')} of ${lp} are NOT marked learned; press Learn from PRs again)\n` : ''
       const rText = lw + (standing ? `${str(i.text)}\n(${standing})` : truth?.category || truth?.guard ? truth.text : str(i.text)) + (ww ? `\n(lean-agent: ${ww})` : '') // (1.0.45: truth.guard = lean-agent's own guard refused the worker: its wording and step, denial.ts)
       const rState = standing || action ? 'working' : str(i.state) || 'working' // (a request waiting for the user is no "blocked": the thread goes on with what does not need it)
@@ -579,7 +579,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
     }
     if (name === 'lean_review') {
       const project = str(i.project) || (await readJson<Partial<Thread>>(h, `${tdir(home, id)}/thread.json`, {})).project || ''
-      return reviewTool(h, project, i, id, root)
+      return await reviewTool(h, project, i, id, root) // (awaited: a failed reader mark answers as a failed call, without the comments)
     }
     if (name === 'lean_goal') {
       if (!str(i.update)) return { ok: false, text: 'lean_goal needs update' }
@@ -687,7 +687,7 @@ export async function unreadReports(h: Host): Promise<{ recs: DeskRec[]; upTo: n
   const read = (await readJson<{ n: number }>(h, `${deskState(home)}/inbox-read.json`, { n: 0 })).n || 0
   const got = await deliveredKeys(h, home) // rows the desk already received as a direct message
   const recs = all.slice(read).filter(r => !got.has(keyOf(r)))
-  // a question (or a blocked report that waits for the user) the desk already answered: marked, so it is not asked again (1.0.31)
+  // a question (or a blocked report that waits for the user) the desk already answered
   const answers = new Map<string, Awaited<ReturnType<typeof answerInfo>>>()
   for (const r of recs) {
     if (!(r.kind === 'ask' || (r.kind === 'report' && r.state === 'blocked')) || !/^t\d+$/.test(r.from)) continue
@@ -726,7 +726,7 @@ export async function relayReports(h: Host, o: { busy: boolean; last: number; su
     await markRead(h, upTo)
     Promise.resolve()
       .then(() => o.submit(text))
-      // refused: they show again at the next prompt, unless something was marked read meanwhile (then nothing is rewound: no repeats)
+      // refused: they show again at the next prompt, unless something was marked read meanwhile
       .catch(() => serial('reports', async () => { if ((await readJson<{ n: number }>(h, `${deskState(await homeDir(h))}/inbox-read.json`, { n: 0 })).n === upTo) await markRead(h, was); else redo.push(...recs) }).catch(() => undefined))
     return true
   })

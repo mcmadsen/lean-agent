@@ -122,7 +122,7 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
   }
   const mv = await moveAllowed(h, home, { workItem: { org, project, id: wi.id }, pr })
   if (!mv.ok) return say(`${thread}: ${mv.why}`)
-  // 1.0.56: only the thread's OWN Task or Bug is linked to the PR (never a User Story, Feature or Epic), and it is moved only to a state its own TYPE has
+  // 1.0.56: only the thread's OWN Task or Bug is linked to the PR
   const info = (await (rd.item ?? azItemReader(h))(org, project, wi.id).catch(() => null)) ?? {}
   const type = wi.type ?? info.type
   if (isBroadType(type)) return say(`${thread}: WI ${wi.id} is a ${type}: a PR is linked only to its own Task or Bug, so PR ${pr.number} is not linked to it and no state move is offered (have ${thread} create its Task or Bug first)`)

@@ -97,7 +97,13 @@ export async function collectLearn(h: Host, progress: (done: number, total: numb
       said.push(`${name}: not read (out of time), press again`)
       continue
     }
-    const got = await fetchPrs(h, name, { repo: p.path, last: LEARN_PRS, own: { skip: Object.keys(await readLearned(h, name)).map(Number) } })
+    const skip = await readLearned(h, name).then(l => Object.keys(l).map(Number), () => null)
+    if (!skip) {
+      failed = true
+      said.push(`${name}: not read (its pr-learned.json cannot be read)`)
+      continue
+    }
+    const got = await fetchPrs(h, name, { repo: p.path, last: LEARN_PRS, own: { skip } })
     const f = got.fetched
     if (!f) {
       failed = true
@@ -143,23 +149,38 @@ export const learnBrief = (p: LearnPlan): string =>
 
 type Run = (i: { action: string; title: string; text: string; project: string; model: string }) => Promise<{ ok: boolean; text: string; data?: unknown }>
 // the threads of a finished job. A PR counts as learned from at its thread's learn call (reviewlessons.ts), never at the start: until then the
-// round is noted, and no second thread gets the same PRs while `busy` says the first still works
-export async function startLearn(h: Host, plans: unknown[], run: Run, busy: (id: string) => Promise<boolean>): Promise<string[]> {
+// round is noted, and no second thread gets the same PRs until `state` says the first is gone
+export async function startLearn(h: Host, plans: unknown[], run: Run, state: (id: string) => Promise<'gone' | 'working' | 'idle'>): Promise<string[]> {
   const out: string[] = []
   const later: string[] = []
   const ok = plans.filter((p): p is LearnPlan => { const x = p as LearnPlan | null; return !!x && slugOk(x.project) && typeof x.file === 'string' && Array.isArray(x.prs) && x.prs.length > 0 && x.prs.every(n => Number.isInteger(n) && n > 0) })
   let tried = 0
   for (let p of ok) {
-    const have = await readLearned(h, p.project)
+    let have: Awaited<ReturnType<typeof readLearned>>
     const held: Record<number, string> = {}
-    for (const [id, r] of Object.entries(await readRounds(h, p.project))) {
-      if (await busy(id).catch(() => true)) for (const n of r.prs) held[n] = id
-      else await setRound(h, p.project, id, null).catch(() => undefined)
+    const idle = new Set<string>()
+    try {
+      have = await readLearned(h, p.project)
+      for (const [id, r] of Object.entries(await readRounds(h, p.project))) {
+        const s = await state(id).catch(() => 'idle' as const)
+        if (s === 'gone') await setRound(h, p.project, id, null).catch(() => undefined)
+        else {
+          for (const n of r.prs) held[n] = id
+          if (s === 'idle') idle.add(id)
+        }
+      }
+    } catch {
+      out.push(`Learn from PRs: ${p.project} ${nums(p.prs)}: no thread started (its learn records cannot be read); press Learn from PRs again`)
+      continue
     }
     const done = p.prs.filter(n => have[n])
     const with_ = p.prs.filter(n => !have[n] && held[n])
     const todo = p.prs.filter(n => !have[n] && !held[n])
-    const why = [...(done.length ? [`${nums(done)} learned from before`] : []), ...(with_.length ? [`${[...new Set(with_.map(n => held[n]))].join(', ')} still works on ${nums(with_)}`] : [])].join(', ')
+    const holds = [...new Set(with_.map(n => held[n]!))].map(id => {
+      const its = nums(with_.filter(n => held[n] === id))
+      return idle.has(id) ? `${id} holds ${its} but is not working (idle or stopped): wake it, or close it and press again` : `${id} still works on ${its}`
+    })
+    const why = [...(done.length ? [`${nums(done)} learned from before`] : []), ...holds].join(', ')
     if (!todo.length) {
       out.push(`Learn from PRs: ${p.project} ${nums(p.prs)}: ${why}; none started`)
       continue

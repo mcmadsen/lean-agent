@@ -29,7 +29,7 @@ export const topLevel = async (ui: any): Promise<{ cards: Node[]; loose: string[
     loose: all.filter(c => typeof c === 'string' || !isCard(c as Node)).map(c => (typeof c === 'string' ? `text "${c}"` : `${(c as Node).type} ${keyOf(c as Node)} ${textOf(c as Node).slice(0, 40)}`.trim())),
   }
 }
-// the card that holds the element with this key: the INNERMOST one (1.0.35: a session card sits inside the Sessions card, so the key of a session's button names its own card, not the container)
+// the card that holds the element with this key: the INNERMOST one
 export const cardWith = async (ui: any, key: string): Promise<Node | undefined> => {
   const top = (await topLevel(ui)).cards.find(c => has(c, x => keyOf(x) === key))
   if (!top) return undefined

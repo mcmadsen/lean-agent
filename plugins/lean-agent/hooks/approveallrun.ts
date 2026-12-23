@@ -7,12 +7,13 @@ import { pushWhy, targetWhy, textWhy } from './approvealltargets'
 import { runGranted } from './deskwrites'
 import { runOwnPr } from './ownpr'
 import { newerPrompt } from './sendhold'
+import { isReader } from './prhost'
 import { setWindowRunner } from './workitemflow'
 
-// a review-learn thread reads other people's comments all day: nothing it asks for goes out without the user's own answer. Unreadable = asked
+// a review-learn thread reads other people's comments all day
 const learns = async (h: Host, thread: string): Promise<string | null> => {
-  const t = await readJson<{ learn?: unknown } | null>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null)
-  return !t ? 'the thread cannot be read' : t.learn ? `${thread} learns from review comments (text of others): always asked` : null
+  const t = await readJson<object | null>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null)
+  return !t ? 'the thread cannot be read' : (await isReader(h, thread)) ? `${thread} learns from review comments (text of others): always asked` : null
 }
 
 type Ran = { sent: boolean; line: string; outcome?: string; final?: boolean /* tried or held: no other approval is looked at */ }

@@ -18,7 +18,7 @@ export async function reviewReport(h: Host, thread: string, stateIn: string, tex
   try {
     const seen = await reviewedBy(h, thread)
     if (!seen || seen.project !== marker.project) return refuse('no lean_review prepare with a ref was run for it yet (the mod knows no reviewed sha)')
-    // the LAST prepare of this ref is the only one that counts (reviewprepared.ts): an earlier prepare's areas never block
+    // the LAST prepare of this ref is the only one that counts (reviewprepared.ts)
     const { areas: required, last } = await requiredAreas(h, thread, seen.project, seen.sha)
     if (last && rangeWrong(last)) return refuse(`the range of the last prepare looks wrong; prepare again (${prepareText(last)}, but the forge lists ${last.forgeN} files for the PR; base = the PR's target branch)`)
     if (!last && (await wasReset(h, thread, seen.sha))) return refuse('the prepared state of this PR was reset and no prepare ran since: prepare again for the real range')

@@ -63,7 +63,7 @@ export function parseVerdict(text: string): { verdict: Verdict; evidence: string
   return null
 }
 
-// the state of one goal entry; `ended`: the thread's session ended (finished), so a reminder that was not answered counts as unverified
+// the state of one goal entry; `ended`: the thread's session ended
 export function goalState(g: Partial<GoalEntry> | null | undefined, ended = false): GoalState {
   if (!g) return 'open'
   if (g.verdict) return g.verdict

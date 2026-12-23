@@ -160,7 +160,7 @@ export async function noteDeskStart(h: Host, sid: string): Promise<void> {
   }
 }
 
-// null = this session is the current desk (or nothing says otherwise); else when the newer one started (0 = not known)
+// null = this session is the current desk (or nothing says otherwise); else when the newer one started
 export async function retiredInfo(h: Host, sid: string): Promise<{ startedAt: number } | null> {
   try {
     if (!sid) return (retiredNow = false), null

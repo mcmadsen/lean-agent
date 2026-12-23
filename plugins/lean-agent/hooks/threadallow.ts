@@ -27,7 +27,7 @@ export type AllowEntry = {
 }
 
 const B = (cmd: string) => `Bash(${cmd})`
-// `git <sub>` and `git -C <dir> <sub>` (the form a thread uses for a worktree): both, so a `-C` command is not a prompt either
+// `git <sub>` and `git -C <dir> <sub>` (the form a thread uses for a worktree)
 const git = (sub: string): string[] => [B(`git ${sub}:*`), B(`git -C * ${sub}:*`)]
 const gitExact = (sub: string): string[] => [B(`git ${sub}`), B(`git -C * ${sub}`)]
 

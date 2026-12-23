@@ -36,7 +36,7 @@ const HASH = /(?<![\w/.#@-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\
 const hashText = (text: string): string => blank(masked(text, true), /\[[^\]\n]*\]\([^)\n]*\)/g)
 export const bareHashes = (text: string): string[] => uniq([...hashText(text).matchAll(HASH)].map(m => m[0]))
 
-// the web URL of an Azure DevOps repository from its origin remote (https with or without credentials, the two ssh hosts, the {org} visualstudio host), no credentials, names
+// the web URL of an Azure DevOps repository from its origin remote
 export function adoWebUrl(origin: string): string | null {
   const u = origin.trim()
   const dec = (s: string) => {
@@ -247,7 +247,7 @@ export async function checkActionText(h: Host, thread: string, kind: string, par
       if (k === 'ado-pr-update') await mentionPass(next)
       return next
     }
-    // 1.0.56 (prmention.ts, config prs.checkText / prs.requiredText): the work item mentions of a PR title / description update and the lines the project requires. warn: findings only; ask: the corrected
+    // 1.0.56 (prmention.ts, config prs.checkText / prs.requiredText)
     const mentionPass = async (p: Record<string, unknown>): Promise<void> => {
       const hasT = typeof p.title === 'string'
       const hasD = typeof p.description === 'string'

@@ -38,7 +38,7 @@ const ownTool = (e: any) => typeof e?.tool === 'string' && e.tool.startsWith('mc
 const DESK_TOOLS = ['lean_doctor', 'lean_thread', 'lean_config', 'lean_memory']
 const WAITS = /^(tool\.call|session\.compact|command\.run)/ // their handler waits for what is beneath: not timed (a lean_* tool is logged, never counted)
 
-// what ran, short: 'lean_doctor worktrees' for a lean_* tool (the action word only, never other arguments), the given name for a timer, else the event
+// what ran, short: 'lean_doctor worktrees' for a lean_* tool
 function whatOf(event: string, tool: string, e: any, name?: string): string {
   if (name) return name.slice(0, 60)
   if (tool) {

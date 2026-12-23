@@ -48,7 +48,7 @@ export type Result = { version: string; ts: number; items: Item[]; summary: stri
 // what the thread-env row proves, and the line it gets when no live thread backed it (1.0.42)
 export const ENV_START_NOTE = '(the start settings; the probe proves what the thread sees)'
 export const ENV_UNPROVEN_NOTE = '(start flags only: not proven in a live thread)'
-// config selftest.probeMaxTokens (usage tokens): the cost cap of the probe thread. Not set: 40000 for a probe that asks for no connector
+// config selftest.probeMaxTokens (usage tokens): the cost cap of the probe thread. Not set
 export const PROBE_MAX_TOKENS = 40_000
 export const PROBE_MAX_TOKENS_CONNECTORS = 80_000
 export const PROBE_MAX_CALLS = 12
@@ -158,7 +158,7 @@ export function paneCheck(env: Env): Out {
   return env.pane === 'none' ? fail('the pane is not registered for this session', 'type /lean-agent:pane') : pass(`pane ${env.pane} for this session`)
 }
 
-// A thread's own settings (threadSettings) and the argv of its start (threadSpawn) must not carry what only the DESK is given
+// A thread's own settings (threadSettings) and the argv of its start
 const SHARED = ['CLAUDE_CODE_DISABLE_CRON', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY']
 // 1.0.43: the connectors switch is PER THREAD (connectors.ts): a thread that asks for no connector must carry false
 export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
@@ -307,7 +307,7 @@ export function realProbeIO(h: Host, root: string): ProbeIO {
   const out = (o: { ok: boolean; text: string; data?: unknown }) => ({ ok: o.ok, text: o.text })
   return {
     start: async (brief, needs) => {
-      // lite: true = the small first request whatever the server names say (a server called github or review would make the brief "not lite" by its words, firstrequest.ts BIG)
+      // lite: true = the small first request whatever the server names say
       const o = await leanThread(h, root, { action: 'new', title: PROBE_TITLE, text: brief, model: 'haiku', effort: 'low', lite: true, ...(needs.length ? { needs } : {}) })
       return { ok: o.ok, id: (o.data as { id?: string } | undefined)?.id, text: o.text }
     },
@@ -530,7 +530,7 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
       if (probeItem) probeItem.reason += `${over ? '' : tokens === null ? ` (its usage tokens could not be read, so the cap of ${cap} was not enforced)` : ` (the probe cost ${tokens} usage tokens, cap ${cap}; connectors probed: ${probedText(p)})`}${gone}`
       items = markEnv([...res.items.filter(i => !PROBE_IDS.test(i.id)), ...judged, msg])
     } catch (e) {
-      // whatever went wrong, the probe is finished: the file says so (never "running" for good) and the failure is the one notice
+      // whatever went wrong, the probe is finished: the file says so
       gone = await removeProbe(h, io, p.id).catch(() => '')
       items = markEnv([...res.items.filter(i => !PROBE_IDS.test(i.id)), { id: 'thread-probe', ...fail(`the probe answer could not be judged: ${String((e as Error)?.message ?? e).slice(0, 100)}${gone}`, 'run the selftest again; if it repeats, lean_doctor export', { label: 'thread probe not judged' }), ms: 0 }])
     }
@@ -563,7 +563,7 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
     const probeRan = carried.some(i => i.id === 'thread-probe' && i.status !== 'SKIP')
     const probePassed = carried.some(i => i.id === 'thread-probe' && i.status === 'PASS') && !carried.some(i => i.status === 'FAIL')
     const inFlight = prev?.probe?.state === 'running' && (await h.clock.now()) - (prev.probe.startedAt ?? 0) < PROBE_WAIT_MS + 60_000
-    // once per version: a run by itself never repeats a probe of this version; the user's own run repeats it only when it did not pass
+    // once per version: a run by itself never repeats a probe of this version
     const skipProbe = !probeOn || inFlight || (probeRan && (env.force ? probePassed : true))
     const started: { probe?: ProbeState } = {}
     const io = env.probe ?? realProbeIO(h, env.root)
@@ -577,11 +577,11 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
       const needs = servers.filter(n => PROBE_NAME.test(n))
       const s = await io.start(probeBrief(servers), needs)
       if (!s.ok || !s.id) return fail(`the probe thread could not be started: ${s.text.slice(0, 140)}`, 'lean_thread list; claude --version; the selftest runs again with: run the selftest')
-      // what the probe's start carried: the thread's own record (connectors.json, written by the start), else what the start decides for these names
+      // what the probe's start carried: the thread's own record
       const rec = await readConnectors(h, home, s.id)
       const conn = await threadConnectors(h, home, needs)
       started.probe = { state: 'running', version: env.version, id: s.id, startedAt: await h.clock.now(), servers, connectors: rec ? rec.names : conn.names, connectorsOn: rec ? rec.on : conn.on }
-      // recorded at once: a start that finishes after its 20 s limit (or after the run saved) is still found and cleaned up by pollProbe, never left running unseen
+      // recorded at once: a start that finishes after its 20 s limit
       const cur = await readResult(h)
       if (cur) await save(h, { ...cur, probe: started.probe })
       const ping = await io.send(s.id, PING).catch(() => ({ ok: false, text: 'send failed' }))

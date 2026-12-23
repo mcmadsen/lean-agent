@@ -427,7 +427,7 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
   const orphGone: string[] = []
   const orphFail: string[] = []
   const minDays = o.minDays ?? (await pruneConfig(h, home)).minDays
-  // right before each `rm` (the git removals above can take a while): untouched for minDays still, and no running session in it now
+  // right before each `rm` (the git removals above can take a while)
   const recheck = async (folder: string, real: string): Promise<string | null> => {
     const sc = await scanFolder(h, folder)
     const idle = sc.newestMs > 0 ? ((await h.clock.now()) - sc.newestMs) / DAY : Infinity

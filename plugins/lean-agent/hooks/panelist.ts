@@ -75,7 +75,7 @@ export async function saveHidden(h: Host, f: (cur: Hidden) => Hidden): Promise<v
   await h.store.set(HIDDEN_STORE, f(await readHidden(h))).catch(() => undefined)
 }
 
-// the first `max` rows, plus (in order) every later row `keep` names: a row with an unread message or something waiting for the user is never hidden by the cap
+// the first `max` rows, plus (in order) every later row `keep` names
 export function capItems(items: Item[], max: number, keep: (i: Item) => boolean): { shown: Item[]; hidden: number } {
   const shown = items.filter((i, n) => n < max || keep(i))
   return { shown, hidden: items.length - shown.length }

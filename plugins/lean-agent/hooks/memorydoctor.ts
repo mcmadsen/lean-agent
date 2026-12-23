@@ -79,7 +79,7 @@ export async function memoryDoctor(h: Host, home: string): Promise<string> {
   const fill = await memoryFill(h, home)
   const last = await readJson<Record<string, Injected>>(h, `${leanDir(home)}/memory/last.json`, {})
   const injected = Object.entries(last).sort((a, b) => b[1].ts - a[1].ts).slice(0, 6).map(([who, r]) => `  ${who.padEnd(6)} index ${r.indexTokens} tokens (${r.indexItems} line${r.indexItems === 1 ? '' : 's'}${r.more ? `, +${r.more} cut` : ''}), reminders ${r.reminders} (${r.reminderTokens} tokens) ${new Date(r.ts).toISOString().slice(0, 16).replace('T', ' ')}Z`)
-  // what each open session would see: the desk, then every open thread (only the ones over budget are said, with their count)
+  // what each open session would see: the desk, then every open thread
   const views: string[] = []
   const desk = await viewOf(h, home, { role: 'desk' }, cfg.indexTokens)
   if (desk.cut) views.push(`desk: its index needs ${desk.need} tokens, budget ${cfg.indexTokens}: the lowest-ranked lines are cut ("+N more")`)

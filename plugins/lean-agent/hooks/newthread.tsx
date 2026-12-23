@@ -14,7 +14,7 @@ import { openThreadPane } from './threadpane'
 export const NEW_THREAD_PANE = 'lean-agent-new-thread'
 export const MODEL_CHOICES = ['sonnet', 'haiku', 'opus'] as const
 export const EFFORT_CHOICES = ['high', 'medium', 'low'] as const
-// The first option of model and effort leaves the field out: the tool's own default then applies (sonnet / high, or what config.json
+// The first option of model and effort leaves the field out: the tool's own default then applies
 export const DEFAULT = '(default)'
 export const NO_PROJECT = '(none)' // a Select value that no project name can have (names are letters, digits, . _ -)
 export const BRIEF_ROWS = 8

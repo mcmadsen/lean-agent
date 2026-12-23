@@ -114,7 +114,7 @@ export const kTokens = (n: number) => `${Math.round(n / 1000)}k`
 export const ctxText = (tokens: number | null | undefined, l: Limits, growth?: number | null, fixed?: number | null) =>
   typeof tokens === 'number' ? `ctx ${kTokens(tokens)}/${kTokens(l.limit)}${typeof fixed === 'number' && fixed > 0 ? ` (fixed ${kTokens(fixed)})` : ''}${typeof growth === 'number' ? `, +${kTokens(growth)}/turn` : ''}` : 'ctx unknown'
 
-// The mean growth per turn from the turn-end samples: the steps up (a drop is a compaction or a restart, left out), at least two of them, else null.
+// The mean growth per turn from the turn-end samples: the steps up
 export function growthPerTurn(hist: Sample[] | undefined): number | null {
   if (!hist || hist.length < 3) return null
   const ups: number[] = []

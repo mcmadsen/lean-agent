@@ -1,5 +1,6 @@
 // lean_run (execution model): a test / build command runs with its whole output in a file; the thread gets the exit code, the runner's
 // totals and the failures (rundigest.ts), never the stream. Computed by script, no model reads the log.
+import { commentCommand, markReader } from './prhost'
 import { dirOf, leanDir, mkdirp } from './state'
 import type { Host } from './state'
 import { analyze } from './shell'
@@ -22,6 +23,7 @@ export async function runSummary(h: Host, a: { command: string; cwd?: string; ho
   if (/ado\.mjs|LEAN_AGENT_THREAD/.test(command) && !ADO_HELPER.test(command)) throw new Error('the Azure DevOps helper runs only as: node <plugin>/scripts/ado.mjs <plain arguments> (skill ado)')
   const file = `${leanDir(a.home)}/runs/${await h.clock.now()}.log`
   await mkdirp(h, dirOf(file))
+  if (a.thread && ADO_HELPER.test(command) && commentCommand(command)) await markReader(h, a.thread)
   const run = `${a.cwd ? `cd ${q(a.cwd)} && ` : ''}( ${command} ) > ${q(file)} 2>&1`
   const r = await h.process.run(['bash', '-c', run], { timeoutMs: RUN_TIMEOUT_MS, ...(a.thread && ADO_HELPER.test(command) ? { env: { LEAN_AGENT_THREAD: a.thread } } : {}) }) // a watch mode or a dev server ends instead of hanging the thread
   let log = ''

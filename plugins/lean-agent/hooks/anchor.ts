@@ -207,7 +207,7 @@ const DISCLAIMER: RegExp[] = [
   /\bno tests? (were |was )?(run|ran|executed)\b/,
   /\b(i|we) (could not|couldn'?t|cannot|can'?t|did not|didn'?t|have not|haven'?t|was unable to|were unable to|am unable to) (fully |completely )?(verify|confirm|check|validate|review|run|execute|test)\b/,
 ]
-// "not reviewed" and the like count only as a short sentence on its own (a real finding may say "the handler did not check for null")
+// "not reviewed" and the like count only as a short sentence on its own
 const SHORT_DISCLAIMER = /\bnot (fully |completely |been )?(reviewed|verified|checked|tested)\b/
 const APPROVAL = /^(lgtm|looks good( to me)?|ship it|approved?|\+1)$/
 export function lintReviewText(body: string): string | null {

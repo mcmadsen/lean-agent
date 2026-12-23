@@ -45,7 +45,7 @@ export function sectionOf(text: string, name: string): string | null {
   return lines.slice(hs[at]!.line - 1, next ? next.line - 1 : lines.length).join('\n').trimEnd()
 }
 
-// headings (with line numbers) of a markdown file, or its first lines when it has none; with `section`: that section only
+// headings (with line numbers) of a markdown file, or its first lines when it has none; with `section`
 function docPull(file: string, label: string, text: string, section: string): string {
   if (!text.trim()) return `${label}: empty or missing (${file})`
   const lines = text.split('\n').length

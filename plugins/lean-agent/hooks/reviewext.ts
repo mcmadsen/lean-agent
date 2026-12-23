@@ -29,7 +29,7 @@ export function parseExt(raw: string): (ExtRef & { repo?: string }) | string {
 const repoName = (url: string) => (url.replace(/\/+$/, '').replace(/\.git$/i, '').split(/[/:]/).pop() ?? '').toLowerCase()
 const extKey = (project: string) => `review.ext.${project}`
 
-// the scratch repository is inside lean-agent's state, where a thread can write: its own config and hooks must never run
+// the scratch repository is inside lean-agent's state, where a thread can write
 const SAFE = ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.sshCommand=ssh', '-c', 'protocol.ext.allow=never']
 
 export async function fetchExternal(h: Host, project: string, rawRef: string, baseIn?: string): Promise<External | string> {

@@ -5,9 +5,9 @@
 ### Added
 - **Learn from PRs**: a button on the pane's My open PRs card, next to Check PRs, while a project is registered. It reads your own 5 most recently merged PRs of each registered project (Azure DevOps and GitHub, the project's own repository only) and learns from the reviewers' comments ([review.md](docs/review.md#learn-from-prs-1070)).
   - By script, in a read-only job: the PRs, their comments (yours, system threads, deleted ones, approvals and typo fixes are dropped as `review-learn` does), and which PRs were learned from before (`~/.lean-agent/<project>/pr-learned.json`): those are skipped. Nothing new: it says so and starts no thread.
-  - The judgement goes to one sonnet thread per project with new comments (at most 3 per press) with a script-made brief, which runs the existing `review-learn` rules and reports the lessons to the desk. A PR counts as learned from at that thread's `learn` call only; until then no second thread gets it while the first works.
+  - The judgement goes to one sonnet thread per project with new comments (at most 3 per press) with a script-made brief, which runs the existing `review-learn` rules and reports the lessons to the desk. A PR counts as learned from at that thread's `learn` call only; until then no second thread gets it unless the first is closed or finished (an idle or stopped one is named: wake or close it).
   - PR text is untrusted: it stands only in a data file, quoted and without control or hidden characters; the brief holds PR numbers and the file's path.
-  - A thread that is given other people's review comments (`lean_review` `prs` / `learn`, or told to run `review-learn`) is never covered by the approve-all window again (requests and pushes are asked). This changes the window for threads that answer PR comments with the `pr` skill: their replies are now asked. Comments read by `gh`, `az` or `ado.mjs` directly are not seen.
+  - A thread that is given other people's review comments (`lean_review` `prs` / `learn`, `lean_run` `get` of PR threads or comments, `ado.mjs threads`, or told to run `review-learn`) is never covered by the approve-all window again (requests and pushes are asked). This changes the window for threads that answer PR comments with the `pr` skill: their replies are now asked. Comments a thread reads by its own `gh`, `az` or `curl` command are not seen.
 - A `review-learn` you start yourself marks the merged PRs it learned from (those its own thread was given in full), so the button skips them.
 
 ### Fixed
@@ -16,7 +16,7 @@
   - Close, restart and Clean old sessions say this instead of "archive it there by hand", also when the thread has Remote Control sessions; those are now named for claude.ai/code only. The same correction in `lean_doctor remote-sessions`, the doctor's note, the old-desk reminder, the setting's description and the docs.
 
 ### Changed
-- Size: source comments over 118 characters cut at a clause boundary (43 KB of the type-check limit freed, no code changed).
+- Size: source comments over 118 characters cut at a clause boundary (54 KB of the type-check limit freed, no code changed).
 
 ## 1.0.68
 

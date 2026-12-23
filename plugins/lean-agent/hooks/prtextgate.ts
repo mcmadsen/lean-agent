@@ -30,7 +30,7 @@ export type ItemInfo = { type?: string; parent?: number; f?: Record<string, unkn
 export type ItemReader = (org: string, project: string, id: number) => Promise<ItemInfo | null>
 export type StatesReader = (org: string, project: string, type: string) => Promise<string[] | null>
 const enc = encodeURIComponent
-// read-only GETs (the same bearer-token door as the other reads); null when they cannot be read (no login, no network)
+// read-only GETs (the same bearer-token door as the other reads); null when they cannot be read
 export const azItemReader = (h: Host): ItemReader => async (org, project, id) => {
   const o = (await readerOf(h).az('GET', `https://dev.azure.com/${enc(org)}/${enc(project)}/_apis/wit/workitems/${id}?$expand=relations&api-version=7.1`).catch(() => null)) as { fields?: Record<string, unknown>; relations?: { rel?: unknown; url?: unknown }[] } | null
   if (!o || typeof o !== 'object') return null

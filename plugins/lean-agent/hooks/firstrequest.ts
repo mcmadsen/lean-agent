@@ -20,7 +20,7 @@ export function oneStepBrief(text: unknown): boolean {
   return !/\b(?:then|afterwards?|after that|next|finally|and also|step 2|second(?:ly)?)\b/i.test(t)
 }
 
-// work a one-step small thread has no use for: it never reviews, opens no PR, touches no work item (a brief that names one is not lite)
+// work a one-step small thread has no use for: it never reviews, opens no PR, touches no work item
 const BIG = /\b(?:pr|prs|pull request|work ?items?|review|reviews|reviewer|push|merge|azure|devops|ado|forge|github|gh|comment|release|tag)\b|lean-agent:review/i
 
 export type LiteInput = { enabled: boolean; model?: string; effort?: string; brief?: unknown; review?: boolean; pr?: boolean; workitem?: boolean; continues?: boolean }
@@ -52,7 +52,7 @@ export const LITE_DROP: readonly string[] = [
   '- Forge reads:',
   '- Memory (skill `remember`)',
 ]
-// the lines that stand in for them, at the place of the first dropped line (a line the report rule is in is never dropped)
+// the lines that stand in for them, at the place of the first dropped line
 export const LITE_LINES: readonly string[] = [
   '- Reviews, pushes and releases: not in this small thread. You never run `git push` or `gh pr create`, never review by hand: ask the desk.',
   '- Pull requests, work items, comments, replies, votes and every forge read or write: never run them yourself (a guard refuses forge writes): ask the desk.',

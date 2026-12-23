@@ -83,7 +83,7 @@ export function contextText(s: ContextStat, label = ''): string {
   ].join('\n')
 }
 
-// The three biggest sources of a session's context, one suggested fix each (by script, from the stat: no model reads the transcript).
+// The three biggest sources of a session's context, one suggested fix each
 const FIX: [RegExp, string][] = [
   [/^(Agent|Task)$/, 'worker results are the biggest block: ask for the job schema only (job: lookup answers `path:line: fact`), one step per brief, and read less yourself'],
   [/^Bash$/, 'pipe long output through head / tail / grep, send tests and builds through lean_run (it keeps the output in a file), never cat a log'],

@@ -133,7 +133,7 @@ export const REGISTRY: readonly Entry[] = [
   mk('selftest.threadProbe', 'boolean', true, 'other', 'now', 'selftest.ts', 'The selftest starts ONE throw-away thread (haiku, low) once per version to prove threads see their MCP servers and connectors. Off: skipped (the only part that costs tokens).', { flat: true }),
   mk('selftest.probeMaxTokens', 'number', 40000, 'other', 'now', 'selftest.ts', 'Usage tokens the selftest probe thread may use before it is stopped (FAIL-COST); at least 1000. Not set: 40000, or 80000 when the probe probes a connector (docs/selftest.md).', n(1000, { flat: true })),
   mk('selftest.mcp', 'list', [], 'other', 'now', 'selftest.ts', 'MCP server / connector names the selftest probe checks in a thread besides the ones in the projects\' profiles.', { flat: true }),
-  // ---- the automatic cleanup of ~/.lean-agent (cleanup.ts, docs/cleanup.md): days a thing must have been idle before it goes; 0 = never ----
+  // ---- the automatic cleanup of ~/.lean-agent (cleanup.ts, docs/cleanup.md)
   mk('cleanup.auto', 'enum', 'true', 'other', 'now', 'cleanuprules.ts', 'The automatic cleanup of ~/.lean-agent, one pass a day: true = removes what the cleanup.* rules say (the first pass only lists); ask = lists and waits for "cleanup now"; false = off.', { values: ['true', 'ask', 'false'], flat: true, ...S }),
   mk('cleanup.ask', 'boolean', true, 'other', 'now', 'cleanask.ts', 'Ask once a day, when the desk is quiet and something is found, whether to clean up memory, worktrees, branches, finished threads (false = never asks).', { flat: true }),
   mk('cleanup.askDays', 'number', 1, 'other', 'now', 'cleanask.ts', 'Days between two cleanup questions (1 = daily; "Not today" is respected until tomorrow either way).', n(1, { int: true, max: 30, flat: true })),
@@ -321,7 +321,7 @@ function lev(a: string, b: string): number {
   }
   return d[b.length]!
 }
-// the nearest known key for an unknown one (a typo, the wrong nesting, the last word alone); null when nothing is close
+// the nearest known key for an unknown one (a typo, the wrong nesting, the last word alone)
 export function nearestKey(k: string): string | null {
   const q = norm(k).toLowerCase()
   if (!q) return null

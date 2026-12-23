@@ -846,7 +846,7 @@ export async function withdrawAction(h: Host, id: string, reason: string, tell?:
   const why = reason.replace(/\s+/g, ' ').trim().slice(0, 200)
   if (!idOk(id)) return { ok: false, text: 'withdraw-action needs the request id (like a1700000000000-1, from lean_thread action-list)' }
   if (!why) return { ok: false, text: `withdraw-action needs a reason (the user's words, for example "you rejected it in chat"): request ${id} stays as it is` }
-  // 1.0.66 (field: "job j1 status" withdrew a waiting reply batch): the user's newest words, under 10 min old and with no dialog answer after them, a question about a job or the state, reject nothing
+  // 1.0.66 (field: "job j1 status" withdrew a waiting reply batch)
   const lp = (await recentPrompts(h)).slice(-1)[0]
   const last = lp && (await h.clock.now()) - lp.ts < 600_000 && lp.ts > Number(await h.store.get(ANSWER_AT).catch(() => 0) ?? 0) ? lp.text : ''
   if (STATUS_ASK.test(last) && !/\ba\d{1,16}-\d{1,9}\b/.test(why.split(id).join(''))) return { ok: false, text: `request ${id} stays pending: the user's last message ("${last.slice(0, 60)}") asks about a job or the state, it rejects no request` }
@@ -856,7 +856,7 @@ export async function withdrawAction(h: Host, id: string, reason: string, tell?:
     const now = await h.clock.now()
     const st = await stateOf(h, r, now)
     if (st !== 'pending' && st !== 'approved') return { ok: false as const, text: `request ${id} is ${stateWhy(r, st)}: nothing to withdraw` }
-    // the reason names a later request of this thread that was sent ("Superseded by a1-2 ..."): this one is replaced, not failed
+    // the reason names a later request of this thread that was sent ("Superseded by a1-2 ...")
     let successor: string | undefined
     const all = await rows(h)
     for (const sid of new Set([...why.matchAll(/(?<![\w-])a\d{1,16}-\d{1,9}(?![\w-])/g)].map(x => x[0]))) {
@@ -936,7 +936,7 @@ export const approvalFile = (home: string, id: string): string => `${leanDir(hom
 const approvalBody = (text: string, target: string, id: string): string => `${text}\n---\nTarget: ${target}\n(request ${id}; this is the exact text the desk sends if you approve)\n`
 async function displayOf(h: Host, r: ActionRequest, text: string, target: string): Promise<Pick<ActionView, 'lead' | 'shown' | 'partial' | 'file'>> {
   const file = approvalFile(await homeDir(h), r.id)
-  // the file counts only when it holds exactly this request's text (a failed write, a removed or altered file: the whole text is shown and no path is named)
+  // the file counts only when it holds exactly this request's text
   const there = (await h.fs.read(file).catch(() => null)) === approvalBody(text, target, r.id)
   let lead: string[] = []
   let shown: string | undefined
@@ -1096,7 +1096,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
       if (!c.ok) return { ok: false, text: c.text }
     }
   }
-  // 1.0.31: a PR the user created is the user's work: the mod never approves it (nor completes it: that kind does not exist)
+  // 1.0.31: a PR the user created is the user's work: the mod never approves it
   const mine = await ownApproval(h, c.kind, c.params)
   if (mine) return { ok: false, text: mine }
   // an inline comment is shown to the user only after its line was read against the PR's diff now
@@ -1109,7 +1109,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
     const fix = (b: (typeof bad)[number]) => `${b.text}${b.text === CANNOT_VERIFY ? ` (the forge gave no diff for ${b.file}: post it as a general PR comment that names ${b.where}, or leave it; the desk names it to the user either way)` : ''}`
     if (bad.length) return { ok: false, text: c.plan.steps ? `${bad.map(b => `batch item ${b.tag} (${b.where} "${excerpt(b.body, 60)}"): ${fix(b)}`).join('\n')}\nnothing was sent and nothing was shown to the user: drop or fix ${bad.length === 1 ? 'this item' : `these ${bad.length} items`}, then send the batch again` : fix(bad[0]!) }
   }
-  // only YOUR tasks are moved (owntask.ts, reads from the forge): a PR link / state change of a work item that is not assigned to the user, or for a PR the user did not create,
+  // only YOUR tasks are moved (owntask.ts, reads from the forge)
   const notMine = await checkMove(h, c.kind, c.params, undefined, thread).catch(() => 'could not verify the owner/assignee: not moving it')
   if (notMine) return { ok: false, text: notMine }
   // a create is checked against what the task already has (workitemflow.ts): a stored work item refuses it
@@ -1680,7 +1680,7 @@ export async function azureGet(h: Host, url: string): Promise<Record<string, unk
   }
 }
 
-// ---- reading a PR's diff for the anchor check (anchor.ts): GETs only, the token on curl's stdin like every write, never in an argument list or an output ----
+// ---- reading a PR's diff for the anchor check (anchor.ts)
 const curlQ = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t')}"`
 export function readerOf(h: Host): Reader {
   let tok: Promise<{ token: string } | { error: string }> | null = null
@@ -1706,7 +1706,7 @@ export function readerOf(h: Host): Reader {
     },
   }
 }
-// `lean_run {pr-changes: {forge, org, project, repo, pr, iteration?}}`: a READ for a thread (script, no model, no checkout, no git ref)
+// `lean_run {pr-changes: {forge, org, project, repo, pr, iteration?}}`: a READ for a thread
 export const PR_CHANGES_MAX = 6000
 export async function runPrChanges(h: Host, thread: string, req: unknown): Promise<string> {
   const g = req && typeof req === 'object' && !Array.isArray(req) ? (req as Record<string, unknown>) : null

@@ -6,6 +6,8 @@
 // this function's memory only: it goes to curl on STDIN (`-H @-`, never argv, so not in a process list) and is scrubbed from every error.
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
+import { cutText, threadCapChars } from './cap'
+import { withFolderLock } from './folderlock'
 import { azFailed, azWorked } from './azlogin'
 
 export const AZURE_DEVOPS_RESOURCE = '499b84ac-1321-427f-aa17-267ca6975798'
@@ -158,11 +160,13 @@ export function renderFetched(f: Fetched): string {
   const text = [head, ...sections.map(s => s.text)].join('\n\n')
   return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}\n…(cut at ${MAX_TEXT} characters: ask for fewer PRs, or one with pr)` : text
 }
-// the PRs whose whole section is within the cut: only those were given to the model
-function wholePrs(f: Fetched): number[] {
-  const { head, sections } = layout(f)
-  let end = head.length
-  return sections.filter(s => (end += 2 + s.text.length) <= MAX_TEXT).map(s => s.n)
+// the PRs whose whole section is in what the caller really gets: a thread's result over its cap is cut to head and tail (cap.ts capResult,
+// the same cut is made here; a worker's cap is larger, so this errs on the side of "not given")
+async function wholePrs(h: Host, f: Fetched, thread?: string): Promise<number[]> {
+  const text = renderFetched(f)
+  const cap = thread ? await threadCapChars(h) : 0
+  const given = cap && text.length > cap ? cutText(text, cap, '') : text
+  return layout(f).sections.filter(s => given.includes(s.text)).map(s => s.n)
 }
 
 // ---- the runner
@@ -265,7 +269,7 @@ export async function fetchPrs(h: Host, project: string, i: FetchIn): Promise<{ 
   const f = host.kind === 'github' ? await fromGithub(h, repo, host, n, last, base, creator, notes, i.own) : await fromAzure(h, host, n, last, base, creator, notes, i.own)
   if (typeof f === 'string') return { ok: false, text: f }
   const text = renderFetched(f)
-  const shown = wholePrs(f).filter(k => !f.unread?.includes(k) && (!n || f.prs[0]?.merged === true))
+  const shown = (await wholePrs(h, f, i.thread)).filter(k => !f.unread?.includes(k) && (!n || f.prs[0]?.merged === true))
   // (a note for learn's report, never a failed fetch; the button job's own fetch is not recorded: its round is, readRounds)
   if (!i.own) await recordFetch(h, project, host.kind, n, f, shown, i.thread).catch(() => undefined)
   return { ok: true, text, fetched: f }
@@ -309,39 +313,61 @@ export async function fetchUsed(h: Host, project: string, thread = ''): Promise<
 }
 
 // 1.0.70: a thread that was given other people's review comments is never covered by the approve-all window (approveallrun.ts).
-// Kept in thread.json (a thread cannot write it, a save never drops it) and never cleared
+// A marker file of its own, only ever created (never a rewrite of thread.json, which the desk writes whole; a thread cannot touch it, guard.ts).
+// A failed write throws: the caller then hands out nothing
+export const readerFile = async (h: Host, thread: string) => `${threadsDir(await homeDir(h))}/${thread}/reader`
 export async function markReader(h: Host, thread: string): Promise<void> {
   if (!/^t\d+$/.test(thread)) return
-  const file = `${threadsDir(await homeDir(h))}/${thread}/thread.json`
-  const t = await readJson<{ learn?: unknown } | null>(h, file, null)
-  if (t && t.learn !== true) await writeJson(h, file, { ...t, learn: true })
+  const file = await readerFile(h, thread)
+  if (!(await h.fs.exists(file))) await h.fs.write(file, 'reads other people\'s review comments\n')
 }
+// unknown = yes
+export const isReader = async (h: Host, thread: string): Promise<boolean> => h.fs.exists(await readerFile(h, thread)).catch(() => true)
+// the lean_run reads that return PR comment text: `get` of PR threads / comments / reviews, and the Azure helper's `threads`
+export function commentGet(g: { threads?: unknown; path?: unknown }): boolean {
+  if (g.threads === true) return true
+  const p = dec(str(g.path)).split('?')[0]!
+  return /pull_?requests?\/[^/]+\/(?:.*\/)?threads\b|(?:^|\/)(?:pulls|issues)(?:\/\d+)?\/(?:comments|reviews|timeline)\b/i.test(p)
+}
+export const commentCommand = (command: unknown): boolean => typeof command === 'string' && /\bado\.mjs['"]?\s+threads\b/.test(command)
+
+// the project's learn records are read-modify-written by the desk and by threads: under one folder lock, and a file that is there but cannot
+// be read is an error, never an empty store that the next write would keep
+async function readStore(h: Host, path: string): Promise<Record<string, any>> {
+  if (!(await h.fs.exists(path))) return {}
+  return obj(JSON.parse(String(await h.fs.read(path))))
+}
+const learnLock = async <T,>(h: Host, project: string, f: () => Promise<T>) => withFolderLock(h, `${leanDir(await homeDir(h))}/${project}/pr-learn/.lock`, f)
 
 // ---- Learn from PRs: the PRs a started thread was given and has not learned from yet (by thread id)
 export type Round = { prs: number[]; counts: Counts; at: number }
 const roundsFile = async (h: Host, project: string) => `${leanDir(await homeDir(h))}/${project}/pr-learn/rounds.json`
 export async function readRounds(h: Host, project: string): Promise<Record<string, Round>> {
-  return obj(await readJson<unknown>(h, await roundsFile(h, project), {}).catch(() => ({})))
+  return readStore(h, await roundsFile(h, project))
 }
 export async function setRound(h: Host, project: string, thread: string, round: Round | null): Promise<void> {
-  const all = await readRounds(h, project)
-  if (!round && !all[thread]) return
-  if (round) all[thread] = round
-  else delete all[thread]
-  await writeJson(h, await roundsFile(h, project), all)
+  await learnLock(h, project, async () => {
+    const all = await readRounds(h, project)
+    if (!round && !all[thread]) return
+    if (round) all[thread] = round
+    else delete all[thread]
+    await writeJson(h, await roundsFile(h, project), all)
+  })
 }
 
-// ---- the merged PRs a project already learned from (1.0.70): written when a learn thread got their comments (prlearn.ts) and when a `learn` call used a list of merged PRs
+// ---- the merged PRs a project already learned from (1.0.70)
 type Learned = { v: 1; prs: Record<string, { at: number; by: string }> }
 const learnedFile = async (h: Host, project: string) => `${leanDir(await homeDir(h))}/${project}/pr-learned.json`
 export async function readLearned(h: Host, project: string): Promise<Record<string, { at: number; by: string }>> {
-  return obj(obj(await readJson<Learned | null>(h, await learnedFile(h, project), null).catch(() => null)).prs)
+  return obj((await readStore(h, await learnedFile(h, project))).prs)
 }
 export async function markLearned(h: Host, project: string, prs: number[], by: string): Promise<void> {
-  const have = await readLearned(h, project)
-  const at = await h.clock.now()
-  const add = prs.filter(n => !have[n])
-  if (add.length) await writeJson(h, await learnedFile(h, project), { v: 1, prs: { ...have, ...Object.fromEntries(add.map(n => [n, { at, by }])) } } satisfies Learned)
+  await learnLock(h, project, async () => {
+    const have = await readLearned(h, project)
+    const at = await h.clock.now()
+    const add = prs.filter(n => !have[n])
+    if (add.length) await writeJson(h, await learnedFile(h, project), { v: 1, prs: { ...have, ...Object.fromEntries(add.map(n => [n, { at, by }])) } } satisfies Learned)
+  })
 }
 
 // own: the newest merges of the listed rows, without the ones learned from before
@@ -435,7 +461,7 @@ async function fromAzure(h: Host, host: Extract<PrHost, { kind: 'azure' }>, n: n
       for (let page = 0; page < MAX_PAGES; page++) {
         const r = await sh(h, ['az', 'repos', 'pr', 'list', '--status', 'completed', '--top', String(size), ...(page ? ['--skip', String(page * size)] : []), ...(want ? ['--creator', want] : []), ...(b ? ['--target-branch', b] : []), '--output', 'json', ...flags])
         const list = arr(json(r.out))
-        // a page that failed ends the scan (it reads as an empty list): said at ANY page, with its number, never a silent "found N of M"
+        // a page that failed ends the scan (it reads as an empty list)
         if (!r.ok && !page && !rows.length) firstErr = oneLine(r.err, 160)
         if (!r.ok) notes.push(`az repos pr list failed on page ${page + 1}${b ? ` (target ${b})` : ''} (${oneLine(r.err, 120)}): the scan stopped there, later pages were not read`)
         scanned++

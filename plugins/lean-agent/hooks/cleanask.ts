@@ -126,7 +126,7 @@ async function open(h: Host, scan: Scan, reason: Offer['reason'], note?: string)
 }
 // the daily one: from a finished scan job
 export const offerDaily = (h: Host, scan: Scan): Promise<Offer | null> => open(h, scan, 'daily')
-// the memory add that was refused because its scope is full: the candidates of THAT scope, in the same question (the day is not used up)
+// the memory add that was refused because its scope is full: the candidates of THAT scope, in the same question
 export async function offerForScope(h: Host, scope: string): Promise<Offer | null> {
   const memory = await scanMemory(h, await homeDir(h), scope)
   if (!memory.ids.length) return null

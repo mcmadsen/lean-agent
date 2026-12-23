@@ -288,7 +288,7 @@ export async function oldDeskRows(h: Host): Promise<string[]> {
   // what desk.closeOld did (info rows, never an error): the user sees why there is no reminder
   if (rec.closedAt && rec.how) out.push(`note old desk: ${rec.how === 'remove' ? 'removed' : 'stopped'} (desk.closeOld ${rec.how})`)
   if (!rec.done && !rec.dismissed && !rec.closedAt) out.push(`note old desk session ${who(rec)}, replaced at ${at} UTC, is not known to be archived: ${how(rec)}; ${rec.seen ? 'the last listing showed it as an active row' : 'it never appeared in `claude agents --json --all`, so the mod cannot tell: the reminder ends 24 h after the restart, or run lean_doctor dismiss-old-desk'}`)
-  // never in the listing: a desktop session the mod can neither see nor close (the row above is today's reminder text)
+  // never in the listing: a desktop session the mod can neither see nor close
   if (!rec.closedAt && !rec.done && !rec.dismissed && !rec.seen && rec.handover) out.push('note old desk: desktop session, archive it in the app')
   if (rec.rm && !(rec.rm.ok && rec.how === 'remove')) out.push(`note claude rm of the old desk at ${new Date(rec.rm.at).toISOString().slice(0, 16).replace('T', ' ')} UTC: ${rec.rm.ok ? 'removed from the list' : `failed: ${rec.rm.text}`}`)
   return out

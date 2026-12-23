@@ -33,7 +33,7 @@ export function eventsOf(v: Pick<View, 'needs' | 'threads'>): NoteEvent[] {
 
 const seenFile = (home: string) => `${deskState(home)}/notify-seen.json`
 
-// One pass: the toasts that are due are handed to `toast` (the engine's $.ui.toast); returns their texts. Never throws.
+// One pass: the toasts that are due are handed to `toast` (the engine's $.ui.toast); returns their texts
 export async function notifyTick(h: Host, toast: (text: string) => void, view?: View): Promise<string[]> {
   try {
     if (isRetiredNow()) return []

@@ -30,7 +30,7 @@ export async function fromCache<T>(h: Host, key: string, sig: string): Promise<T
   return now >= e.at && now - e.at < CACHE_MS ? (e.value as T) : undefined
 }
 
-// for the pane and timers: whatever is cached under `key` and still fresh, whatever it was computed from; never computes
+// for the pane and timers: whatever is cached under `key` and still fresh, whatever it was computed from
 export async function peekCache<T>(h: Host, key: string): Promise<T | undefined> {
   const e = cache.get(key)
   if (!e) return undefined

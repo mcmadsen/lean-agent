@@ -114,7 +114,7 @@ export function refsOf(cfg: unknown): Ref[] {
 }
 
 export type Plugin = { id: string; name: string; root: string }
-// enabled plugins: installed ones switched on in the user settings, and plugins synced from claude.ai (on unless switched off)
+// enabled plugins: installed ones switched on in the user settings, and plugins synced from claude.ai
 export async function enabledPlugins(h: Host, home: string): Promise<Plugin[]> {
   const settings = (await readObj(h, userSettingsPath(home))) ?? {}
   const sw = isObj(settings.enabledPlugins) ? settings.enabledPlugins : {}
@@ -171,7 +171,7 @@ export async function pluginServers(h: Host, p: Plugin): Promise<Record<string, 
 
 export async function scanServers(h: Host, home: string): Promise<Server[]> {
   const out: Server[] = []
-  // ids go into rows the desk model reads and are made of names from configs (a cloned repo's .mcp.json is not trusted text)
+  // ids go into rows the desk model reads and are made of names from configs
   const safe = (s: string) => s.replace(/[^\w.@:-]/g, '_').slice(0, 60)
   const add = (id: string, cfg: unknown, writable = true) => {
     const refs = refsOf(cfg)
@@ -425,7 +425,7 @@ export async function importMcpEnv(h: Host, home: string): Promise<{ lines: stri
   for (const name of names) {
     const rec = all[name]
     const plain = typeof rec.value === 'string' && rec.value !== ''
-    // kept in the file (no retry: nothing about the settings file is wrong): secret name or value, a command, reserved, or no config uses it
+    // kept in the file (no retry: nothing about the settings file is wrong)
     if (!plain || looksSecret(name) || nameProblem(name) || valueProblem(rec.value) || secretValue(rec.value) || !referenced.has(name)) {
       kept.push(name)
       continue

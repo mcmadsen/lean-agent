@@ -332,7 +332,7 @@ export async function preflightOf(h: Host, home: string, t: Thread): Promise<str
   }
 }
 
-// which note files the handover used and which it found but left out (the reason is always the budget: the file limit, or the token budget)
+// which note files the handover used and which it found but left out
 export function notesRows(ho: Handover, dir: string): string[] {
   const n = ho.notes
   if (!n) return []

@@ -78,7 +78,7 @@ export async function readParts(h: Host, home: string, id: string): Promise<Part
   const r = await readJson<Partial<PartsRec> | null>(h, partsFile(home, id), null)
   return r && typeof r === 'object' && typeof r.sid === 'string' ? { sid: r.sid, at: Number(r.at) || 0, ...(typeof r.request === 'number' ? { request: r.request } : {}), ...(r.first ? { first: r.first } : {}), ...(r.last ? { last: r.last } : {}) } : null
 }
-// merged into the record of the same session (a new session starts a fresh record); false = nothing written, never throws
+// merged into the record of the same session (a new session starts a fresh record)
 export async function recordParts(h: Host, id: string, sid: string, o: { request?: number; parts?: Parts }): Promise<boolean> {
   if (!/^t\d+$/.test(id) || !sid) return false
   try {

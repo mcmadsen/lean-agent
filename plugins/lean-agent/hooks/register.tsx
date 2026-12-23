@@ -1,8 +1,9 @@
+import { commentCommand, markReader } from './prhost'
 import type { Register } from 'claude-code'
 
 import { recordRunning, recordSid, resolveRole, roleReport } from './role'
 import type { Role } from './role'
-import { deskClaudeMd, leanThread, learnBusy, listAgentsCached, unusedField } from './threads'
+import { deskClaudeMd, leanThread, learnState, listAgentsCached, unusedField } from './threads'
 import { bootTick } from './bootresume'
 import { scheduleApply, scheduleTick, setScheduleRequester } from './schedule'
 import { limitFromUsage, limitTick, readLimit, sameReset, writeLimit } from './limits'
@@ -408,7 +409,7 @@ async function agentType($: any, id?: string, ev?: any): Promise<string | undefi
 }
 
 let paneRegistered = false
-// what the runtime selftest (selftest.ts) needs from this session: the id, the version, the lean tools it registered and the ones a desk must have
+// what the runtime selftest (selftest.ts) needs from this session
 const selftestEnv = async ($: any): Promise<SelftestEnv> => {
   const get = (v: Promise<unknown>) => Promise.resolve(v).then(x => (typeof x === 'string' ? x : undefined), () => undefined)
   const processEnv = {
@@ -773,7 +774,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
-      // a covered reply held for actions.holdSeconds (sendhold.ts): sent when its window ends or the user pressed Send now
+      // a covered reply held for actions.holdSeconds (sendhold.ts)
       every($, 5_000, 'desk', 'held replies', async host2 => {
         setOutcomeTeller((thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined))
         const notes = await holdsTick(host2, { run: id => runCovered(host2, id), sent: id => usedStrict(host2, id), tell: (thread, text) => leanThread(host2, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined) })
@@ -810,7 +811,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
-      // the desk's own context: idle and over config desk.contextLimit (default 200000, at most 90% of the model window)
+      // the desk's own context: idle and over config desk.contextLimit
       every($, 30_000, 'desk', 'desk compaction', async host2 => void (await compactDesk($, host2)))
       // a stale parent guide that reappears while the desk runs: stat only, guardParents runs when something changed
       every($, 30_000, 'desk', 'parent-guide guard', async host2 => {
@@ -858,7 +859,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
-      // a thread whose session is alive and working but made no tool call and no report for threads.stallMinutes (stall.ts)
+      // a thread whose session is alive and working but made no tool call and no report for threads.stallMinutes
       every($, 15_000, 'desk', 'login watch', async host2 => {
         const notes = await authTick(host2, { restart: (id, why) => leanThread(host2, $.plugin.root, { action: 'auto-restart', tN: id, reason: why, force: true }) })
         for (const n of notes) {
@@ -881,7 +882,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
           pending.push(`[lean-agent] ${n.text}`)
         }
       })
-      // the plan windows (desk/windows.json, written by the sessions' mods): a notice at 80 % and at 90 %, once per window
+      // the plan windows (desk/windows.json, written by the sessions' mods)
       every($, 60_000, 'desk', 'plan windows', async host2 => {
         const lines = await windowTick(host2, {
           working: async () => {
@@ -906,7 +907,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
       every($, 10 * 60_000, 'desk', 'cleanup check', async host2 => {
         if (await cleanupDue(host2)) await askJob(host2, { root: String($.plugin.root), version: VERSION, kind: 'cleanup', args: { mode: 'auto', self: startDir }, key: 'auto', reuse: false, backoffMs: 3_600_000 })
       })
-      // the once-a-day cleanup question (cleanask.ts, 1.0.52): at a quiet moment, when it is due and something is found
+      // the once-a-day cleanup question (cleanask.ts, 1.0.52)
       every($, 60_000, 'desk', 'cleanup question', async host2 => {
         const now = await host2.clock.now()
         const line = await cleanAskTick(host2, {
@@ -939,8 +940,8 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         const r = await jobTick(host2)
         for (const text of r.notices) pending.push(text.startsWith('[lean-agent]') ? text : `[lean-agent] ${text}`)
         if (r.toast) $.ui.notify(r.toast, { key: 'lean-job' })
-        // Learn from PRs (prlearn.ts): the user pressed it, its job found new comments: one thread per project judges them
-        for (const text of r.learn ? await startLearn(host2, r.learn, i => leanThread(host2, $.plugin.root, i), id => learnBusy(host2, id)) : []) {
+        // Learn from PRs (prlearn.ts): the user pressed it, its job found new comments
+        for (const text of r.learn ? await startLearn(host2, r.learn, i => leanThread(host2, $.plugin.root, i), id => learnState(host2, id)) : []) {
           $.ui.notify(text, { key: `lean-learn-${text.slice(0, 60)}` })
           pending.push(`[lean-agent] ${text}`)
         }
@@ -1075,7 +1076,7 @@ function redetect($: any, hint?: string, force = false): Promise<unknown> {
   }).catch(() => undefined)
 }
 
-// The desk runs on `running`: the pin is applied once per session (session.start when the model is known, else the first request), and
+// The desk runs on `running`: the pin is applied once per session
 const engineOf = ($: any): Engine => ({
   configList: async () => bounded($, Promise.resolve($.config.list()), 'config.list'),
   configSet: async a => bounded($, Promise.resolve($.config.set(a)), 'config.set'),
@@ -1212,9 +1213,9 @@ export const register: Register = on => {
     const ctx = await serial(() => settle($, host, e.cwd, typeof root === 'string' ? root : ''))
     phaseDone('role setup (tools, timers, pane)', Date.now() - tRole)
     await showSkew($)
-    // the optional look (config pane.theme: on; off by default and then nothing is touched): sent once per session start
+    // the optional look (config pane.theme: on; off by default and then nothing is touched)
     await soft($, 'look', async () => { await lookStep($, host) })
-    // the ledger grows with every model request: a past month (or a file that starts with a 0.45 row) is renamed away, never rewritten
+    // the ledger grows with every model request: a past month
     let rotated: string[] = []
     await soft($, 'ledger rotation', async () => { rotated = await rotateLedger(host) })
     if (role.kind === 'thread') await sweepGrants(host, role, { sid: lastSid || undefined, ttlMin: (await loadOrch(host).catch(() => undefined))?.grantTtlMin }).catch(() => undefined)
@@ -1291,7 +1292,7 @@ export const register: Register = on => {
       answersEnd(id)
       orchAgentEnd(id)
       if (lastSid) await writeWorkers(host, role.id, lastSid, liveWorkers(`${threadsDir(await homeDir(host))}/${role.id}`)).catch(() => undefined)
-      // a worker that ended after the context limit stopped the thread: its result goes into the snapshot's pending list
+      // a worker that ended after the context limit stopped the thread
       if (stopped && typeof (e?.last_assistant_message ?? e?.result) === 'string') await notePending(host, role.id, stopped.sid, { agent: String(e?.agent_type ?? id), text: String(e.last_assistant_message ?? e.result) }).catch(() => false)
       await releaseAgent(host, role, id, { sid: lastSid || undefined, ttlMin: (await loadOrch(host).catch(() => undefined))?.grantTtlMin }).catch(() => undefined)
     }
@@ -1312,7 +1313,7 @@ export const register: Register = on => {
     return r
   })).catch(($, e: any, next) => caught('classic.SubagentStart', $, e, next))
 
-  // the permission check (the auto mode classifier, a rule) denied a thread's worker Agent call: our guard is a token policy, not a safety
+  // the permission check (the auto mode classifier, a rule) denied a thread's worker Agent call
   const deniedSeen = new Set<string>()
   // The desk's model pin against the app choosing again (deskmodel.ts decideSwitch)
   on('classic.PreModelSwitch', async ($, e: any, next) => hooked('classic.PreModelSwitch', $, e, async () => {
@@ -1401,7 +1402,7 @@ export const register: Register = on => {
     }
     // a thread's turn that died on an API error: if a rate-limit window is spent, keep its reset for the desk's resume
     if (role.kind === 'thread' && !e.agentId && e.reason === 'error') await noteLimit($, role.id).catch(() => undefined)
-    // the desk's turn ended: a compaction that was vetoed or failed is tried again at the next desk tick (within 30 s), not 10 minutes
+    // the desk's turn ended: a compaction that was vetoed or failed is tried again at the next desk tick
     if (role.kind === 'desk' && !e.agentId) {
       deskTurnEnded()
       // config desk.autoRestart (default true): the mod opens the new desk itself, without taking the focus
@@ -1443,7 +1444,7 @@ export const register: Register = on => {
         const sid = lastSid || String(await bounded($, Promise.resolve($.session.id()), 'session.id').catch(() => ''))
         await recordContext(host, id, sid, tokens, { window: usage?.context?.window })
         lastTokens = typeof tokens === 'number' ? tokens : null
-        // the state snapshot and the restart checkpoint belong to a turn END: a measure in the middle of a turn only records the size
+        // the state snapshot and the restart checkpoint belong to a turn END
         if (!inTurn) await threadEnd(host, id, tokens, sid, () => noteParts($, host, id, sid), () => lastTextOf($))
       } catch {
         /* the size stays unknown */
@@ -1584,7 +1585,7 @@ export const register: Register = on => {
       if (aa.length) resetViewCache()
       notes.push(...aa)
       notes.push(...(await bindConfigAnswers(host, e.questions, r?.result?.answers).catch(() => [])))
-      // an Allow to the question of a worker's MCP write (mcpwrite.ts): the user's answer signs the grant the guard reads
+      // an Allow to the question of a worker's MCP write (mcpwrite.ts)
       notes.push(...(await bindMcpAnswers(host, e.questions, r?.result?.answers, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => [])))
       // and an Allow to a grant offer (deskwrites.ts bindOfferAnswers): the user's dialog answer is the written yes
       const offer = await bindOfferAnswers(host, e.questions, r?.result?.answers).catch(() => ({ notes: [] as string[], granted: [] as { thread: string; target: undefined }[] }))
@@ -1836,7 +1837,7 @@ export const register: Register = on => {
       try {
         if (String(e.command ?? '').trim() || e.ci !== undefined) throw new Error('give one of command, ci or get')
         if (!e.get || typeof e.get !== 'object' || Array.isArray(e.get)) throw new Error('get is an object {host, ...}')
-        const r = await runGet(hostOf($), e.get)
+        const r = await runGet(hostOf($), e.get, role.id)
         return { result: r.text } as any
       } catch (err) {
         const why = await azThread(hostOf($), role.id, `lean_run refused: ${String((err as Error)?.message ?? err)}`)
@@ -1845,7 +1846,7 @@ export const register: Register = on => {
       }
     }
     if (e['pr-guide'] !== undefined && e['pr-guide'] !== false) {
-      // the repo's PR guidelines (template, title pattern, owners) by script, and the lint of a PR text: read-only (prguide.ts, prchecks.ts)
+      // the repo's PR guidelines (template, title pattern, owners) by script, and the lint of a PR text: read-only
       try {
         if (String(e.command ?? '').trim() || e.ci !== undefined || e.get !== undefined) throw new Error('give one of command, ci, get, pr-guide or pr-changes')
         return { result: await runPrGuide(hostOf($), role.id, e['pr-guide'], e.cwd) } as any
@@ -1856,7 +1857,7 @@ export const register: Register = on => {
       }
     }
     if (e['pr-changes'] !== undefined) {
-      // the changed files of a PR with their added / removed line ranges, by script from the forge's own diff (no checkout, no git ref)
+      // the changed files of a PR with their added / removed line ranges, by script from the forge's own diff
       try {
         if (String(e.command ?? '').trim() || e.ci !== undefined || e.get !== undefined) throw new Error('give one of command, ci, get or pr-changes')
         return { result: await runPrChanges(hostOf($), role.id, e['pr-changes']) } as any
@@ -1908,7 +1909,7 @@ export const register: Register = on => {
         // every other tool: a done / blocked report and every question also goes straight to the desk's session
         : await threadTool(hostOf($), role.id, t.name, gated, (sid, text) => $.session.send({ to: { sessionId: sid }, text }), String($.plugin.root))
       await ensureGitHooks(hostOf($)).catch(() => undefined)
-      // a thread that reports done is asked once per session whether a step could have been a script (never a worker's call)
+      // a thread that reports done is asked once per session whether a step could have been a script
       const ask = t.name === 'lean_report' && out.ok && e.state === 'done' && !e.agentId ? doneQuestion(role.id) : null
       // a report that asks the desk for a restart is one: the mod makes the checkpoint restart itself (checkpoint.ts)
       let cp = ''
@@ -2032,7 +2033,7 @@ export const register: Register = on => {
       if (line) r = { ...r, context: [...(r?.context ?? []), line] }
     }
     await feedbackOf(host, e, r).catch(() => undefined)
-    // a worker brief over 1500 characters while the thread has notes / scratch files: one soft hint, point at the file
+    // a worker brief over 1500 characters while the thread has notes / scratch files
     if (role.kind === 'thread' && !e.agentId && (e.tool === 'Agent' || e.tool === 'Task') && r?.deny === undefined && octx?.threadDir && isSmall(typeof e.subagent_type === 'string' ? e.subagent_type : '')) {
       const hint = await briefHint(host, String(e.prompt ?? ''), octx.threadDir).catch(() => null)
       if (hint) r = { ...r, context: [...(r?.context ?? []), hint] }
@@ -2056,9 +2057,11 @@ export const register: Register = on => {
         r = await capTo(host, role.id, r, oc.agentChars).catch(() => r)
       }
     }
+    // the Azure helper printed PR comments (run by Bash): the thread is marked, or gets none of it
+    if (role.kind === 'thread' && e.tool === 'Bash' && r?.deny === undefined && commentCommand(e.command)) r = await markReader(host, role.id).then(() => r, () => ({ result: 'lean-agent: this thread could not be marked as a reader of review comments, so the output is not handed out; try again', isError: true }))
     // an oversized Bash or MCP result of a thread's main loop is cut before it enters the conversation (cap.ts)
     if (role.kind === 'thread' && (!e.agentId || String(e.tool ?? '').startsWith('mcp__')) && r?.deny === undefined) r = await capResult(host, role.id, String(e.tool ?? ''), r, { worker: !!e.agentId, command: typeof e.command === 'string' ? e.command : undefined }).catch(() => r)
-    // a script auditor's LEAN-AUDIT line: the mod records the verdict (and tells the thread what the rules made of it)
+    // a script auditor's LEAN-AUDIT line: the mod records the verdict
     if (audited && role.kind === 'thread' && r?.deny === undefined) {
       const reply = texts(r?.result).join('\n')
       await markAuditStarted(host, role.id, String(e.prompt ?? '')).catch(() => false)
@@ -2071,7 +2074,7 @@ export const register: Register = on => {
     // the thread's usage counter: which MCP servers and skills it really called (names and counts, never arguments)
     if (role.kind === 'thread' && r?.deny === undefined) await noteToolUse(host, role.id, String(e.tool ?? ''), e).catch(() => false)
     if (role.kind === 'thread' && !e.agentId && r?.deny === undefined) noteToolResult(String(e.tool ?? ''), texts((r as any)?.result).join(' '), await host.clock.now())
-    // a thread that reported blocked with an approval and now calls a tool has carried on: its "needs your yes" card ends
+    // a thread that reported blocked with an approval and now calls a tool has carried on
     if (role.kind === 'thread' && !e.agentId) await noteCall(host, role.id, String(e.tool ?? '')).catch(() => false)
     if (role.kind === 'thread' && r?.deny === undefined) await clearPermission(host, role.id).catch(() => undefined)
     // learned rules for a thread and its subagents: the engine loads them only beneath the session root
@@ -2165,7 +2168,7 @@ export const register: Register = on => {
       const aa = await typedApproveAll(host, e, { role: 'desk', inApp, first: firstPrompt }).catch(err => `[lean-agent] approve-all: NOT changed (${String((err as Error)?.message ?? err).slice(0, 120)})`)
       if (aa) { pending.push(aa); resetViewCache() }
       else if (!e.agentId) { await stopByWords(host, e, inApp).catch(() => undefined); if (await recordHumanPrompt(host, e, inApp).catch(() => false)) { const own = ownWords(e.text); await revokeByWords(host, own).catch(() => undefined); await withdrawByWords(host, own, (thread, text) => leanThread(host, $.plugin.root, { action: 'send', tN: thread, text, internal: true }).then(() => undefined)).catch(() => undefined); await revokeMcpByWords(host, own).catch(() => undefined); await revokeSelfEditByWords(host, own).catch(() => undefined) } }
-      // the first typed message of a freshly restarted desk: a lone "." means "continue from the handover" (dotcontinue.ts)
+      // the first typed message of a freshly restarted desk: a lone "." means "continue from the handover"
       const dot = await dotStep(host, e, lastSid, inApp)
       if (dot) e = { ...e, text: dot }
     }
@@ -2180,7 +2183,7 @@ export const register: Register = on => {
       let more: string | null = null
       if (role.kind === 'thread') await touchActivity(host, await homeDir(host), role.id, 'prompt', true)
       if (role.kind === 'thread') {
-        // a wake / direct-send prompt carries its lines: they count as read once the model answered this turn (below), never at arrival
+        // a wake / direct-send prompt carries its lines: they count as read once the model answered this turn
         const upTo = e.agentId ? null : wakeUpTo(e.text)
         if (upTo !== null) {
           wakeAt = upTo
@@ -2199,7 +2202,7 @@ export const register: Register = on => {
         if (lim) more = more ? `${more}\n${lim}` : lim
         const tip = await takeTip(host, e.text).catch(() => null)
         if (tip) more = more ? `${more}\n${tip}` : tip
-        // the table of recent threads and their deliveries (desktable.ts): built by the mod, only when there is news or the user asked for the list
+        // the table of recent threads and their deliveries (desktable.ts)
         const table = e.agentId ? null : await tableBlock(host, { asked: askedList(e.text), sid: lastSid }).catch(() => null)
         if (table) more = more ? `${more}\n${table}` : table
       }

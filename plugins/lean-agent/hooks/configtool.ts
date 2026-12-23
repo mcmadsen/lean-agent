@@ -217,7 +217,7 @@ async function makeOffer(h: Host, key: string, op: 'set' | 'unset', value: unkno
   await h.store.set(OFFERS, [...all, rec].slice(-5))
   return rec
 }
-// the user's own typed words this session that name the key (a slash command in the chat box counts, a shell line never reaches the mod)
+// the user's own typed words this session that name the key
 async function typedQuote(h: Host, e: Entry): Promise<string | null> {
   const prompts = await recentPrompts(h)
   const names = allSpellings(e).map(s => s.toLowerCase())

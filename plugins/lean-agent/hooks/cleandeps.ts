@@ -45,7 +45,7 @@ async function ignoredDirs(h: Host, wt: string): Promise<string[] | null> {
   return String(r.stdout ?? '').split('\n').map(l => l.trim()).filter(l => l.endsWith('/')).map(l => l.slice(0, -1))
 }
 
-// days since anything in the worktree besides its dependency folders and .git was modified, or the last commit: null = not known
+// days since anything in the worktree besides its dependency folders and .git was modified, or the last commit
 export async function worktreeIdleOk(h: Host, wt: string, days: number): Promise<{ ok: boolean; why: string }> {
   const d = quietDays(days)
   const now = await h.clock.now()

@@ -224,7 +224,7 @@ export const remotesWork: Work = async (h, ctx, args) => {
   return r
 }
 
-// 1.0.70: Learn from PRs (the pane's button): what is new in the user's last merged PRs, by script; the mod starts the threads from `data` (prlearn.ts startLearn)
+// 1.0.70: Learn from PRs (the pane's button): what is new in the user's last merged PRs, by script
 export const prlearnWork: Work = (h, ctx) => collectLearn(h, ctx.progress)
 
 export const WORK: Record<string, Work> = { prlearn: prlearnWork, cleanscan: cleanscanWork, cleanrun: cleanrunWork, worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork, remotes: remotesWork }

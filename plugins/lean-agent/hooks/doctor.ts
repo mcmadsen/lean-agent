@@ -82,7 +82,7 @@ const asObj = (v: unknown): Record<string, any> => (v && typeof v === 'object' &
 
 // ---- install: desk folder, opener script, launch agent, trust
 export type FixOut = { lines: string[] }
-// why a desk pin was replaced, said only as far as it is known: the user's own config.json desk.model, the old default (sonnet / high,
+// why a desk pin was replaced, said only as far as it is known
 async function pinCause(h: Host, home: string, before: { model?: string; effort?: string }): Promise<string> {
   if (await deskModelConfigured(h, home)) return ', config.json desk.model'
   if (before.model === 'opus' && before.effort === 'high') return `, 1.0.10 and 1.0.11 pinned opus; the desk is on ${DESK_DEFAULT.model} again (opus needs your approval: the desk asks)`
@@ -123,7 +123,7 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
     await mkdirp(h, `${leanDir(home)}/desk`)
     await writeJson(h, `${leanDir(home)}/desk/pinned.json`, { at: await h.clock.now(), model: want.model, effort: want.effort })
   }
-  // an older setup's pin (the opus pin 1.0.10 and 1.0.11 wrote) is replaced by today's (sonnet / high, or the user's config.json `desk`)
+  // an older setup's pin (the opus pin 1.0.10 and 1.0.11 wrote) is replaced by today's
   const was = pinned && typeof before?.model === 'string' && before.model && before.model !== want.model ? ` (was ${before.model} / ${typeof before.effort === 'string' ? before.effort : 'no effort'}: updated${await pinCause(h, home, before)})` : ''
   lines.push(pinned ? `desk pinned to ${want.model} / effort ${want.effort}${was}` : 'desk .claude/settings.json does not parse: model not pinned, fix the file by hand')
   const opened = await mergeAdditionalDirectory(h, `${deskDir(home)}/.claude/settings.json`, leanDir(home))
@@ -265,11 +265,11 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   if (!rows.fix.length) out.push('ok   no session on an unexpected model today')
   // opus is the expensive model: a share over OPUS_SHARE_FIX percent of the last 7 days' spend is a FIX row naming the threads on it
   const os = await opusShare(h).catch(() => null)
-  // Only a thread that is ON opus now is something to fix: once none is, the share is history (a note, not a FIX that stays for 7 days)
+  // Only a thread that is ON opus now is something to fix: once none is, the share is history
   if (os && os.total > 0 && os.pct > OPUS_SHARE_FIX && os.now.length) row(false, `opus is ${Math.round(os.pct)}% of usage tokens: threads ${os.now.join(', ')} run on opus now (last 7 days, ${fmtTokens(os.tokens)} of ${fmtTokens(os.total)}; opus needs your approval at the desk, so start new work on sonnet)`)
   else if (os && os.total > 0 && os.pct > OPUS_SHARE_FIX) out.push(`note opus was ${Math.round(os.pct)}% of the last 7 days' usage tokens (${fmtTokens(os.tokens)} of ${fmtTokens(os.total)}); no thread runs on opus now (the desk or a worker used it, or a thread that is closed): nothing to fix`)
   else if (os && os.total > 0) out.push(`ok   opus is ${Math.round(os.pct)}% of the last 7 days' spend`)
-  // stale worktree registry entries, worktrees safe to prune, worktrees of closed threads: git per worktree, so only when asked for
+  // stale worktree registry entries, worktrees safe to prune, worktrees of closed threads
   if (sf ? sf.jobLine : jobHealth()) out.push(`note ${sf ? sf.jobLine : jobHealth()}`)
   out.push(...(await worktreeRows(h, o.heavy === true)), ...(await spaceRows(h)))
   out.push(...(await cleanupRows(h)))
@@ -293,7 +293,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   const wtp = await worktreeProjects(h).catch(() => [])
   if (wtp.length) for (const w of wtp) out.push(`FIX  project ${w.name} (${w.path}) is a git worktree${w.of ? ` of ${w.of}` : ''} (${w.why}), not a project: unregister it with lean_thread project-remove ${w.name} (no file is deleted)`)
   else out.push('ok   no project entry is a git worktree')
-  // the learned review checklist: 0.45 lessons not imported (FIX), else the store's size, last import and dropped lines
+  // the learned review checklist: 0.45 lessons not imported
   for (const name of Object.keys(asObj(await readJson<unknown>(h, `${leanDir(home)}/projects.json`, {}))).sort()) {
     for (const l of await lessonLines(h, name).catch(() => [] as string[])) {
       if (l.startsWith('WARN: ')) row(false, l.slice(6))
@@ -487,7 +487,7 @@ export async function tidyLegacy(h: Host, force = false): Promise<string[]> {
     lines.push(`0.45 leftovers moved to ${LEGACY}: ${moved.join(', ')}`)
     await writeJson(h, `${lean}/tidy.json`, { v: TIDY_VERSION, moved: [...(Array.isArray(done.moved) ? done.moved : []), ...moved] })
   }
-  // 0.45's review lessons (library/<project>/cards.json, review-learned.json): copied to legacy-0.45/lessons-<project>/
+  // 0.45's review lessons (library/<project>/cards.json, review-learned.json)
   const les = await importLegacyLessons(h).catch(() => ({ lines: [] as string[], retry: true }))
   lines.push(...les.lines)
   const idx = await legacyIndex(h).catch(() => '')

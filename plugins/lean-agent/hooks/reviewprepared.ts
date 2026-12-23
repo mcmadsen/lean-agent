@@ -60,7 +60,7 @@ export async function lastPrepared(h: Host, thread: string, head: string): Promi
 export async function wasReset(h: Host, thread: string, head: string): Promise<boolean> {
   return isThread(thread) && Object.values(await load(h, thread)).some(s => s?.older?.some(p => p.head === head))
 }
-// the areas a record of this head must cover: the last prepare's (an older lean-agent's prepare left only the head-keyed list)
+// the areas a record of this head must cover: the last prepare's
 export async function requiredAreas(h: Host, thread: string, project: string, head: string): Promise<{ areas: string[]; last: Prepared | null }> {
   const last = await lastPrepared(h, thread, head)
   if (last) return { areas: last.areas, last }

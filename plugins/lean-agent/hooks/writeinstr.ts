@@ -33,7 +33,7 @@ export function typedApproval(text: string): { approve: boolean; always: boolean
   return { approve: true, always: new RegExp(`(?<![\\w-])(${alt(ALWAYS_WORDS)})(?![\\w-])`, 'i').test(t) }
 }
 
-// the user's own words that take a grant back (deskwrites.ts revokeByWords): "stop writes", "revoke", "revoke tN", "no more writes"
+// the user's own words that take a grant back (deskwrites.ts revokeByWords)
 export const REVOKE_WORDS = ['stop writes', 'stop the writes', 'stop writing', 'revoke', 'no more writes', 'no more replies', 'cancel the writes']
 export const REVOKE_COMMANDS = ['/lean-agent:revoke']
 

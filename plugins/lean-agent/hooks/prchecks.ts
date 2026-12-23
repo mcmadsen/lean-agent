@@ -169,7 +169,7 @@ export async function createChecks(h: Host, a: CreateIn): Promise<CreateOut> {
   return { ok: true, draft, notes, ...out }
 }
 
-// `lean_run {pr-guide: true | {title, body}}`: the repo's guidelines, and the lint of a PR text when one is given (no push, no forge)
+// `lean_run {pr-guide: true | {title, body}}`: the repo's guidelines, and the lint of a PR text when one is given
 export async function runPrGuide(h: Host, thread: string, input: unknown, cwd: unknown): Promise<string> {
   const home = await homeDir(h)
   const t = await readJson<{ project?: string }>(h, `${threadsDir(home)}/${thread}/thread.json`, {}).catch(() => ({}) as { project?: string })

@@ -374,7 +374,7 @@ export async function taskMode(h: Host, root: string, name: string, task: string
   const model = o.model || 'sonnet'
   const cap = Math.min(Math.max(o.maxUsd ?? TASK_CAP_USD, 0.05), 5)
   const m = await meterOf(h, cap * 2 + 0.1)
-  // read-only is enforced by the tool list, not by a permission rule (--allowedTools only pre-approves): no --tools, no task mode
+  // read-only is enforced by the tool list, not by a permission rule (--allowedTools only pre-approves)
   if (!m.has.has('--tools')) return { ok: false, text: 'task mode needs `claude --tools` (to keep both runs read-only): this claude does not list it' }
   const keys = await installedKeys(h)
   const effort = m.has.has('--effort') ? ['--effort', 'high'] : []
@@ -383,7 +383,7 @@ export async function taskMode(h: Host, root: string, name: string, task: string
   // the same prompt for both (it never starts with "/", so a task is never a slash command)
   const prompt = `Read-only task about the repository at ${p.path} (use absolute paths; never cd):\n${task}`
   const clean = await claude(h, m, 'clean task', p.path, run(off, prompt), { env: { CLAUDE_CODE_PLUGIN_DIRS: '' }, timeoutMs: 600_000, max: cap })
-  // a run that hit its turn or budget limit, or answered nothing, is no answer: no judge, no verdict (and no second run to pay for
+  // a run that hit its turn or budget limit, or answered nothing, is no answer: no judge, no verdict
   const why = (c: Call | null, label: string) => (!c?.out ? `the ${label} run gave no result` : c.out.error ? `the ${label} run stopped: ${c.out.error}` : !c.out.text.trim() ? `the ${label} run gave no answer` : '')
   const refuse = (bad: string[]) => ({ ok: false, text: `task mode needs both runs to answer: ${bad.map(scrub).join('; ')} (cost so far $${m.cost.toFixed(3)}; raise maxTurns or maxUsd, or pick a smaller task)` })
   if (why(clean, 'clean')) return refuse([why(clean, 'clean'), ...m.skipped])
@@ -441,7 +441,7 @@ export async function taskMode(h: Host, root: string, name: string, task: string
 export async function compare(h: Host, root: string, i: { project?: string; mode?: string; task?: string; model?: string; maxUsd?: number }, who: 'desk' | 'thread', scope = who === 'desk' ? 'desk' : ''): Promise<{ ok: boolean; text: string }> {
   const mode = i.mode || 'overhead'
   if (mode === 'history') return { ok: true, text: await historyText(h, i.project || undefined) }
-  // a comparison on opus (or any model that is not haiku or sonnet) costs the user's money: never without their approval at the desk
+  // a comparison on opus (or any model that is not haiku or sonnet) costs the user's money
   if (i.model && isExpensiveModel(i.model) && !(await modelAllowed(h, scope, i.model))) {
     const what = `compare asked for model ${i.model.slice(0, 40)}`
     if (scopeOk(scope)) await addRequest(h, { thread: scope, model: i.model, reason: what, action: 'compare', origin: 'guard', asked: true }).catch(() => undefined)

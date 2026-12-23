@@ -61,7 +61,7 @@ export const markDefaults = (lines: string[], dk: unknown): string[] => {
 }
 
 const DONE = ['Merged', 'Done', 'Closed', 'Resolved']
-// the state after the merge: the configured one when the type has it (else `note` says so), else the first of DONE the type has
+// the state after the merge: the configured one when the type has it
 export function doneState(cfg: any, type: string, states: readonly string[] | null | undefined): { state: string; set?: true; note?: string } | { why: string } {
   if (!states?.length) return { why: 'the states of its type could not be read' }
   const c = wiCfg(cfg, 'mergedState')

@@ -31,7 +31,7 @@ import { openNewThread, openThreadPane } from './panelinks'
 import { notifyTick } from './notify'
 import { agentsSnapshot } from './agentsnap'
 import { warmUsage } from './stats'
-// grantModelApproval is called from here and from nowhere else: only the user's press in this pane approves an expensive model
+// grantModelApproval is called from here and from nowhere else
 import { denyRequest, grantModelApproval, removeRequest } from './expensive'
 import type { ModelRequest } from './expensive'
 // answerAction is called from here and from the desk's AskUserQuestion hook (bindAnswers) and from nowhere else
@@ -163,7 +163,7 @@ export function makeDecisions(env: DecideEnv) {
   const approveWriteStanding = (a: ActionView) =>
     twoStep(`action:standing:${a.id}`, async () => {
       resetViewCache()
-      // a request already approved once (the plain Approve, in the dialog): the first answer wins, so it is sent once as approved and NO 24 h approval is made
+      // a request already approved once (the plain Approve, in the dialog)
       const already = a.state === 'approved'
       const said = already ? { ok: true, text: '' } : await answerAction(host, a.id, 'approve', 'pane', tellAction, true)
       if (!said.ok) {
@@ -233,7 +233,7 @@ export function makeDecisions(env: DecideEnv) {
       sayModel(out.text, !out.ok)
       tell()
     })
-  // ---- covered replies in their hold window (sendhold.ts): Send now sends the exact text at once, Cancel drops it and tells the thread no ----
+  // ---- covered replies in their hold window (sendhold.ts)
   const holdNow = (id: string) => async () => {
     resetViewCache()
     await sendHeldNow(host, id)
@@ -282,7 +282,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     }
   })).catch(($: any, e: any, next: any) => caught('command.run:lean-agent-setup', $, e, next))
 
-  // /lean-agent-feedback [notes]: ONE anonymised export file, written by the mod (no model turn, no network, never posts); any role
+  // /lean-agent-feedback [notes]: ONE anonymised export file, written by the mod
   on('command.run', { command: 'lean-agent-feedback' }, async ($: any, e: any, next: any) => hooked('command.run:lean-agent-feedback', $, e, async () => {
     try {
       const o = await askJob(hostOf($), { root: String($.plugin.root), version: VERSION, kind: 'export', args: { root: String($.plugin.root), version: VERSION, notes: typeof e?.args === 'string' ? e.args : undefined }, reuse: false })
@@ -680,7 +680,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // the presses that decide something live once, above (makeDecisions): the same code runs from a thread's own pane
     const { approveModel, denyModel, onSonnet, dismissModel, approveWrite, approveWriteStanding, revokeStanding, revokeWritten, selfEditPress, retryPress, revokeSelfEditPress, revokeRulePress, denyWrite, holdNow, holdCancel } = makeDecisions({ host, root: $.plugin.root, say: sayModel, tell, twoStep })
     const reopen = (id: string) => act(`reopen ${id}`, () => leanThread(host, $.plugin.root, { action: 'reopen', tN: id }))
-    // a script the auditor judged adopt that the mod's rules did not adopt on their own: the user's two presses decide
+    // a script the auditor judged adopt that the mod's rules did not adopt on their own
     const armKey = (w: { name: string; sha: string; update?: string }, verdict: 'adopt' | 'reject') => `script:${verdict}:${w.name}:${w.update ?? ''}:${w.sha.slice(0, 12)}`
     const scriptDecide = (w: { name: string; sha: string; update?: string }, verdict: 'adopt' | 'reject') =>
       twoStep(armKey(w, verdict), async () => {
@@ -832,7 +832,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       ))
     }
-    // ---- covered replies in their hold window (sendhold.ts): the exact text, the countdown, Send now and Cancel ----
+    // ---- covered replies in their hold window (sendhold.ts)
     const holdsOf = (id: string) => (v?.holds ?? []).filter(x => x.thread === id)
     const holdRows = (id: string) =>
       holdsOf(id).map(x => (
@@ -890,7 +890,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       </Box>
     ))
 
-    // ---- the user's standing delivery rules (deliverrule.ts): one grey line each, "overwrite plan.md in Downloads without asking (typed by you)", and Revoke ----
+    // ---- the user's standing delivery rules (deliverrule.ts)
     const dr = v?.deliverRules ?? []
     const deliverRulesRows: any[] = dr.map(r => (
       <Box key={`dr-${r.id}`} flexWrap="wrap" columnGap={1}>
@@ -1343,7 +1343,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       await patchUi($, u => ({ ...u, open: { ...u.open, health: true } }))
       tell()
     }
-    // scheduled scripts and threads (schedule.ts): read-only rows; every approval about them is asked at the desk, never here
+    // scheduled scripts and threads (schedule.ts): read-only rows
     const schedItems = (v?.schedules ?? []).map(r => <Text key={`sched-${r.key}`} color={['failed', 'paused', 'asking'].includes(r.state) ? 'warning' : undefined} dimColor={r.state === 'ok'}>{`${r.line}${r.state === 'asking' ? ' · the desk asks you' : r.state === 'paused' || r.state === 'failed' ? ' · ask the desk to resume or remove it' : ''}`}</Text>)
     const group = (key: string, heading: string, items: any[], extra: any[] = []) =>
       items.length > 0 ? (
@@ -1377,7 +1377,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const lastErrorShown = !!lastError && !errors.includes(lastError) && notice !== lastError
     const headerOpen = isOpen(ui, 'header', false)
     const winShown = !!v?.window && (!winGone || showHidden)
-    // above its limit the desk's own figure comes right after the name ("lean-agent · desk 230k of 200k - Restart desk · 1.2M tokens ..."), so a narrow line cuts the usage, not the warning
+    // above its limit the desk's own figure comes right after the name
     const deskBit = ctx > 0 && limit > 0 ? (ctx >= limit ? `desk ${kTokens(ctx)} of ${kTokens(limit)} - Restart desk` : `desk ${kTokens(ctx)}/${kTokens(limit)}`) : ''
     const restBits = [foldedText(v?.spend), winShown && winPct !== undefined ? `${winLabel.split(/\s+/)[0] || 'window'} ${winPct}%` : '']
     const foldedBits = (ctx > 0 && limit > 0 && ctx >= limit ? ['lean-agent', deskBit, ...restBits] : ['lean-agent', ...restBits, deskBit]).filter(Boolean)
@@ -1471,7 +1471,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           )}
         </Box>
       )
-    // the approve-all window (approveall.ts): always visible while it is on; one press stops it (it only takes power away)
+    // the approve-all window (approveall.ts): always visible while it is on; one press stops it
     const stopApproveAll = async () => {
       const was = await stopWindow(host, 'the pane\'s Stop button')
       resetViewCache()

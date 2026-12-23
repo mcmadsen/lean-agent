@@ -43,7 +43,7 @@ export const retireText = (i: DropInfo) => (i.retire?.length ? `; retire candida
 export const dropText = (names: string[], what: 'rule' | 'script rule' = 'rule', tail = true, info?: DropInfo | null) => `${names.length} ${what} line(s) dropped by the size cap: ${names.join(', ')}${info ? ` (${capText(info)}${retireText(info)})` : ''}${tail ? ' (the recipe skills still list them; shorten the rule: learn --trim)' : ''}`
 export const droppedText = (names: string[], info?: DropInfo | null) => dropText(names, 'rule', true, info)
 export const scriptDropText = (names: string[], info?: DropInfo | null) => dropText(names, 'script rule', true, info)
-// doctor: one row per registered project that has script rule lines the caps dropped (its own row, not a glob-cap row)
+// doctor: one row per registered project that has script rule lines the caps dropped
 export async function droppedScriptRows(h: Host): Promise<string[]> {
   const home = await homeDir(h)
   const projs = await readJson<Record<string, unknown>>(h, `${leanDir(home)}/projects.json`, {})
@@ -548,7 +548,7 @@ export async function checkRules(h: Host, project: string, maxExplorers = MAX_EX
   return { lines, over }
 }
 
-// Rule files of registered projects whose `paths:` has a pattern past the glob caps (never matches, so the rule never loads); for doctor
+// Rule files of registered projects whose `paths:` has a pattern past the glob caps
 export async function overCapGlobs(h: Host): Promise<string[]> {
   const home = await homeDir(h)
   const projs = await readJson<Record<string, unknown>>(h, `${leanDir(home)}/projects.json`, {})

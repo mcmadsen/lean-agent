@@ -21,7 +21,7 @@ const one = (s: string, n = ITEM_TEXT_MAX) => {
 
 export type OpenItem = { id: string; text: string; since: number; approval: string; kind: 'ask' | 'report' }
 const isMine = (r: DeskRec, id: string) => r.from === id && (r.kind === 'report' || r.kind === 'ask') && !(r as { mod?: boolean }).mod
-// the thread's last record that is not its own `waiting` report: an ask or a blocked report is the open item, anything else is none
+// the thread's last record that is not its own `waiting` report
 export function openItemOf(recs: DeskRec[], id: string): { item: OpenItem | null; last: DeskRec | undefined } {
   const mine = recs.filter(r => isMine(r, id) && r.state !== 'waiting')
   const last = mine[mine.length - 1]

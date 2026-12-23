@@ -79,7 +79,7 @@ export function parseLinked(porcelain: string): Linked[] {
   return out
 }
 
-// What the thread that owns an entry is: its recorded state (open, parked, closing, closed), `gone` when its folder no longer exists,
+// What the thread that owns an entry is: its recorded state
 export async function ownerState(h: Host, home: string, id: string): Promise<string> {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return 'unreadable'
   const file = `${threadsDir(home)}/${id}/thread.json`
@@ -112,7 +112,7 @@ async function doRegister(h: Host, o: RegInput): Promise<RegResult> {
   const real = await realPath(h, o.path)
   const base = `${o.project}/${o.branch}`
   const notes: string[] = []
-  // the same worktree under ANY key (its branch may have changed since): another thread's, not shared, is taken over only when that
+  // the same worktree under ANY key (its branch may have changed since)
   let sharedPath = false
   const replaced: string[] = []
   const formerOwners: string[] = []
@@ -181,7 +181,7 @@ export async function registerOwn(h: Host, home: string, o: { project: string; p
   return setup ? { ...r, text: `${r.text}\n${setup}`, setup } : r
 }
 
-// the setup state of a worktree (wtsetup.ts): written on the registry entries whose path is `path`; nothing else changes
+// the setup state of a worktree (wtsetup.ts): written on the registry entries whose path is `path`
 export const recordSetup = (h: Host, path: string, rec: unknown): Promise<void> =>
   serial(async () => {
     const home = await homeDir(h)

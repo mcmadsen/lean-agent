@@ -19,7 +19,7 @@ export const NAMED_FIELDS: FieldDef[] = [
   { name: 'priority', ref: 'Microsoft.VSTS.Common.Priority', kind: 'int', max: 4, doc: 'priority 1 to 4' },
   { name: 'severity', ref: 'Microsoft.VSTS.Common.Severity', kind: 'severity', max: 20, doc: 'severity 1 to 4, or critical | high | medium | low (a bug)' },
 ]
-// the allow-list of the generic `fields` map: documented, plain value fields of the standard processes (https://learn.microsoft.com/en-us/azure/devops/boards/work-items/guidance/work-item-field)
+// the allow-list of the generic `fields` map: documented, plain value fields of the standard processes
 export const SAFE_FIELDS: FieldDef[] = [
   { name: 'Microsoft.VSTS.Scheduling.StoryPoints', ref: 'Microsoft.VSTS.Scheduling.StoryPoints', kind: 'number', max: 1000, doc: 'story points (Agile, Scrum)' },
   { name: 'Microsoft.VSTS.Scheduling.Effort', ref: 'Microsoft.VSTS.Scheduling.Effort', kind: 'number', max: 10_000, doc: 'effort (Scrum)' },
@@ -56,7 +56,7 @@ export const htmlOf = (text: string): { html: string; converted: boolean } | { e
   return { html: paras.map(p => `<div>${p.split('\n').map(l => esc(l.trim())).join('<br>')}</div>`).join(''), converted: true }
 }
 
-// an iteration or area path: backslash separated, the project name first (the project's own spelling), no part Azure DevOps forbids
+// an iteration or area path: backslash separated, the project name first
 export const pathOf = (value: string, project: string, what: 'iteration' | 'area'): { path: string } | { error: string } => {
   const raw = value.trim().replace(/\//g, '\\').replace(/^\\+/, '').replace(/\\+$/, '')
   const parts = raw.split('\\').map(p => p.trim())

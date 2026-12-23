@@ -91,7 +91,7 @@ export async function applyFeedback(h: Host, ctx: FbCtx, fb0: Feedback): Promise
       gaps++
     }
   }
-  // what a worker says to remember goes to the one memory store (memory.ts), as a fact of its thread (else its project)
+  // what a worker says to remember goes to the one memory store (memory.ts), as a fact of its thread
   const scope = /^t\d+$/.test(ctx.thread ?? '') ? `thread:${ctx.thread}` : slugOk(ctx.project) ? `project:${ctx.project}` : ''
   let remembered = 0
   if (scope) for (const r of fb.remember) if ((await addItem(h, home, { text: String(r.text ?? '').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX), scope, kind: 'fact', source: 'script' }, { role: 'desk' }).catch(() => ({ ok: false }))).ok) remembered++

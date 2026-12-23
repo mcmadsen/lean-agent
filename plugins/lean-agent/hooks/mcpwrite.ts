@@ -239,7 +239,7 @@ export const dropMcpWriteGrants = async (h: Host, thread: string): Promise<unkno
   await clearGuardRefusal(h, thread)
   return revokeMcpWrite(h, { thread }, 'thread closed').catch(() => undefined)
 }
-// the user typed "stop writes" / "revoke" (or /lean-agent:revoke): a thread named (tN) loses its MCP grants, else all of them
+// the user typed "stop writes" / "revoke" (or /lean-agent:revoke): a thread named
 export async function revokeMcpByWords(h: Host, text: string): Promise<number> {
   if (!revokeIn(text)) return 0
   const threads = [...new Set([...text.matchAll(/(?<![\w-])t\d{1,9}(?![\w-])/gi)].map(m => m[0].toLowerCase()))]

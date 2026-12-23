@@ -684,7 +684,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     ),
   })
 
-  // ---- 8. HEALTH ---- this thread only: quiet grey when nothing is wrong, highlighted (amber, red for a real blocker) only with a fix
+  // ---- 8. HEALTH ---- this thread only: quiet grey when nothing is wrong, highlighted
   const wtGone = !!d.worktree && !d.worktree.exists
   const fixNodes: any[] = []
   const fixRow = (key: string, text: string, color?: string) =>

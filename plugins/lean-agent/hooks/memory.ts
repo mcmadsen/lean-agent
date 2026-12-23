@@ -25,7 +25,7 @@ export const RETIRED_KEPT = 40
 export const tok = (s: string): number => Math.ceil(s.length / 4)
 export const INDEX_KINDS: readonly Kind[] = ['rule', 'preference', 'correction']
 
-// who is asking: the user at the prompt, the desk, or a thread (a thread may only remember for itself, its project or a task)
+// who is asking: the user at the prompt, the desk, or a thread
 export type Ctx = { role: 'desk' | 'thread'; id?: string; project?: string; tasks?: string[]; projects?: string[] }
 export type FullCand = { id: string; text: string; why: string }
 // a refused add because the scope is full: everything the desk needs to ask

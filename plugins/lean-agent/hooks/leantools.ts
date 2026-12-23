@@ -77,7 +77,7 @@ export const THREAD_SPAWN_ENV: Record<string, string> = { [CONNECTORS_ENV]: THRE
 export const threadSpawnEnv = (connectors = false): Record<string, string> => ({ ...THREAD_SPAWN_ENV, [CONNECTORS_ENV]: connectors ? 'true' : 'false' })
 // 1.0.68: unless config threads.remoteControl is on, a user-wide remoteControlAtStartup must not register each thread session as a remote session no close removes
 export const REMOTE_OFF = { remoteControlAtStartup: false } as const
-// ONE merged `--settings`: `connectors` null = the user's own refusal (no env), `remote` true = threads.remoteControl on
+// ONE merged `--settings`: `connectors` null = the user's own refusal
 export const threadSpawnArgv = (connectors: boolean | null = false, remote = false): string[] => {
   const s = { ...(connectors === null ? {} : { env: threadSpawnEnv(connectors) }), ...(remote ? {} : REMOTE_OFF) }
   return Object.keys(s).length ? ['--settings', JSON.stringify(s)] : []
@@ -99,7 +99,7 @@ export async function userDisablesConnectors(h: Host, home: string): Promise<boo
   }
 }
 
-// `mcp`: the project's profile.mcp (profile.ts), `extraDeny`: tools the user dropped (config.json tools.thread.drop style names)
+// `mcp`: the project's profile.mcp (profile.ts), `extraDeny`: tools the user dropped
 export function threadSettings(opts: { mcp?: string[]; extraDeny?: string[] } = {}): ToolsSettings {
   const keep = (t: string) => {
     const s = serverOf(t)
