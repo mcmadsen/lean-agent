@@ -55,8 +55,8 @@ const titles = (l: Remote[], max: number): string => {
   const s = [...by].map(([n, c]) => `"${n}"${c > 1 ? ` (${c})` : ''}`)
   return s.slice(0, max).join(', ') + (s.length > max ? `, ${s.length - max} more` : '')
 }
-// '' when no remote session is recorded: the caller says the general sidebar line
-export const remoteNote = (l: Remote[] = []): string => l.length ? `Remote Control registered ${l.length} session${l.length > 1 ? 's' : ''} of this thread, the likely reason the Claude app's sidebar still shows ${titles(l, 5)}; claude rm does not end ${l.length > 1 ? 'them: archive them' : 'it: archive it'} by hand there or on claude.ai/code` : ''
+// '' when no remote session is recorded: nothing to say about claude.ai/code
+export const remoteNote = (l: Remote[] = []): string => l.length ? `Remote Control registered ${l.length} session${l.length > 1 ? 's' : ''} of this thread (${titles(l, 5)}), which claude rm does not end: if claude.ai/code still lists ${l.length > 1 ? 'them, archive them' : 'it, archive it'} there by hand` : ''
 
 const LINES = 100
 export const listedFile = (home: string) => `${leanDir(home)}/remote-listed.json` // { at }: the last listing; the doctor counts only threads closed after it
@@ -99,7 +99,7 @@ export async function remoteList(h: Host, self = ''): Promise<{ headline: string
   const headline = remotes.length ? `${remotes.length} remote session(s) of ${n} closed thread(s)` : 'no remote session of a closed thread found'
   return { headline, remotes, text: [
     headline + (failed ? `; the transcripts of ${failed} thread(s) could not be read` : ''),
-    ...(remotes.length ? ['Registered by Remote Control; whether one was archived since is not known here. The desk and open threads are left out; nothing was changed. lean-agent cannot archive them (Claude Code has no command for it): archive them by hand in the Claude app or on claude.ai/code.'] : []),
+    ...(remotes.length ? ['Registered by Remote Control; whether one was archived since is not known here. The desk and open threads are left out; nothing was changed. lean-agent cannot archive them (Claude Code has no command for it): archive by hand those claude.ai/code still lists. A row of a closed thread in the desktop app\'s own list is most likely a local terminal session, not one of these: the reported way to hide those is to untick Terminal sessions (the list\'s filter or Group and sort icon, Show).'] : []),
     ...rows.slice(0, LINES), ...(rows.length > LINES ? [`${rows.length - LINES} more line(s): the job's file has all`] : []),
   ].join('\n') }
 }

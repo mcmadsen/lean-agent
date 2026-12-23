@@ -1264,7 +1264,7 @@
       "id": "thread-no-leftover-remote-session",
       "title": "A thread session does not register as a Remote Control session unless threads.remoteControl is on, and the ones that exist are named",
       "area": "thread",
-      "why": "With the user-wide remoteControlAtStartup on, every start and copy left a row in the Claude app's sidebar that no close removes.",
+      "why": "With the user-wide remoteControlAtStartup on, every start and copy left a session on claude.ai/code that no close removes.",
       "owner": ["hooks/leantools.ts", "hooks/threads.ts", "hooks/remotesessions.ts"],
       "severity": "must",
       "checks": [

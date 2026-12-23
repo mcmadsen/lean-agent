@@ -561,7 +561,7 @@ async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: s
   if (o.old && o.old !== o.sid && (await threadsConfig(h, home)).removeOld) {
     const c = rows ? await cleanOld(h, home, t, rows).catch((e: unknown) => String((e as Error)?.message ?? e).slice(0, 120)) : 'claude agents could not be listed'
     const left = typeof c === 'string' ? [`stays in the app's list: ${c}`] : c.left
-    if (typeof c !== 'string' && c.removed) notes.push(rmText(c.removed, c.side))
+    if (typeof c !== 'string' && c.removed) notes.push(rmText(c.removed) + (c.side ? `. ${c.side}` : ''))
     for (const l of left) notes.push(`old session ${l}`)
     if (left.length) t.oldLeft = left
     else delete t.oldLeft
@@ -816,7 +816,7 @@ async function followCopy(h: Host, home: string, t: Thread, copy: string, rows: 
   if ((await threadsConfig(h, home)).removeOld) {
     swept = ''
     const c = await cleanOld(h, home, t, rows, await currentSids(h, home)).catch(() => null)
-    if (c?.removed) swept += `; ${rmText(c.removed, c.side)}`
+    if (c?.removed) swept += `; ${rmText(c.removed)}${c.side ? `. ${c.side}` : ''}`
     if (c?.left.length) swept += `; old session ${(t.oldLeft = c.left).join('; old session ')}`
   }
   return `; the old session still ran, so the CLI started a copy: ${t.id} now follows session ${copy.slice(0, 8)} (generation ${t.gen})${listed && listed !== sessionName(t.id, t.title, t.gen) ? `, which the app may list as "${listed.slice(0, 60)}": Claude Code cannot rename a background session` : ''}${swept}`
@@ -1651,12 +1651,12 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           // Take the stopped session out of the app's list when the CLI can (`claude rm`: it keeps the conversation and never discards
           if (t.sid && row) {
             const rm = await removeSession(h, home, { id, sid: t.sid, current: '', row, wts: wtsOf(t) }) // (current '': its own session, on purpose)
-            outcome += rm.removed ? ` and removed from the background session list (\`claude agents\`); its conversation is kept${far ? '' : `. ${SIDEBAR}`}` : `; the app keeps stopped sessions in its list (${rm.refused ? `claude rm: ${rm.refused}` : rm.skipped})`
+            outcome += rm.removed ? ` and removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}` : `; the app keeps stopped sessions in its list (${rm.refused ? `claude rm: ${rm.refused}` : rm.skipped})`
           }
           // 1.0.64: the sessions it replaced (a copy's original) go too
           if (live && t.sids?.some(x => x !== t.sid && live!.some(a => a.sid === x)) && (await threadsConfig(h, home)).removeOld) {
             const c = await cleanOld(h, home, t, live, await currentSids(h, home)).catch(() => null)
-            if (c?.removed) outcome += `; ${rmText(c.removed, far ? '' : undefined)}`
+            if (c?.removed) outcome += `; ${rmText(c.removed, outcome.includes(SIDEBAR) ? '' : undefined)}`
             if (c?.left.length) outcome += `; old session ${c.left.join('; old session ')}`
           }
           return { ok: true, text: `${head}; ${outcome}${far ? `${outcome.endsWith('.') ? '' : '.'} ${far}` : ''}` }

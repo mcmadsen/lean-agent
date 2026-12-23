@@ -55,7 +55,7 @@ export async function threadSessionRows(h: Host): Promise<string[]> {
   if (kept.length) out.push(`note ${kept.length} old thread session(s) stay in the app's list, not removed by lean-agent (${kept.slice(0, 3).join('; ')})`)
   const listed = Number((await readJson<{ at?: number } | null>(h, listedFile(home), null))?.at) || 0
   const far = threads.filter(t => t.state === 'closed' && t.remotes?.length && (t.closedAt ?? 0) >= listed)
-  if (far.length) out.push(`note ${far.reduce((n, t) => n + t.remotes!.length, 0)} remote session(s) of ${far.length} closed thread(s) may still show in the Claude app's sidebar (Remote Control registered them): lean_doctor remote-sessions lists them, archive them by hand`)
+  if (far.length) out.push(`note ${far.reduce((n, t) => n + t.remotes!.length, 0)} remote session(s) of ${far.length} closed thread(s) may still be listed on claude.ai/code (Remote Control registered them): lean_doctor remote-sessions lists them, archive them by hand`)
   // the app lists a session under the name it was started with
   const odd = threads.filter(t => t.state === 'open' && t.sid).flatMap(t => {
     const bad = nameProblem(rows.find(a => a.sid === t.sid), sessionName(t.id, t.title, t.gen ?? 1))
@@ -84,7 +84,7 @@ export async function removeStaleSessions(h: Host, only?: string, asked = false)
     if (t.remotes) now.remotes = t.remotes
     await saveThread(h, home, now)
     if (c.removed) lines.push(`stale thread sessions of ${id}: ${c.removed} removed from the background session list (\`claude agents\`; conversations kept)${c.side ? `. ${c.side}` : ''}`)
-    if (c.removed && !c.side) plain = true
+    if (c.removed) plain = true
     for (const l of c.left) lines.push(`${id}: old session ${l}`)
   }
   if (plain) lines.push(SIDEBARS)

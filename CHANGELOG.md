@@ -1,9 +1,18 @@
 # Changelog
 
-## 1.0.68
+## 1.0.70
 
 ### Fixed
-- **Closed threads stayed in the Claude app's sidebar.** With "Enable Remote Control for all sessions" on in your own settings, every thread session and copy registered a Remote Control session that `claude rm` does not remove ([threads.md](docs/threads.md#remote-control-rows-in-the-apps-sidebar-1068)).
+- **Closed threads still stay in the Claude desktop app's session list, and lean-agent cannot change that.** 1.0.68 named Remote Control as the likely cause. That was incomplete: turning it off keeps thread sessions off claude.ai/code, but the desktop app also lists local CLI sessions itself ("Terminal sessions": by user reports every transcript of the last 48 h). Claude Code has no command, flag or setting to leave a session out or take its row away, and by its docs the app's own archive tool does not see CLI sessions ([threads.md](docs/threads.md#rows-of-closed-threads-in-the-desktop-app-1070): what is known, from where, and what is not).
+  - **To hide the rows:** the list's filter icon (Group and sort in the newer layout), Show, untick Terminal sessions (open threads are hidden there too; the lean-agent pane still shows them). A row should leave by itself about 48 h after the session's last activity. Not tried by us: there is no desktop app in the build container.
+  - Close, restart and Clean old sessions say this instead of "archive it there by hand", also when the thread has Remote Control sessions; those are now named for claude.ai/code only. The same correction in `lean_doctor remote-sessions`, the doctor's note, the old-desk reminder, the setting's description and the docs.
+
+## 1.0.68
+
+Corrected in 1.0.70: this keeps thread sessions off claude.ai/code; the desktop app's own rows of closed threads stay.
+
+### Fixed
+- **Closed threads stayed in the Claude app's sidebar.** With "Enable Remote Control for all sessions" on in your own settings, every thread session and copy registered a Remote Control session that `claude rm` does not remove ([threads.md](docs/threads.md#remote-control-sessions-on-claudeaicode-1068)).
   - Unless `threads.remoteControl` is `on`, threads start with `remoteControlAtStartup: false`: in the one `--settings` JSON of a start or restart (also with connectors off) and in the thread's settings file, which is also updated before a wake, a resume after a machine restart and `resume-failed.mjs` (a resume takes no flag). Your own settings and sessions are not changed. Not verified live: that it beats a user-wide `true` (Remote Control is not available in the build container).
   - The remote ids are read before a session is removed and kept on the thread; close, restart and Clean old sessions say how many are left and their titles, and the old-desk reminder names Remote Control when it applies.
   - `lean_doctor remote-sessions` lists the leftovers of closed threads (ids, titles). It changes nothing: Claude Code has no command to archive them, so that is done by hand.

@@ -41,7 +41,7 @@ The value is checked against one table (`hooks/configkeys.ts`): the type (true /
 | `handoverTokens` | desk | number >= 500 | 6000 | now | In full handover mode: the handover is cut to about this many tokens. |
 | `tools.thread.drop` | threads | list | [] | next session | Tool names (globs allowed) taken away from threads. |
 | `threads.model` | threads | haiku / sonnet / opus | sonnet | next session | Which model new threads run on. |
-| `threads.remoteControl` | threads | auto / on | auto | next session | auto: threads start with remoteControlAtStartup false, whatever your own setting (no leftover rows in the app). on: new threads start with --remote-control (unconfirmed for background sessions). |
+| `threads.remoteControl` | threads | auto / on | auto | next session | auto: threads start with remoteControlAtStartup false, whatever your own setting (none left on claude.ai/code). on: new threads start with --remote-control (unconfirmed for background sessions). |
 | `threads.effort` | threads | low / medium / high | medium | next session | How much effort new threads put in (medium; high when lean.orchestrate is off). |
 | `threads.bootResume` | threads | boolean | true | now | Resume a thread a machine restart killed (failed, no process, last seen before the boot) by itself. Never one that reported, asked, errored on its own or was stopped. |
 | `threads.bootResumePerHour` | threads | number >= 0 | 6 | now | Most automatic restart-resumes of one thread per hour (a crash loop cannot spin). |

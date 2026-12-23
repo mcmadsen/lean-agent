@@ -78,7 +78,7 @@ export const REGISTRY: readonly Entry[] = [
   mk('handoverTokens', 'number', 6000, 'desk', 'now', 'handover.ts', 'In full handover mode: the handover is cut to about this many tokens.', n(500, { int: true })),
   // ---- threads ----
   mk('threads.model', 'enum', 'sonnet', 'threads', 'next-session', 'models.ts', 'Which model new threads run on.', { values: MODELS }),
-  mk('threads.remoteControl', 'enum', 'auto', 'threads', 'next-session', 'threads.ts', 'auto: threads start with remoteControlAtStartup false, whatever your own setting (no leftover rows in the app). on: new threads start with --remote-control (unconfirmed for background sessions).', { values: ['auto', 'on'], flat: true }),
+  mk('threads.remoteControl', 'enum', 'auto', 'threads', 'next-session', 'threads.ts', 'auto: threads start with remoteControlAtStartup false, whatever your own setting (none left on claude.ai/code). on: new threads start with --remote-control (unconfirmed for background sessions).', { values: ['auto', 'on'], flat: true }),
   mk('threads.effort', 'enum', 'medium', 'threads', 'next-session', 'models.ts', 'How much effort new threads put in (medium; high when lean.orchestrate is off).', { values: EFFORTS }),
   mk('threads.bootResume', 'boolean', true, 'threads', 'now', 'bootresume.ts', 'Resume a thread a machine restart killed (failed, no process, last seen before the boot) by itself. Never one that reported, asked, errored on its own or was stopped.'),
   mk('threads.bootResumePerHour', 'number', 6, 'threads', 'now', 'bootresume.ts', 'Most automatic restart-resumes of one thread per hour (a crash loop cannot spin).', n(0, { int: true })),

@@ -6,7 +6,7 @@ import { threadSpawnArgv } from './leantools'
 import { removeStaleSessions, threadSessionRows } from './threadsessions'
 import { REMOTE_MAX, keepRemotes, remoteList, remoteNote, remotesOf } from './remotesessions'
 import { WORK } from './jobwork'
-import { SIDEBAR } from './threadstate'
+import { SIDEBAR, SIDEBARS } from './threadstate'
 import { recordOldDesk, reminder, readOldDesk } from './olddesk'
 import { run as scriptRun } from '../scripts/resume-failed-core.mjs'
 
@@ -144,7 +144,7 @@ test('close reads the ids before claude rm, keeps them and says how many are lef
   expect(x.thread().remotes).toEqual([{ sid: A, id: 'cse_example1', title: 't1 · a' }])
   expect(r.text).toContain('Remote Control registered 1 session of this thread')
   expect(r.text).toContain('"t1 · a"')
-  expect(r.text).not.toContain(SIDEBAR)
+  expect(r.text.split(SIDEBAR)).toHaveLength(2) // both, once (1.0.70)
   const y = setup()
   await begin(y)
   y.s.rows = [row(A)]
@@ -171,7 +171,8 @@ test('Clean old sessions keeps the ids too; the doctor counts those of closed th
   x.h.files.set(`${T1}/thread.json`, JSON.stringify({ ...x.thread(), sids: [B] }))
   x.s.rows = [row(A), row(B)]
   const lines = await removeStaleSessions(x.h.host)
-  expect(lines).toHaveLength(1)
+  expect(lines).toHaveLength(2)
+  expect(lines[1]).toBe(SIDEBARS)
   expect(lines[0]).toContain('Remote Control registered 1 session')
   expect(x.thread().remotes).toHaveLength(1)
   expect((await threadSessionRows(x.h.host)).some(l => l.includes('remote-sessions'))).toBe(false)
@@ -186,10 +187,18 @@ test('Clean old sessions keeps the ids too; the doctor counts those of closed th
   expect(await noted()).toBe(true)
 })
 
+test('the app line promises no archive and names what lean-agent cannot do', () => {
+  for (const s of [SIDEBAR, SIDEBARS]) {
+    expect(s).toContain('lean-agent cannot remove')
+    expect(s).toContain('untick Terminal sessions')
+    expect(s).not.toMatch(/archive|delete/i)
+  }
+})
+
 test('remoteNote groups equal titles', () => {
   const r = (id: string, title: string) => ({ sid: A, id, title })
   expect(remoteNote([])).toBe('')
-  expect(remoteNote([r('cse_a', 'x'), r('cse_b', 'x'), r('cse_c', 'y')])).toContain('3 sessions of this thread, the likely reason the Claude app\'s sidebar still shows "x" (2), "y"; claude rm does not end them')
+  expect(remoteNote([r('cse_a', 'x'), r('cse_b', 'x'), r('cse_c', 'y')])).toContain('3 sessions of this thread ("x" (2), "y"), which claude rm does not end: if claude.ai/code still lists them')
 })
 
 test('the listing: closed threads only, from record and transcripts; the desk and open threads are left', async () => {

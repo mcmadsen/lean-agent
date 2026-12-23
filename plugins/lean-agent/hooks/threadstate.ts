@@ -215,10 +215,10 @@ export async function rmBlock(h: Host, home: string, o: { id: string; sid: strin
   return /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(row.id || o.sid.slice(0, 8)) ? '' : 'its id is not a plain token' // (an id that starts with - would be read as a flag)
 }
 export const wtsOf = (t: { wt?: string; oldWts?: string[] }): string[] => [t.wt ?? '', ...(t.oldWts ?? [])].filter(Boolean)
-// 1.0.63: `claude rm` takes a session out of `claude agents` only; the app's sidebar is a list of its own (field 1.0.62)
-export const SIDEBAR = "The Claude app's sidebar may keep showing it; archive it there by hand"
-export const SIDEBARS = "The Claude app's sidebar may keep showing them; archive them there by hand"
-// `side`: what is said about the sidebar (the recorded remote sessions, '' when the caller says it)
+// `claude rm` takes a session out of `claude agents` only; the desktop app lists recent transcripts itself (docs/threads.md, 1.0.70)
+export const SIDEBAR = "The Claude desktop app keeps its own list and lean-agent cannot remove the row there: the reported way to hide it is to untick Terminal sessions (the list's filter or Group and sort icon, Show); it should leave by itself about 48 h after the session's last activity"
+export const SIDEBARS = "The Claude desktop app keeps its own list and lean-agent cannot remove the rows there: the reported way to hide them is to untick Terminal sessions (the list's filter or Group and sort icon, Show); they should leave by themselves about 48 h after their last activity"
+// `side`: what is said about the app's list ('' when the caller says it)
 export const rmText = (n: number, side = n > 1 ? SIDEBARS : SIDEBAR): string => `${n > 1 ? `${n} old sessions were removed from the background session list (\`claude agents\`); their conversations are kept.` : 'the old session was removed from the background session list (`claude agents`); its conversation is kept.'}${side ? ` ${side}` : ''}`
 export type RemoveOut = { removed: boolean; skipped?: string; refused?: string; gone?: boolean }
 // `current: ''` (close) removes the thread's own session on purpose

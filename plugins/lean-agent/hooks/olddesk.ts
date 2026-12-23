@@ -29,7 +29,7 @@ const LOG_MAX = 10
 export type OldDesk = {
   sid: string
   title: string
-  remote?: boolean // Remote Control registered it: the app keeps its row whatever claude stop / rm do
+  remote?: boolean // Remote Control registered it: claude.ai/code may list it whatever claude stop / rm do
   restartedAt: number
   newSid?: string // the desk session that took over (the one the reminders are for)
   seen?: number // ms the listing last showed the old id as an active row
@@ -111,7 +111,7 @@ export async function recordOldDesk(h: Host, sid: string, title = ''): Promise<b
 
 const shortId = (sid: string) => sid.slice(0, 8)
 const who = (r: OldDesk) => `${r.title ? `'${r.title}' ` : ''}(${shortId(r.sid)})`
-const how = (r: OldDesk) => `archive it in the Claude app (right-click it in the session list, Archive)${r.remote ? '; it is a Remote Control session too, the likely reason the app keeps showing it' : ''}`
+const how = (r: OldDesk) => `archive it in the Claude app (right-click it in the session list, Archive)${r.remote ? '; it is a Remote Control session too, so claude.ai/code may list it as well' : ''}`
 export const reminder = (r: OldDesk, listed: boolean): string =>
   listed
     ? `the old desk session ${who(r)} is still open in the Claude app: ${how(r)}`
@@ -243,7 +243,7 @@ export async function oldDeskStep(h: Host, sid: string, phase: 'start' | 'turn')
       }
     }
     if (rec.quiet) {
-      const line = `the old desk session ${who(rec)} is ${QUIET}${rec.remote ? ' (Remote Control registered it, the likely reason its row stays)' : ''}`
+      const line = `the old desk session ${who(rec)} is ${QUIET}${rec.remote ? ' (Remote Control registered it: claude.ai/code may still list it)' : ''}`
       await save(h, rec)
       await setNotice(h, NOTICE_KEY, `lean-agent: ${line}`)
       if (phase === 'start') skipTurn = true

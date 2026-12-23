@@ -85,7 +85,7 @@ reads the value with `lean_run` (`printenv ENABLE_CLAUDEAI_MCP_SERVERS`, the thr
 says: a refused call is retried through `lean_run`; if that refuses too the exact text goes into the report line (`refused`) and the other items are still answered. The spec
 `selftestguard.test.ts` reads the brief, takes every tool and command it names and runs each through the real guard for a thread session: it fails the day a brief asks for something the guard refuses.
 
-The probe thread appears in the pane for about a minute and is closed (and its session removed from `claude agents`; the app's sidebar may still show it) only after the job has read its answer, found it blocked, hit
+The probe thread appears in the pane for about a minute and is closed (and its session removed from `claude agents`; the desktop app may still show it, [threads.md](threads.md#rows-of-closed-threads-in-the-desktop-app-1070)) only after the job has read its answer, found it blocked, hit
 the 5 minute limit or stopped it at the cap; then its folder is deleted. **A `lean_thread send` to the probe thread afterwards answers "no thread": that is expected**, the thread is gone on
 purpose. When the probe did not pass (cost cap, blocked, refused, silent) `selftest.json` keeps `probeSession` (thread, session id, transcript path and why) until the next probe, so the
 conversation can be read: the transcript lists every tool result and its size. Its done report reaches the desk like any report, so the desk may mention it once.
