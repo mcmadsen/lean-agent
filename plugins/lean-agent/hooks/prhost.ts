@@ -30,7 +30,7 @@ export function parseOrigin(url: string): PrHost {
   // https://dev.azure.com/{org}/{project}/_git/{repo}, https://{org}@dev.azure.com/{org}/{project}/_git/{repo}
   m = /^https?:\/\/(?:[^@/]+@)?dev\.azure\.com\/([^/]+)\/([^/]+)\/_git\/([^/?#]+?)\/?$/i.exec(u)
   if (m) return { kind: 'azure', org: dec(m[1]!), project: dec(m[2]!), repo: dec(m[3]!) }
-  // git@ssh.dev.azure.com:v3/{org}/{project}/{repo}, ssh://git@ssh.dev.azure.com/v3/
+  // git@ssh.dev.azure.com:v3/{org}/{project}/{repo}, ssh://git@ssh.dev.azure.com/v3/..., {org}@vs-ssh.visualstudio.com:v3/...
   m = /^(?:ssh:\/\/)?[^@/\s]+@(?:ssh\.dev\.azure\.com|vs-ssh\.visualstudio\.com)[:/]v3\/([^/]+)\/([^/]+)\/([^/\s]+?)\/?$/i.exec(u)
   if (m) return { kind: 'azure', org: dec(m[1]!), project: dec(m[2]!), repo: dec(m[3]!) }
   // https://{org}.visualstudio.com/[DefaultCollection/]{project}/_git/{repo}
