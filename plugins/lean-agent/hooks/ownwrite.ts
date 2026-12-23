@@ -44,7 +44,8 @@ export function rulePathsIn(brief: unknown): string[] {
 // (anchored to the start of the brief: "do not run review-learn" further down is not it)
 const startsWith = (brief: unknown, names: string): boolean => new RegExp(`^\\s*(?:#[^\\n]*\\n\\s*)?(?:run\\s+)?/?lean-agent:(?:${names})\\b`, 'i').test(typeof brief === 'string' ? brief.slice(0, 400) : '')
 export const learnsRules = (brief: unknown): boolean => startsWith(brief, 'review-learn|compare')
-export const learnsReviews = (brief: unknown): boolean => startsWith(brief, 'review-learn')
+// (for the approve-all mark, approveallrun.ts, any naming of the skill counts: a mark too many only asks)
+export const learnsReviews = (text: unknown): boolean => startsWith(text, 'review-learn') || (typeof text === 'string' && /\blean-agent:review-learn\b/i.test(text))
 // does one of the briefs' named paths (each ~/ or absolute, normalised by the caller) equal the file's absolute path
 export const namesPath = (named: readonly string[], abs: string, home: string): boolean =>
   named.some(p => (p.startsWith('~/') ? `${home}/${p.slice(2)}` : p) === abs)

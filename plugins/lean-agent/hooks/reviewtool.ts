@@ -33,7 +33,7 @@ import { deniedAskLine, modelAskLine } from './modelask'
 import { addRequest, isExpensiveModel, modelAllowed } from './expensive'
 import { slugOk } from './rules'
 import { briefLessons, deadPathLine, lessonsTool, noteOffered, offeredLine, repoOf } from './reviewlessons'
-import { fetchPrs } from './prhost'
+import { fetchPrs, markReader } from './prhost'
 import { excludeSpecs, excludedText, globsOk } from './reviewexclude'
 import { addPrepNote, expectedReviewCost, expectedText, fanOutText, reviewCostLine } from './reviewcost'
 import { spendStop } from './reviewspend'
@@ -737,7 +737,8 @@ async function reviewToolRun(h: Host, project: string, i: any, thread = '', root
     if (!co) return { ok: false, text: `lessons-list apply writes into a registered worktree of ${project} only (repo or worktree: its absolute path; lean_worktree register it first); nothing was written` }
     return exportLessons(h, project, co)
   }
-  const les = await lessonsTool(h, project, i)
+  if (action === 'learn') await markReader(h, thread) // (before anything: a thread that judged comments is marked for good)
+  const les = await lessonsTool(h, project, i, thread)
   if (les) return les
   if (action === 'prepare') {
     const out = await doPrepare(h, project, i, thread, root)
@@ -750,7 +751,9 @@ async function reviewToolRun(h: Host, project: string, i: any, thread = '', root
   if (action === 'prs') {
     // the PR comments of a project's recent PRs (or one), from the host in its origin URL
     const num = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : undefined)
-    const r = await fetchPrs(h, project, { repo: await repoOf(h, project, str(i.repo) || undefined), pr: num(i.pr), last: num(i.last), base: str(i.base), creator: str(i.text) })
+    const r = await fetchPrs(h, project, { repo: await repoOf(h, project, str(i.repo) || undefined), pr: num(i.pr), last: num(i.last), base: str(i.base), creator: str(i.text), thread })
+    // other people's words reach this thread here: marked first, so a failed mark hands out nothing
+    if (r.ok && (r.fetched?.comments.length || str(i.text))) await markReader(h, thread)
     return { ok: r.ok, text: r.text }
   }
   if (action === 'decline') return doDecline(h, project, i)

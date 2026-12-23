@@ -2,7 +2,7 @@ import type { Register } from 'claude-code'
 
 import { recordRunning, recordSid, resolveRole, roleReport } from './role'
 import type { Role } from './role'
-import { deskClaudeMd, leanThread, listAgentsCached, unusedField } from './threads'
+import { deskClaudeMd, leanThread, learnBusy, listAgentsCached, unusedField } from './threads'
 import { bootTick } from './bootresume'
 import { scheduleApply, scheduleTick, setScheduleRequester } from './schedule'
 import { limitFromUsage, limitTick, readLimit, sameReset, writeLimit } from './limits'
@@ -940,7 +940,7 @@ export async function applyRole($: any, host: Host, newRole: Role): Promise<stri
         for (const text of r.notices) pending.push(text.startsWith('[lean-agent]') ? text : `[lean-agent] ${text}`)
         if (r.toast) $.ui.notify(r.toast, { key: 'lean-job' })
         // Learn from PRs (prlearn.ts): the user pressed it, its job found new comments: one thread per project judges them
-        for (const text of r.learn ? await startLearn(host2, r.learn, i => leanThread(host2, $.plugin.root, i)) : []) {
+        for (const text of r.learn ? await startLearn(host2, r.learn, i => leanThread(host2, $.plugin.root, i), id => learnBusy(host2, id)) : []) {
           $.ui.notify(text, { key: `lean-learn-${text.slice(0, 60)}` })
           pending.push(`[lean-agent] ${text}`)
         }

@@ -1,5 +1,6 @@
 // Delivery desk <-> threads (design 2.3). Pure helpers over a Host; register.tsx wires them to the engine.
 // Desk -> thread: threads/tN/inbox.jsonl (a line's id is its 1-based position). The thread reads lines past …
+import { readRounds, setRound } from './prhost'
 import { appendJsonl, atomicWrite, deskDir, homeDir, leanDir, readJson, readJsonl, realPath, threadsDir, writeJson } from './state'
 import { liveNames } from './threadidx'
 import type { Host } from './state'
@@ -515,7 +516,11 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       const approval = truth ? truth.approval : approval0
       const tjf = `${tdir(home, id)}/thread.json`
       const ww = str(i.state) === 'done' ? Object.values((await readJson<any>(h, tjf, null).catch(() => null))?.wiWarn ?? {}).join('; ') : '' // 1.0.60: a work item left generic (widefaults.ts)
-      const rText = (standing ? `${str(i.text)}\n(${standing})` : truth?.category || truth?.guard ? truth.text : str(i.text)) + (ww ? `\n(lean-agent: ${ww})` : '') // (1.0.45: truth.guard = lean-agent's own guard refused the worker: its wording and step, denial.ts)
+      // 1.0.70: a Learn from PRs thread that ends without its learn call leaves its PRs unlearned: said in its report
+      const lp = str(i.state) === 'done' ? (await readJson<Partial<Thread>>(h, tjf, {}).catch(() => ({} as Partial<Thread>))).project ?? '' : ''
+      const left = lp ? (await readRounds(h, lp))[id] : undefined
+      const lw = left ? `(lean-agent: Learn from PRs: no learn call was made, ${left.prs.map(n => `#${n}`).join(' ')} of ${lp} are NOT marked learned; press Learn from PRs again)\n` : ''
+      const rText = lw + (standing ? `${str(i.text)}\n(${standing})` : truth?.category || truth?.guard ? truth.text : str(i.text)) + (ww ? `\n(lean-agent: ${ww})` : '') // (1.0.45: truth.guard = lean-agent's own guard refused the worker: its wording and step, denial.ts)
       const rState = standing || action ? 'working' : str(i.state) || 'working' // (a request waiting for the user is no "blocked": the thread goes on with what does not need it)
       const rec = { ts, from: id, kind: 'report', text: rText, state: rState, ...(i.superseded === true ? { superseded: true } : {}), ...(approval ? { approval } : {}), ...(action ? { action } : {}) } satisfies DeskRec
       // 1.0.35 (repeatreport.ts): the same "still waiting" report as the previous one is recorded and not forwarded to the desk again
@@ -526,6 +531,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         await noteReportFailure(h, home, { ts, thread: id, error: failed, text: rec.text })
         return { ok: false, text: `lean_report FAILED: the desk did NOT get this report (${failed}). Paste the text below to the user in your final message, and say the report failed.${outcomeText ? `\nThe write itself went out: ${outcomeText}` : ''}\n--- report (${rec.state}) ---\n${rec.text}` }
       }
+      if (left) await setRound(h, lp, id, null).catch(() => undefined)
       const tj = ww ? await readJson<any>(h, tjf, null).catch(() => null) : null // (cleared once the report is recorded; never a rewrite from a failed read)
       if (tj) await writeJson(h, tjf, { ...tj, wiWarn: undefined }).catch(() => undefined)
       await clearUnverified(h, home, id) // the new session has reported: what it records is its own again (msgstate.ts)

@@ -683,15 +683,16 @@
     },
     {
       "id": "learn-from-prs",
-      "title": "Learn from PRs reads the user's own 5 newest merged PRs once and asks for every write",
+      "title": "Learn from PRs learns the user's own 5 newest merged PRs once; no approve-all for review comments",
       "area": "review",
-      "why": "The button takes only the signed-in user's merged PRs of the project's own repository, skips those learned from, starts nothing when nothing is new, keeps PR text out of the brief and never sends under the approve-all window.",
+      "why": "The button takes only the user's own merged PRs, counts them as learned at the thread's learn call, keeps PR text out of the brief; a thread given review comments is never sent under approve-all.",
       "owner": ["hooks/prlearn.ts", "hooks/prhost.ts"],
       "severity": "must",
       "checks": [
         { "kind": "spec", "file": "prlearn.test.ts", "name": "own 5 newest MERGES" },
         { "kind": "spec", "file": "prlearn.test.ts", "name": "own merged PRs, newest merge first" },
-        { "kind": "spec", "file": "prlearn.test.ts", "name": "the next press skips its PRs" },
+        { "kind": "spec", "file": "prlearn.test.ts", "name": "count as learned at its learn call only" },
+        { "kind": "spec", "file": "prlearn.test.ts", "name": "marked for good" },
         { "kind": "spec", "file": "prlearn.test.ts", "name": "the brief: the skill first" },
         { "kind": "spec", "file": "approveall.test.ts", "name": "a thread that learns from review comments" }
       ]

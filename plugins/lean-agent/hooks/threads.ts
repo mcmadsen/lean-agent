@@ -1,4 +1,5 @@
 import { learnsReviews } from './ownwrite'
+import { markReader } from './prhost'
 import { approvalFacts, writeApproval } from './reviews'
 import { stopWindow } from './approveall'
 import { pause } from './pause'
@@ -194,6 +195,16 @@ export const needsYou = (r: AgentRow | undefined) => !!r && (!!r.waitingFor || r
 
 // null = the listing failed or was not JSON: the caller must not treat that as "nothing is running"
 export { agents as listAgents, save as saveThread }
+// Learn from PRs: may thread `id` still make its learn call? (unknown = yes: never a second thread on a guess)
+export async function learnBusy(h: Host, id: string): Promise<boolean> {
+  const t = ID.test(id) ? await load(h, await homeDir(h), id) : null
+  if (!t || t.state !== 'open' || t.finished) return false
+  if (!t.sid) return true // (held or queued: it starts later)
+  const live = await agents(h)
+  if (!live) return true
+  const row = live.find(a => a.sid === t.sid)
+  return !!row && liveOf(row) !== 'gone'
+}
 // Never without a timeout (15 s unless the caller gives one) and one listing at a time
 export const AGENTS_MS = 15_000
 let agentsFlight: Promise<AgentRow[] | null> | null = null
@@ -334,10 +345,10 @@ async function load(h: Host, home: string, id: string): Promise<Thread | null> {
 // the session's own mod appends to `sids` and writes `running` from another process: a save keeps whatever is on disk
 async function save(h: Host, home: string, t: Thread): Promise<void> {
   const file = `${tpath(home, t.id)}/thread.json`
-  const disk = await readJson<{ sids?: unknown; running?: unknown } | null>(h, file, null)
+  const disk = await readJson<{ sids?: unknown; running?: unknown; learn?: unknown } | null>(h, file, null)
   const ids = [...(Array.isArray(disk?.sids) ? disk!.sids : []), ...(t.sids ?? [])].filter((x): x is string => typeof x === 'string')
   const running = disk?.running && typeof disk.running === 'object' ? { running: disk.running as Thread['running'] } : {}
-  await writeJson(h, file, { ...t, ...running, ...(ids.length ? { sids: [...new Set(ids)].slice(-20) } : {}) })
+  await writeJson(h, file, { ...t, ...running, ...(disk?.learn ? { learn: true } : {}), ...(ids.length ? { sids: [...new Set(ids)].slice(-20) } : {}) })
   await markThread(h, home, t.id, t.state)
 }
 // `budget tN weekly 97` / `limit tN weekly 97` / `weekly off` (weeklycap.ts)
@@ -625,7 +636,7 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   const id = await nextId(h, home)
   const dir = tpath(home, id)
   await mkdirp(h, dir)
-  const t: Thread = { id, title, project, state: 'open', sid: '', created: await h.clock.now(), lastWake: 0, delivered: 0, ...(i.priority === 'low' || i.priority === 'urgent' ? { priority: i.priority } : {}), ...(needs?.length ? { needs } : {}), ...(learnsReviews(i.text) ? { learn: true as const } : {}), ...(i.keep === true ? { keep: true } : {}), ...(i.keepGoing === true ? { keepGoing: true } : i.keepGoing === false ? { keepGoing: false } : {}) }
+  const t: Thread = { id, title, project, state: 'open', sid: '', created: await h.clock.now(), lastWake: 0, delivered: 0, ...(i.priority === 'low' || i.priority === 'urgent' ? { priority: i.priority } : {}), ...(needs?.length ? { needs } : {}), ...(learnsReviews(i.text) || (i.continues && (await load(h, home, i.continues))?.learn) ? { learn: true as const } : {}), ...(i.keep === true ? { keep: true } : {}), ...(i.keepGoing === true ? { keepGoing: true } : i.keepGoing === false ? { keepGoing: false } : {}) }
   applyRefs(t, refd.refs)
   // a small thread (haiku / low, a one-step brief that names no review, PR or work item) gets the lite first request
   const anyOf = (v: unknown) => v !== undefined && v !== null && v !== false && v !== ''
@@ -1148,6 +1159,8 @@ export async function leanThread(h: Host, root: string, i: Input): Promise<Out> 
       return i.action === 'ask' ? await askText(h, home, i.tN!, i.text ?? '') : await reportText(h, home, i.tN!, { section: typeof i.section === 'string' ? i.section : undefined, full: i.full === true })
     }
     if (i.message !== undefined && i.text === undefined) i = { ...i, text: i.message }
+    // a text that asks a thread for review-learn marks it before it gets the text (also a queued one)
+    if (ID.test(i.tN ?? '') && learnsReviews(i.text)) await markReader(h, i.tN!)
     // The text given to restart / reopen / start / wake / resume is the first instruction of the session that call starts
     const secHint = (i.action === 'new' || i.action === 'start' || i.action === 'send') && typeof i.text === 'string' ? secBriefHint(i.text) : null
     let sizeLint = ''

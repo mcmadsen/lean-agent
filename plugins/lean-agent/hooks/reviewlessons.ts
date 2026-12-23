@@ -12,7 +12,7 @@ import type { Host } from './state'
 import { globProblem, globRe, projectDir, slugOk } from './rules'
 import { withFolderLock } from './folderlock'
 import { readConfig } from './budget'
-import { countsLine, lastFetchCounts, markLearned } from './prhost'
+import { countsLine, fetchUsed, lastFetchCounts, markLearned, readRounds, setRound } from './prhost'
 
 export type Family = 'review-checklist' | 'shared-helpers'
 export const FAMILIES: Family[] = ['review-checklist', 'shared-helpers']
@@ -697,7 +697,7 @@ export function splitChecklist(list: unknown[]): { store: unknown[]; routed: { a
   }
   return { store, routed, bad }
 }
-async function learnTool(h: Host, project: string, i: any): Promise<{ ok: boolean; text: string }> {
+async function learnTool(h: Host, project: string, i: any, thread = ''): Promise<{ ok: boolean; text: string }> {
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const split = splitChecklist(Array.isArray(i.checklist) ? i.checklist : [])
   // a helper is added only when its code path or symbol exists (the same check as lessons-verify): the others are refused, by name
@@ -731,10 +731,21 @@ async function learnTool(h: Host, project: string, i: any): Promise<{ ok: boolea
     rows.push(`${split.routed.length} line(s) name an area: NOT stored; they belong in that area's rule file: run the learn skill with --area <area> and put them there (it keeps the rule's size cap):`, ...[...byArea].flatMap(([a, ls]) => [`  area ${a}:`, ...ls.map(l => `    - ${l}`)]))
   }
   // what the last `prs` fetch dropped before the model saw it, next to what this call did
-  const seen = await lastFetchCounts(h, project)
-  // (the PRs the model was given: a later last-N fetch replaces an earlier one, PRs fetched by number add up: prhost.ts recordFetch)
-  if (seen?.shown?.length) await markLearned(h, project, seen.shown, 'learn').catch(() => undefined) // (Learn from PRs skips them)
-  if (seen) rows.push(`from ${seen.prs.length} PR(s) (${seen.prs.slice(0, 15).map(n => `#${n}`).join(' ')}${seen.prs.length > 15 ? ' …' : ''}${seen.filter ? `; ${seen.filter}` : ''}): ${countsLine(seen.counts)}`)
+  const seen = await lastFetchCounts(h, project, thread)
+  const round = thread ? (await readRounds(h, project))[thread] : undefined // (Learn from PRs gave this thread these PRs in a data file)
+  // only what THIS session was given counts as learned from (Learn from PRs skips it)
+  const learned = [...new Set([...(seen?.shown ?? []), ...(round?.prs ?? [])])]
+  if (learned.length) {
+    try {
+      await markLearned(h, project, learned, thread || 'learn')
+      await fetchUsed(h, project, thread)
+      if (round) await setRound(h, project, thread, null)
+    } catch (e) {
+      rows.push(`could not record the PRs as learned from (${String((e as Error)?.message ?? e).slice(0, 120)}): Learn from PRs reads them again`)
+    }
+  }
+  const from = round ?? seen
+  if (from) rows.push(`from ${from.prs.length} PR(s) (${from.prs.slice(0, 15).map(n => `#${n}`).join(' ')}${from.prs.length > 15 ? ' …' : ''}${!round && seen?.filter ? `; ${seen.filter}` : ''}): ${countsLine(from.counts)}`)
   return { ok: true, text: rows.length ? rows.join('\n') : 'nothing to add' }
 }
 
@@ -809,14 +820,14 @@ async function repairTool(h: Host, project: string, repo: string): Promise<{ ok:
 
 // ---- the lean_review actions of the lesson store (reviewtool.ts hands them over; null = not one of mine)
 export const LESSON_ACTIONS = ['lessons', 'learn', 'lessons-list', 'lessons-rm', 'lessons-undo', 'lessons-verify', 'lessons-check', 'lessons-repair']
-export async function lessonsTool(h: Host, project: string, i: any): Promise<{ ok: boolean; text: string } | null> {
+export async function lessonsTool(h: Host, project: string, i: any, thread = ''): Promise<{ ok: boolean; text: string } | null> {
   const action = typeof i?.action === 'string' ? i.action.trim() : ''
   if (!LESSON_ACTIONS.includes(action)) return null
   if (!slugOk(project)) return { ok: false, text: `lean_review ${action} needs a project name` }
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined)
   if (action === 'lessons') return lessonsFor(h, { project, repo: str(i.repo) || undefined, base: str(i.base) || undefined, head: str(i.head) || undefined, paths: strs(i.paths), goal: str(i.goal) || undefined, budget: typeof i.budget === 'number' && i.budget > 0 ? i.budget : undefined })
-  if (action === 'learn') return learnTool(h, project, i)
+  if (action === 'learn') return learnTool(h, project, i, thread)
   if (action === 'lessons-list') return { ok: true, text: await listLessons(h, project) }
   if (action === 'lessons-rm') return str(i.which) ? removeLesson(h, project, str(i.which)) : { ok: false, text: 'lessons-rm needs which (the number from lessons-list, or a unique piece of the text)' }
   if (action === 'lessons-undo') return undoLessons(h, project)
