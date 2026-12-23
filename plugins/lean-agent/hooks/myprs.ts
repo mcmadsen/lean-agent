@@ -1,7 +1,7 @@
 // 1.0.61: My open PRs from the FORGE (docs/pane.md): the user's own open PRs (created by the signed-in az / gh login, active or draft) in the repository of every
 // registered project (its origin remote: never another org, project or repo), merged with the threads that own them. Read ONLY by the "Check PRs" job (jobwork.ts
 // prcheck {mine}), never by a timer (docs/timers.md); the pane draws the last list (my-prs.json) with its age. GETs only; a token is never printed or stored.
-// The row's Fix (pane.tsx) wakes the PR's thread or starts one on the PR's source branch with a brief made HERE by script; pushes and replies stay behind the desk's gates.
+// The row's Fix (pane.tsx) wakes the PR's thread or starts one on the PR's source branch with a brief made HERE by script
 import { atomicWrite, homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { parseForgeUrl } from './deskwrites'
@@ -43,7 +43,7 @@ export const githubMine = (data: unknown, login: string, b: Base): MyPr[] =>
     .map(p => row(b, p.number, { title: s(p.title), draft: p.draft === true, src: s(o(p.head).ref), tgt: s(o(p.base).ref), merge: 'unknown', ...(lc(o(o(p.head).repo).full_name) !== lc(o(o(p.base).repo).full_name) ? { fork: true as const } : {}) }))
 
 type Deps = { get?: Getter; me?: (b: Base) => Promise<Who | string | null> }
-// THE refresh (job work): per registered project with a GitHub / Azure DevOps origin, the own open PRs, then each one's PR check reads (at most `max` PRs, about 3 minutes)
+// THE refresh (job work): per registered project with a GitHub / Azure DevOps origin, the own open PRs, then each one's PR check reads
 export async function refreshMyPrs(h: Host, d: Deps = {}): Promise<MyFile> {
   const home = await homeDir(h)
   const max = await myPrsMax(h)
@@ -121,7 +121,7 @@ export async function refreshMyPrs(h: Host, d: Deps = {}): Promise<MyFile> {
   await atomicWrite(h, fileOf(home), JSON.stringify(file) + '\n')
   return file
 }
-// 1.0.67 (the desk's report): PRs of the list before that the new one lacks, at most 5 read: closed since, or not readable; one still open is only past the cap
+// 1.0.67 (the desk's report): PRs of the list before that the new one lacks, at most 5 read: closed since, or not readable
 export async function leftMine(h: Host, before: MyPr[], have: string[], get?: Getter): Promise<{ left: { p: MyPr; state?: string; why?: string }[]; more: number }> {
   const g = get ?? forgeGetter(h)
   const out: { p: MyPr; state?: string; why?: string }[] = []
@@ -171,7 +171,7 @@ export const myPrLine = (p: MyPr, at: number, now: number): string =>
   [`PR ${p.n} ${p.title.slice(0, 60)}`, p.thread ?? 'no thread', p.draft ? 'draft' : 'open', ...(p.fork ? ['fork: not fixable here'] : []), `conflicts: ${p.merge}`, `comments: ${p.active ?? '?'} active / ${p.comments ?? '?'}`, ...(p.checks ? [`checks: ${p.checks}`] : []), `${readAge(at, now)}${p.why ? ` (${p.why})` : ''}`].join(' · ')
 
 // ---- the Fix of a row (the user's press): the brief by script; the PR's thread is sent it (a closed thread reopens, a parked one wakes), else a NEW thread on the source branch.
-// A thread a Fix starts does NOT own the PR (no `pr`): its replies, thread status and push are asked at the desk (actions.ownPrDefault does not cover it).
+// A thread a Fix starts does NOT own the PR (no `pr`): its replies, thread status and push are asked at the desk
 const data = (v: string): string => `"${v.replace(/[\u0000-\u001f\u007f-\u009f"]+/g, ' ').slice(0, 100)}"`
 export function fixBrief(p: MyPr, root: string): string {
   const w = fixable(p)

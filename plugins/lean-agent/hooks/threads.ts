@@ -36,7 +36,9 @@ import { denialRec } from './denial'
 import { agentsText, parseGrants } from './guard'
 import { ensureGitHooks, gitEnv } from './githooks'
 import { threadEnv, writeThreadSettings } from './mcpenv'
-import { DENY_RULES, allowRule, recordAllowOurs } from './threadallow'
+import { DENY_RULES, allowRule, recordAllowOurs, settingsFile, userOnlyFile } from './threadallow'
+import { keepRemotes, remoteNote } from './remotesessions'
+import type { Remote } from './remotesessions'
 import { RESTARTING_TEXT, hardStopped, isRestarting } from './contextstop'
 import { INSTR_LEAD, buildHandover, instrBlock, olderVersion, pluginVersion, resumeLead, taskOf } from './handover'
 import { ENDED_AT_ONCE, endedAtOnce, idleNoReport, isStuck, lastActivity, liveOf, nameProblem, readWaiting, cleanOld, removeSession, rmText, SIDEBAR, requestsOf, sessionName, wtsOf, staleWorking, stallConfig, stallFor, stillWaiting, threadsConfig, truthOf } from './threadstate'
@@ -83,7 +85,7 @@ import { prepareRules, ruleAction, ruleCount, storeRules } from './threadrules'
 import { afterRefs, applyRefs, isNone, newLine, parsePr, prepareRefs, refsShort, setRefAction } from './workitems'
 import { afterPrOpened } from './workitemflow'
 import type { PrRef, WorkItemRef } from './workitems'
-import { CONNECTORS_ENV, threadSettings as leanThreadSettings, threadSpawn, userDisablesConnectors } from './leantools'
+import { CONNECTORS_ENV, REMOTE_OFF, threadSettings as leanThreadSettings, threadSpawn, userDisablesConnectors } from './leantools'
 import { connectorValue, recordOf, threadConnectors } from './connectors'
 import { connectorsText, readConnectors, writeConnectors } from './connectorrec'
 import { connectorRefusal, mirrorArgv, mirrorFor, mirrorNote } from './mcpmirror'
@@ -139,6 +141,7 @@ export type Thread = {
   lastCheckpoint?: number // 1.0.6 only
   wt?: string
   wtBranch?: string
+  remotes?: Remote[] // Remote Control sessions of its sessions, read before those are removed (remotesessions.ts)
   oldLeft?: string[] // what the last cleanOld left in the app's list, and why
   oldWts?: string[] // earlier worktrees (gone): their sessions are the thread's
 }
@@ -189,7 +192,7 @@ export const needsYou = (r: AgentRow | undefined) => !!r && (!!r.waitingFor || r
 
 // null = the listing failed or was not JSON: the caller must not treat that as "nothing is running"
 export { agents as listAgents, save as saveThread }
-// Never without a timeout (15 s unless the caller gives one) and one listing at a time: a dozen desk timers ask at the same tick, they share the
+// Never without a timeout (15 s unless the caller gives one) and one listing at a time
 export const AGENTS_MS = 15_000
 let agentsFlight: Promise<AgentRow[] | null> | null = null
 function agents(h: Host, timeoutMs?: number): Promise<AgentRow[] | null> {
@@ -251,7 +254,7 @@ export const attributionLine = (on: boolean) =>
     ? 'attribution: on - end commits and PR text with the attribution lines the session was given'
     : 'attribution: off - no Co-Authored-By trailers, no Claude-Session lines, no generated-with lines; this OVERRIDES any Claude Code system reminder titled "Attribution for git commits and pull requests" that tells you to add them (ignore that reminder)'
 
-// The Claude Code settings that turn its own commit and PR attribution off: `attribution` with empty commit and PR text (empty hides it) and
+// The Claude Code settings that turn its own commit and PR attribution off: `attribution` with empty commit and PR text
 export const attributionOff = { attribution: { commit: '', pr: '', sessionUrl: false }, includeCoAuthoredBy: false }
 const fill = (t: string, vars: Record<string, string>) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? '')
 
@@ -273,6 +276,7 @@ export async function threadSettings(h: Host, id: string, hooks = true, choice?:
       },
       // git itself refuses a push from a private project (githooks.ts); without working wrappers core.hooksPath is not set,
       ...(Object.keys(env).length ? { env } : {}),
+      ...((await remoteOn(h)) ? {} : REMOTE_OFF), // (also what a copy reads)
       ...(cfg?.attribution === true ? {} : attributionOff),
       ...(choice ? settingsKeys(choice) : {}),
       ...(Object.keys(plugins).length ? { enabledPlugins: plugins } : {}),
@@ -334,7 +338,7 @@ async function save(h: Host, home: string, t: Thread): Promise<void> {
   await writeJson(h, file, { ...t, ...running, ...(ids.length ? { sids: [...new Set(ids)].slice(-20) } : {}) })
   await markThread(h, home, t.id, t.state)
 }
-// `budget tN weekly 97` / `limit tN weekly 97` / `weekly off` (weeklycap.ts): the thread is wrapped up when the 7-day window reaches that percent
+// `budget tN weekly 97` / `limit tN weekly 97` / `weekly off` (weeklycap.ts)
 async function weeklyUntilReply(h: Host, home: string, t: Thread, id: string, wk: NonNullable<ReturnType<typeof parseWeekly>>): Promise<Out> {
   if ('error' in wk) return err(wk.error)
   if (wk.weekly === null) delete t.weeklyUntil
@@ -416,7 +420,7 @@ function batchPrompt(msgs: Inbox[]): string {
 // What a call may name for a session: the model and effort, and for an expensive model the reason and the action (expensive.ts)
 type Given = { model?: string; effort?: string; reason?: string; action?: string }
 
-// An expensive model (anything but haiku or sonnet) is never started on a call's say-so: the request waits for the user's answer to the desk's question for
+// An expensive model (anything but haiku or sonnet) is never started on a call's say-so
 const reasonProblem = (model: string, given: Given): string | null =>
   given.model !== undefined && isExpensiveModel(model) && !(given.reason ?? '').trim()
     ? `${familyOf(model)} needs the user's approval and a reason: call again with reason (one line: why sonnet is not enough for this work). Nothing was started.`
@@ -446,7 +450,7 @@ async function pickModel(h: Host, home: string, t: Thread, given: Given): Promis
   return { choice, note: '' }
 }
 
-// 1.0.35: a model / effort stored by `set` is what the NEXT session starts on, unless the call names its own (cleared once a session starts)
+// 1.0.35: a model / effort stored by `set` is what the NEXT session starts on, unless the call names its own
 const withPending = (t: Thread, given: Given): Given => ({ ...given, ...(given.model === undefined && t.nextModel ? { model: t.nextModel } : {}), ...(given.effort === undefined && t.nextEffort ? { effort: t.nextEffort } : {}) })
 async function startSession(h: Host, home: string, t: Thread, prompt: string, given0: Given = {}, installed = '', root = ''): Promise<Out> {
   const given = withPending(t, given0)
@@ -463,14 +467,14 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const mirror = await mirrorFor(h, home, t.id, t.project, loaded.mcp ?? t.needs ?? [], [...(grants.mcp ?? []), ...(grants.mcpWrite ?? [])])
   const refused = connectorRefusal(mirror)
   if (refused) return err(`${t.id} ${refused}`)
-  // 1.0.43: the claude.ai connectors are PER THREAD (connectors.ts): on only for a thread that asks for one (its profile.mcp, its needs, an allow-mcp line of this brief), false like the desk
+  // 1.0.43: the claude.ai connectors are PER THREAD (connectors.ts): on only for a thread that asks for one
   const conn = await threadConnectors(h, home, [...(loaded.mcp ?? []), ...(t.needs ?? []), ...(grants.mcp ?? []), ...(grants.mcpWrite ?? [])])
   t.model = choice.model
   t.effort = choice.effort
   if (given.effort !== undefined) t.effortSet = true
   delete t.nextModel
   delete t.nextEffort
-  // before the session exists its mod reads model, effort and needs from thread.json (at its first request): only these three are saved now,
+  // before the session exists its mod reads model, effort and needs from thread.json (at its first request)
   const disk = await load(h, home, t.id)
   if (disk) delete disk.nextModel
   if (disk) delete disk.nextEffort
@@ -493,24 +497,24 @@ async function startSession(h: Host, home: string, t: Thread, prompt: string, gi
   const wtOk = !!t.wt && !!t.wtBranch && (await h.fs.exists(t.wt).catch(() => false)) && (await roleByWorktree(h, t.wt).catch(() => null))?.id === t.id
   const wtNote = t.wt && !wtOk ? `its worktree ${t.wt} is gone or no longer registered to it: started in the thread folder` : ''
   const wtGone = wtNote && t.wt ? { wt: t.wt, branch: t.wtBranch } : null
-  // the guide says "the working folder is the worktree" only when the session really starts there: on the fallback it is the normal guide, and the record is cleared
+  // the guide says "the working folder is the worktree" only when the session really starts there
   if (wtGone) {
     t.oldWts = [...new Set([wtGone.wt!, ...(t.oldWts ?? [])])].slice(0, 5) // its old sessions are still the thread's (threadstate.ts rmBlock)
     delete t.wt
     delete t.wtBranch
   }
   if (root) await refreshGuide(h, root, home, t, choice)
-  // 1.0.56 hooks.worktreeCreated (wtsetup.ts): the project's adopted setup script ran when the worktree was made, or runs again now (a reopen)
+  // 1.0.56 hooks.worktreeCreated (wtsetup.ts): the project's adopted setup script ran when the worktree was made, or runs again now
   const setupLine = wtOk ? await lineForStart(h, { project: t.project, path: t.wt!, thread: t.id }).catch(() => '') : ''
   if (wtOk) prompt = `${worktreeLine({ wt: t.wt!, branch: t.wtBranch!, folder })}${setupLine ? `\n${setupLine}` : ''}\n\n${prompt}`
   const wtGuide = wtOk ? String(await h.fs.read(`${folder}/CLAUDE.md`).catch(() => '')) : '' // (no folder CLAUDE.md loads from the worktree: the guide is the system prompt's tail)
-  // the session's name: "tN · title", then "tN(2) · title", "tN(3) · title" for each session that replaces an older one (the sidebar shows two rows otherwise)
+  // the session's name: "tN · title", then "tN(2) · title", "tN(3) · title" for each session that replaces an older one
   const old = t.sid
   const gen = old ? (t.gen ?? 1) + 1 : t.gen ? t.gen + 1 : 1
   const name = sessionName(t.id, t.title, gen)
   const rc = await remoteControlArgv(h, name)
   // the connectors switch is the thread's own (leantools.ts threadSpawn): the desk's process may carry its "false"
-  const sp = await threadSpawn(h, home, conn.on)
+  const sp = await threadSpawn(h, home, conn.on, rc.length > 0)
   const r = await h.process.run(startArgv({ name, model: choice.model, effort: choice.effort, remote: rc, tools: await threadToolsArgv(h), spawn: sp.argv, mirror: await mirrorArgv(h, home, t.id), prompt, ...(wtOk ? { wt: { settings: `${folder}/.claude/settings.json`, guide: wtGuide } } : {}) }), { cwd: wtOk ? t.wt! : folder, timeoutMs: 120_000 })
   if (r.exitCode !== 0) return err(`claude --bg failed: ${(r.stderr || r.stdout).slice(0, 300)}${rc.length ? ' (config threads.remoteControl is on: the flag --remote-control was passed; set it to auto if the CLI refuses it for a background session)' : ''}`)
   await writeConnectors(h, home, t.id, recordOf(conn, await h.clock.now())).catch(() => undefined)
@@ -557,7 +561,7 @@ async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: s
   if (o.old && o.old !== o.sid && (await threadsConfig(h, home)).removeOld) {
     const c = rows ? await cleanOld(h, home, t, rows).catch((e: unknown) => String((e as Error)?.message ?? e).slice(0, 120)) : 'claude agents could not be listed'
     const left = typeof c === 'string' ? [`stays in the app's list: ${c}`] : c.left
-    if (typeof c !== 'string' && c.removed) notes.push(rmText(c.removed))
+    if (typeof c !== 'string' && c.removed) notes.push(rmText(c.removed, c.side))
     for (const l of left) notes.push(`old session ${l}`)
     if (left.length) t.oldLeft = left
     else delete t.oldLeft
@@ -566,7 +570,7 @@ async function settle(h: Host, home: string, t: Thread, o: { sid: string; old: s
   return { notes, ended }
 }
 
-// start / reopen with needs: added to what the thread already asked for (kept in thread.json, so a later start keeps them); a string = refusal
+// start / reopen with needs: added to what the thread already asked for (kept in thread.json, so a later start keeps them)
 function addNeeds(t: Thread, v: unknown): string | null {
   const n = needsOf(v)
   if (typeof n === 'string') return n
@@ -621,10 +625,10 @@ async function create(h: Host, root: string, home: string, i: Input, installed =
   await mkdirp(h, dir)
   const t: Thread = { id, title, project, state: 'open', sid: '', created: await h.clock.now(), lastWake: 0, delivered: 0, ...(i.priority === 'low' || i.priority === 'urgent' ? { priority: i.priority } : {}), ...(needs?.length ? { needs } : {}), ...(i.keep === true ? { keep: true } : {}), ...(i.keepGoing === true ? { keepGoing: true } : i.keepGoing === false ? { keepGoing: false } : {}) }
   applyRefs(t, refd.refs)
-  // a small thread (haiku / low, a one-step brief that names no review, PR or work item) gets the lite first request (firstrequest.ts, config threads.liteSetup)
+  // a small thread (haiku / low, a one-step brief that names no review, PR or work item) gets the lite first request
   const anyOf = (v: unknown) => v !== undefined && v !== null && v !== false && v !== ''
   const liteOn = await readLiteSetup(h)
-  // 1.0.50 threads.cwd worktree: the worktree is made and registered FIRST and recorded in thread.json (`wt`) before any session exists, so the session's
+  // 1.0.50 threads.cwd worktree: the worktree is made and registered FIRST and recorded in thread.json
   let wtNote = ''
   if ((await readCwdMode(h, home)) === 'worktree') {
     const w = await createThreadWorktree(h, home, { id, title, project: t.project, ...(i.onBranch ? { onBranch: i.onBranch } : {}) })
@@ -690,7 +694,7 @@ async function inFolder(h: Host, cwd: string, own: string): Promise<boolean> {
 // A NEW session for an existing thread, with a handover built from what lean-agent kept (brief, goal, notes, reports, remembered
 async function freshSession(h: Host, root: string, home: string, t: Thread, installed: string, why: string, given0: Given, restart = false, limit = false): Promise<Out> {
   const given = withPending(t, given0)
-  // an expensive model without the user's approval is held BEFORE anything is stopped: a restart never loses work for a session that cannot start
+  // an expensive model without the user's approval is held BEFORE anything is stopped
   const want = await pickModel(h, home, t, given)
   if (typeof want === 'string') return err(want)
   const held = await holdExpensive(h, t, want.choice.model, want.choice.effort, given, given.action ?? 'resume')
@@ -709,7 +713,7 @@ async function freshSession(h: Host, root: string, home: string, t: Thread, inst
   }
   const waiting = (await hardStopped(h, home, t))?.waiting === true
   const ho = await buildHandover(h, home, t, why, u.msgs, waiting)
-  // The prompt carries the inbox position of the messages it holds (the same mark a wake prompt has): the new session's mod marks them consumed when the model answered
+  // The prompt carries the inbox position of the messages it holds (the same mark a wake prompt has)
   const nl = ho.prompt.indexOf('\n')
   const prompt = !u.msgs.length ? ho.prompt : nl < 0 ? `${ho.prompt}\n${wakeMark(u.upTo)}` : `${ho.prompt.slice(0, nl)}\n${wakeMark(u.upTo)}${ho.prompt.slice(nl)}`
   const r = await startSession(h, home, t, prompt, given, installed, root)
@@ -720,9 +724,20 @@ async function freshSession(h: Host, root: string, home: string, t: Thread, inst
   return fresh(r) ? { ...r, text: `${r.text} · ${restartCost(ho.prompt, t.model ?? given.model ?? 'sonnet')}` } : r
 }
 
-// config threads.remoteControl (1.0.33): auto = nothing is passed (the user's own Claude Code setting decides)
+// config threads.remoteControl: on = --remote-control; auto (1.0.68) = remoteControlAtStartup false in the start's --settings and in the thread's settings file
+const remoteOn = async (h: Host): Promise<boolean> => (await cfgRaw(h, 'threads.remoteControl').catch(() => undefined)) === 'on'
 export async function remoteControlArgv(h: Host, name: string): Promise<string[]> {
-  return (await cfgRaw(h, 'threads.remoteControl').catch(() => undefined)) === 'on' ? ['--remote-control', name] : []
+  return (await remoteOn(h)) ? ['--remote-control', name] : []
+}
+// A resume takes no flag: it wakes the session with its saved options (a start's --settings too). A session started before 1.0.68 has no such option and a
+// copy's saved options were empty (live, 2.1.357): both read the thread folder's settings file, so the key is put there before each resume (once: an unchanged file is not written)
+async function remoteInFile(h: Host, home: string, id: string): Promise<void> {
+  const f = settingsFile(home, id)
+  const s = await readJson<Record<string, unknown> | null>(h, f, null)
+  const { remoteControlAtStartup: was, ...rest } = s && typeof s === 'object' ? s : {}
+  const on = await remoteOn(h)
+  if (!s || typeof s !== 'object' || was === (on ? undefined : false)) return
+  await writeThreadSettings(h, f, JSON.stringify(on ? rest : { ...rest, ...REMOTE_OFF }, null, 2) + '\n', await userOnlyFile(h, f))
 }
 
 // "new session: handover about 3.2k usage tokens (first turn, estimate); the old session's conversation is not resumed". The estimate:
@@ -785,7 +800,7 @@ const viaInbox = () => {
 }
 
 // 1.0.64, live 2.1.353: a COPY (the session's process still ran) runs in the resume's folder, kept there: the thread folder loads the thread's
-// settings, a worktree the repo's. It is listed under a title made from the prompt (no -n on a resume): the next generation; the replaced one is swept
+// settings, a worktree the repo's. It is listed under a title made from the prompt (no -n on a resume): the next generation
 async function followCopy(h: Host, home: string, t: Thread, copy: string, rows: AgentRow[]): Promise<string> {
   const old = t.sid
   t.sids = [...(t.sids ?? []), old]
@@ -799,7 +814,7 @@ async function followCopy(h: Host, home: string, t: Thread, copy: string, rows: 
   if ((await threadsConfig(h, home)).removeOld) {
     swept = ''
     const c = await cleanOld(h, home, t, rows, await currentSids(h, home)).catch(() => null)
-    if (c?.removed) swept += `; ${rmText(c.removed)}`
+    if (c?.removed) swept += `; ${rmText(c.removed, c.side)}`
     if (c?.left.length) swept += `; old session ${(t.oldLeft = c.left).join('; old session ')}`
   }
   return `; the old session still ran, so the CLI started a copy: ${t.id} now follows session ${copy.slice(0, 8)} (generation ${t.gen})${listed && listed !== sessionName(t.id, t.title, t.gen) ? `, which the app may list as "${listed.slice(0, 60)}": Claude Code cannot rename a background session` : ''}${swept}`
@@ -894,6 +909,7 @@ async function wake(h: Host, home: string, t: Thread, opts: { force?: boolean; e
   const prompt = [lead, batchPrompt(msgs), wakeMark(upTo)].filter(Boolean).join('\n\n')
   const kind = msgs.length && !opts.limit ? await kindFor(h, home, t, msgs, opts.kind) : 'fyi' // (before the wake: the wake itself is activity)
   // Checked live (2.1.332): "background session X keeps its own saved options, so the flags you passed started a copy", and that holds for the SAME
+  await remoteInFile(h, home, t.id).catch(() => undefined)
   const r = await h.process.run(resumeArgv(t.sid, prompt), { cwd: tpath(home, t.id), timeoutMs: 120_000 })
   if (r.exitCode !== 0) return err(`claude --bg --resume failed: ${(r.stderr || r.stdout).slice(0, 300)}`)
   // safety net: the CLI prints "started a copy as <id>" when it forked after all; the thread follows the copy
@@ -932,7 +948,7 @@ export function listLine(o: { id: string; title?: string; state: string; live?: 
   const last = o.lastText ? `"${o.lastText.replace(/\s+/g, ' ').trim().slice(0, LAST_CHARS)}"${o.synthesised ? ` (${SYNTH_MARK})` : ''}` : `(no report) ${(o.title ?? '').slice(0, 40)}`
   return [`${o.id} ${word}`, o.keepGoing ? 'keep-going' : '', o.rules ? `${o.rules} rule${o.rules > 1 ? 's' : ''}` : '', o.continued ? `continued ${o.continued} x` : '', o.refs, o.prUrl, o.change, o.unverified, o.bootNote, o.goal ? `goal ${o.goal}` : '', o.ctx, o.soft, o.budget, o.usage?.replace(/ \(.*$/, ''), o.connectors, last].filter(Boolean).join(' · ')
 }
-// `list` shows the OPEN threads (working, waiting, waiting, idle, blocked, done and not closed) and ends with "N closed (list closed)" (1.0.33)
+// `list` shows the OPEN threads (working, waiting, waiting, idle, blocked, done and not closed) and ends with "N closed (list closed)"
 export type ListScope = 'open' | 'closed' | 'all'
 export const listScope = (text: unknown): ListScope => (typeof text === 'string' && /^\s*(closed|all)\b/i.test(text) ? (text.trim().toLowerCase().startsWith('all') ? 'all' : 'closed') : 'open')
 async function list(h: Host, home: string, root = '', verbose = false, scope: ListScope = 'open'): Promise<Out> {
@@ -979,7 +995,7 @@ async function list(h: Host, home: string, root = '', verbose = false, scope: Li
     const stale = !!truth && lastRec?.kind === 'report' && staleWorking(lastRec.state, truth.word)
     const finishing = !!truth && truth.word === 'running' && lastRec?.kind === 'report' && lastRec.state === 'done' && row?.status === 'idle' // reported done, only a background worker's notification is pending
     const ended = !!truth && !!t.sid && t.lastWake > 0 && endedAtOnce({ word: truth.word, req0: t.req0, req: typeof t.req0 === 'number' ? await requestsOf(h, t.id, now0) : null, reportsSince: mine.filter(r => r.ts >= t.lastWake).length })
-    // why the last turn ended, one line (turnreason.ts), shown for a thread that ended at once, ended without a report, or that the mod stopped nudging (continuepending.ts stuck)
+    // why the last turn ended, one line (turnreason.ts), shown for a thread that ended at once, ended without a report, or that the mod stopped nudging
     const cst = t.state === 'open' && t.sid ? await readCState(h, home, t.id).catch(() => null) : null
     const stuckRec = cst?.stuck && cst.stuck.sid === t.sid ? cst.stuck : null
     const tr = t.state === 'open' && t.sid && (ended || endNo || stuckRec) ? await readTurn(h, home, t.id).catch(() => null) : null
@@ -1031,7 +1047,7 @@ async function profileAction(h: Host, home: string, i: Input): Promise<Out> {
   return { ok: true, text: await profileText(h, home, project) }
 }
 
-// the desk's conversation keeps every reply: a start / restart / send reply is at most 3 lines (the rest joins the third, cut) unless it failed
+// the desk's conversation keeps every reply: a start / restart / send reply is at most 3 lines
 export const SHORT_REPLY = new Set(['new', 'start', 'restart', 'reopen', 'resume', 'wake', 'send'])
 export const REPLY_LINES = 3
 export const REPLY_TAIL_MAX = 300
@@ -1042,7 +1058,7 @@ export function threeLines(text: string): string {
   return [...lines.slice(0, REPLY_LINES - 1), rest.length > REPLY_TAIL_MAX ? `${rest.slice(0, REPLY_TAIL_MAX - 1)}…` : rest].join('\n')
 }
 
-// the actions whose `text` (or `message`) is the first instruction of the session they start (queued first, delivered last in its first prompt)
+// the actions whose `text` (or `message`) is the first instruction of the session they start
 const CARRY = new Set(['restart', 'reopen', 'start', 'wake', 'resume', 'auto-restart'])
 
 // ---- the fields each action uses (the tool entry refuses the others: a dropped field is a lost instruction)
@@ -1099,7 +1115,7 @@ const USES: Record<string, string[]> = {
 }
 const FIELDS = new Set([...Object.values(USES).flat(), 'action', 'tN'])
 const ENGINE_KEYS = new Set(['tool', 'tool_use_id', 'toolUseId', 'tool_name', 'input'])
-// null = fine; else the refusal text. Only the TOOL ENTRY calls it (register.tsx): the desk's own timers call leanThread with internal fields.
+// null = fine; else the refusal text. Only the TOOL ENTRY calls it (register.tsx)
 export function unusedField(e: Record<string, unknown>): string | null {
   const action = typeof e.action === 'string' ? e.action : ''
   const uses = USES[action]
@@ -1128,7 +1144,7 @@ export async function leanThread(h: Host, root: string, i: Input): Promise<Out> 
       return i.action === 'ask' ? await askText(h, home, i.tN!, i.text ?? '') : await reportText(h, home, i.tN!, { section: typeof i.section === 'string' ? i.section : undefined, full: i.full === true })
     }
     if (i.message !== undefined && i.text === undefined) i = { ...i, text: i.message }
-    // The text given to restart / reopen / start / wake / resume is the first instruction of the session that call starts: it is queued (flagged) before
+    // The text given to restart / reopen / start / wake / resume is the first instruction of the session that call starts: it is queued
     const secHint = (i.action === 'new' || i.action === 'start' || i.action === 'send') && typeof i.text === 'string' ? secBriefHint(i.text) : null
     let sizeLint = ''
     if ((i.action === 'new' || i.action === 'start' || i.action === 'send') && typeof i.text === 'string' && i.text.trim()) {
@@ -1178,7 +1194,7 @@ export async function leanThread(h: Host, root: string, i: Input): Promise<Out> 
       if (hot.refuse) return err(`${i.action} ${hot.refuse}`)
     }
     let out = await leanThreadCore(h, root, i)
-    // a restart BY SCRIPT (checkpoint, context limit, stall) started a session: the first-turn watch (firstturn.ts) sees to it that it starts working
+    // a restart BY SCRIPT (checkpoint, context limit, stall) started a session: the first-turn watch
     if ((i.action === 'auto-restart' || i.action === 'stall-restart') && fresh(out) && ID.test(i.tN ?? '')) {
       const t2 = await load(h, await homeDir(h), i.tN!).catch(() => null)
       if (t2?.sid) await noteFirstTurn(h, i.tN!, { sid: t2.sid, text: carriedText || 'Continue with the task from your handover now.', why: i.action === 'stall-restart' ? 'stall' : carriedText ? 'checkpoint' : 'limit' })
@@ -1273,7 +1289,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
       const o = await allowSelfEdit(h, (i.tN ?? '').trim())
       return o.ok ? { ok: true, text: o.text } : err(o.text)
     }
-    // a read-only command class the thread's session asks about (the card names it): its allow rules into the thread's own settings.json (threadallow.ts)
+    // a read-only command class the thread's session asks about (the card names it): its allow rules into the thread's own settings.json
     if (i.action === 'allow-rule') {
       const o = await allowRule(h, (i.tN ?? '').trim(), i.text ?? i.message ?? '')
       return o.ok ? { ok: true, text: o.text } : err(o.text)
@@ -1338,7 +1354,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           const kind0 = await kindFor(h, home, t, [{ ts: sentAt, text }])
           await appendJsonl(h, `${tpath(home, id)}/inbox.jsonl`, { ts: sentAt, text } satisfies Inbox)
           if (kind0 === 'answer') await markAnswer(h, home, id, [(await messageRecs(h, home, id)).length])
-          // a follow-up for the work item of a CLOSED thread reopens that thread by script (a new session with its handover and this text), never a replacement thread
+          // a follow-up for the work item of a CLOSED thread reopens that thread by script
           if (t.state === 'closed' && i.internal !== true) {
             t.state = 'open'
             const why = t.workItem || t.pr ? `It was closed (${refsShort(t)}) and a follow-up for its task arrived: it is reopened with its handover.` : 'It was closed and a message from the user arrived: it is reopened with its handover.'
@@ -1376,7 +1392,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           return { ...out, text: `${sendLine(mine, { woken: (out.data as { resumed?: boolean } | undefined)?.resumed === true, answerWaitSeconds: wait })}\n${out.text}` }
         }
         case 'set': {
-          // `set tN model|effort <value>` (1.0.35): STORED, applied by one restart from the handover when the session next goes idle (modelnext.ts), or by `restart tN` at once
+          // `set tN model|effort <value>` (1.0.35): STORED, applied by one restart from the handover when the session next goes idle
           let mline = ''
           if (i.model !== undefined || i.effort !== undefined) {
             const chosen = await threadChoice(h, home, { model: i.model, effort: i.effort }, t)
@@ -1401,7 +1417,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           const o = await setRefAction(h, home, id, i, x => save(h, home, x as Thread), t)
           if (!o.ok) return err(o.text)
           if (mline) o.text = `${mline}\n${o.text}`
-          // a PR reported with its full URL while the thread has a work item: the mod builds the one link + Reviewing request (own task only, workitemflow.ts)
+          // a PR reported with its full URL while the thread has a work item: the mod builds the one link + Reviewing request
           const rp = i.pr !== undefined && !isNone(i.pr) ? parsePr(i.pr) : null
           const after = rp && typeof rp !== 'string' && rp.host === 'azure' && rp.org && rp.project && rp.repo ? await afterPrOpened(h, id, { org: rp.org, project: rp.project, repo: rp.repo, number: rp.number }).catch(() => null) : null
           return { ok: true, text: after ? `${o.text}\n${after}` : o.text }
@@ -1434,7 +1450,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           return await wake(h, home, t, { force: true, lead: LIMIT_PROMPT, limit: true })
         }
         case 'boot-resume': {
-          // only the desk's tick calls this (bootresume.ts; not in the tool's schema): the session is `failed` and the machine restarted after its last sign
+          // only the desk's tick calls this (bootresume.ts; not in the tool's schema)
           if (t.state !== 'open') return err(`${id} is ${t.state}: not resumed after the restart`)
           if (t.finished) return { ok: true, text: `${id} is finished: no resume after the restart`, data: { resumed: false } }
           if (!t.sid) return { ok: true, text: `${id} has no session`, data: { resumed: false } }
@@ -1448,6 +1464,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
             const stoppedB = await stopAlive(h, t, '', 'resumed', { own: tpath(home, id) })
             if (stoppedB) return stoppedB.ok ? { ...stoppedB, data: { resumed: false } } : stoppedB
           }
+          await remoteInFile(h, home, id).catch(() => undefined)
           const rB = await h.process.run(resumeArgv(t.sid, BOOT_PROMPT), { cwd: tpath(home, id), timeoutMs: 120_000 })
           const outB = `${rB.stdout}\n${rB.stderr ?? ''}`
           if (rB.exitCode !== 0) return err(`${id}: claude --bg --resume failed: ${outB.trim().slice(0, 300)}`)
@@ -1556,7 +1573,7 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
             const tr = truthOf({ threadState: t.state, row: srow, queued: await pending(h, home, t), now: await h.clock.now(), stuckMinutes: (await threadsConfig(h, home)).stuckMinutes })
             return { ok: true, text: isStuck(tr.word) ? `${id} is ${tr.text}: nothing started; it still works: restart ${id} replaces it (its current step is lost)` : `${id} is already running${i.needs?.length ? ' (needs apply to a new session only: nothing was changed)' : ''}` }
           }
-          // an idle session whose process is still alive is stopped before a new one takes its place (never a working one, never one outside the thread folder)
+          // an idle session whose process is still alive is stopped before a new one takes its place
           if (srow && !t.finished && srow.pid > 0) {
             const stopped = await stopAlive(h, t, '', 'started fresh', { own: tpath(home, id) })
             if (stopped) return stopped
@@ -1626,18 +1643,21 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
             outcome = 'session stopped'
             row = { ...lrow, pid: 0, state: 'stopped', status: 'stopped', waitingFor: '' }
           }
+          if (t.sid) await keepRemotes(h, home, t)
+          const far = remoteNote(t.remotes)
+          if (far) await save(h, home, t)
           // Take the stopped session out of the app's list when the CLI can (`claude rm`: it keeps the conversation and never discards
           if (t.sid && row) {
             const rm = await removeSession(h, home, { id, sid: t.sid, current: '', row, wts: wtsOf(t) }) // (current '': its own session, on purpose)
-            outcome += rm.removed ? ` and removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}` : `; the app keeps stopped sessions in its list (${rm.refused ? `claude rm: ${rm.refused}` : rm.skipped})`
+            outcome += rm.removed ? ` and removed from the background session list (\`claude agents\`); its conversation is kept${far ? '' : `. ${SIDEBAR}`}` : `; the app keeps stopped sessions in its list (${rm.refused ? `claude rm: ${rm.refused}` : rm.skipped})`
           }
           // 1.0.64: the sessions it replaced (a copy's original) go too
           if (live && t.sids?.some(x => x !== t.sid && live!.some(a => a.sid === x)) && (await threadsConfig(h, home)).removeOld) {
             const c = await cleanOld(h, home, t, live, await currentSids(h, home)).catch(() => null)
-            if (c?.removed) outcome += `; ${rmText(c.removed)}`
+            if (c?.removed) outcome += `; ${rmText(c.removed, far ? '' : undefined)}`
             if (c?.left.length) outcome += `; old session ${c.left.join('; old session ')}`
           }
-          return { ok: true, text: `${head}; ${outcome}` }
+          return { ok: true, text: `${head}; ${outcome}${far ? `${outcome.endsWith('.') ? '' : '.'} ${far}` : ''}` }
         }
         // the goals file belongs to the mod: the desk sets or clears a thread's goal here (a thread uses lean_goal)
         case 'goal-set': {
@@ -1658,12 +1678,12 @@ async function leanThreadCore(h: Host, root: string, i: Input): Promise<Out> {
           if (!t.project) return err(`${id} has no project, so there is nothing to approve a push for`)
           const pj = (await readJson<Record<string, { private?: boolean }>>(h, `${leanDir(home)}/projects.json`, {}))?.[t.project]
           if (pj?.private === true) return err(`${t.project} is a private project: it is never pushed, an approval would never be used. Give the user the manual push command instead`)
-          // 1.0.50: `name` = the remote branch the user saw in the question, `on: true` = they also said yes to pushing without a green review (both signed into the approval)
+          // 1.0.50: `name` = the remote branch the user saw in the question, `on: true` = they also said yes to pushing without a green review
           const branch = typeof i.name === 'string' ? i.name.trim() : ''
           if (branch && !branchOk(branch)) return err(`name ${JSON.stringify(branch.slice(0, 80))} is not a plain branch name`)
           const override = i.on === true
           // 1.0.54: the reason "BRANCH-AS-IS ..." = the user answered "push as is" to the branch-name question (config branches.check ask); signed, so a plain approval with a name does not lift the hold
-          // "TEXT-AS-IS ..." = the same for the PR text question (its own flag); a re-approval of the same sha keeps an as-is the user already chose for the other question
+          // "TEXT-AS-IS ..." = the same for the PR text question (its own flag)
           const prior = sha ? await approvalFacts(h, t.project, sha, id).catch(() => null) : null
           const asis = /\bBRANCH-AS-IS\b/.test(i.reason ?? '') || (prior?.asis === true && (!branch || prior.branch === branch))
           const textAsis = /\bTEXT-AS-IS\b/.test(i.reason ?? '') || prior?.textAsis === true

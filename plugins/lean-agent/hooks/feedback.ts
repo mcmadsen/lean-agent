@@ -60,7 +60,7 @@ export async function appendRefusal(h: Host, row: RefusalRow): Promise<void> {
 // The ONE entry for every refusal the mod makes (a guard refusal, a refused tool call, a refused action, a trimmed result, a gate): one row,
 // one format: role (desk | thread | worker | ...), rule id (refusals.ts ruleOf, or the id the caller gives), short text, running version. It
 // lands in refusals.jsonl, which the feedback export lists under "Guard refusals" and `lean_doctor refusals` groups. Never throws.
-// worker-step-budget rows also carry: job (the brief's job type), calls (tool calls the run made), budget (its step budget), chars (the brief's size), run (the worker's short id: runs are counted by it, a run that keeps calling writes one row per refused call)
+// worker-step-budget rows also carry: job (the brief's job type), calls (tool calls the run made), budget (its step budget), chars
 export type RefusalRec = { role?: string; rule?: string; text: string; tool?: string; agent?: string; thread?: string; version?: string; job?: string; calls?: number; budget?: number; chars?: number; run?: string }
 export const logRefusal = (h: Host, rec: RefusalRec): Promise<void> =>
   appendRefusal(h, { src: 'guard', kind: 'refusal', ...rec, role: rec.role ?? (rec.agent ? 'worker' : 'session'), rule: rec.rule ?? 'guard', version: rec.version || running.version || undefined }).catch(() => undefined)
@@ -91,7 +91,7 @@ export async function applyFeedback(h: Host, ctx: FbCtx, fb0: Feedback): Promise
       gaps++
     }
   }
-  // what a worker says to remember goes to the one memory store (memory.ts), as a fact of its thread (else its project): the scripts there refuse a secret, cap the scope, merge a duplicate
+  // what a worker says to remember goes to the one memory store (memory.ts), as a fact of its thread (else its project)
   const scope = /^t\d+$/.test(ctx.thread ?? '') ? `thread:${ctx.thread}` : slugOk(ctx.project) ? `project:${ctx.project}` : ''
   let remembered = 0
   if (scope) for (const r of fb.remember) if ((await addItem(h, home, { text: String(r.text ?? '').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX), scope, kind: 'fact', source: 'script' }, { role: 'desk' }).catch(() => ({ ok: false }))).ok) remembered++

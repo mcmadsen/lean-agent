@@ -7,7 +7,7 @@
 //                 (behind ToolSearch, never removed: LITE_DEFERRED_TOOLS)
 //   what stays    everything else of the guide (the report rule among it), lean_report, lean_ask, lean_run, the worker agents, the skills
 //                 (agent listing and skills listing are each under 1k tokens: not worth a behaviour change)
-// A normal thread is untouched byte for byte: liteGuide is only called for a thread that is lite. No imports (node loads this file directly).
+// A normal thread is untouched byte for byte: liteGuide is only called for a thread that is lite. No imports
 
 export const LITE_BRIEF_CHARS = 600
 // THE one-step detection, shared by the lite setup (isLite below) and the report rule (endnudge.ts / continuepending.ts, config threads.requireReport):
@@ -32,7 +32,7 @@ export function isLite(i: LiteInput): boolean {
   return oneStepBrief(brief) && !BIG.test(brief)
 }
 
-// does a thread started lite (thread.json `lite`, decided once at `new`) still run haiku / low (a restart may name another model) with the config on
+// does a thread started lite (thread.json `lite`, decided once at `new`) still run haiku / low
 export const liteHolds = (t: { lite?: unknown; model?: unknown; effort?: unknown }, enabled: boolean): boolean => enabled && t.lite === true && /haiku/i.test(String(t.model ?? '')) && t.effort === 'low'
 
 // tools a lite thread finds behind ToolSearch instead of on its first request (lean_report, lean_ask and lean_run stay loaded)

@@ -4,7 +4,7 @@
 // command in <thread folder>/permission-wait.json. The card reads that file only for a thread that is waiting (no scan of every thread), says
 //   "t85 waits for your permission: rg -n ... (answered at the desk: ask it what it can do)"
 // and, when the command is a read-only class of the allow table (threadallow.ts), names the one typed step that stops the same ask: `lean_thread allow-rule t85 search`.
-// The record is display state: it ends at the thread's next completed tool call (the ask was answered), and a record older than a day is ignored.
+// The record is display state: it ends at the thread's next completed tool call
 import { ALLOW_CLASSES, ALLOWS, segmentsOf } from './threadallow'
 import { atomicWrite, homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'

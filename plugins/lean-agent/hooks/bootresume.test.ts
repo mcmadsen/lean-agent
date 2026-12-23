@@ -120,7 +120,9 @@ test('over the running-thread cap the resume is queued and said; a lingering pro
 test('a failed row whose process lingers is stopped, then resumed', async () => {
   const x = setup()
   await failed(x, { pid: 42 })
+  x.file('.claude/settings.json', { env: {} })
   await x.tick()
+  expect(JSON.parse(x.h.files.get('/h/.lean-agent/threads/t1/.claude/settings.json')!)).toEqual({ env: {}, remoteControlAtStartup: false }) // 1.0.68
   expect(x.h.claudeCalls().some(a => a[0] === 'stop')).toBe(true)
   expect(resumes(x)).toHaveLength(1)
 })

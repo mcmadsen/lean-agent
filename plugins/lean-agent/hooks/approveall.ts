@@ -21,7 +21,7 @@ const OFFER = 'approveall.offer'
 const LATE = 'approveall.late'
 export const OFFER_MS = 5 * 60_000
 
-// ---- what is covered. A kind that is not 'covered' here is ASKED (the lookup is `=== 'covered'`); approveall.test.ts holds the same table by hand
+// ---- what is covered. A kind that is not 'covered' here is ASKED (the lookup is `=== 'covered'`)
 export const KIND_CLASS: Record<ActionKind, 'covered' | 'asked' | 'items'> = {
   'ado-pr-reply': 'covered', 'ado-pr-thread-status': 'covered', 'ado-pr-comment': 'covered', 'gh-pr-comment': 'covered', 'gh-pr-review-comment': 'covered', 'gh-pr-thread-resolve': 'covered',
   'ado-workitem-comment': 'covered', 'ado-workitem-update': 'covered', 'ado-workitem-create': 'covered', 'ado-workitem-relation': 'covered', 'ado-pr-workitem-link': 'covered',
@@ -172,7 +172,7 @@ const doneText = (d: Done): string => (d.ok ? d.result || 'sent' : `NOT sent or 
 async function drop(h: Host, win: string, n: number): Promise<void> {
   for (const k of [cKey(win, n), rKey(win, n)]) await h.store.del?.(k).catch(() => undefined)
 }
-// the summary of a window that is over, given once ('' = none is over, or it was told). A write still on its way is listed as in progress and told by lateLines
+// the summary of a window that is over, given once ('' = none is over, or it was told)
 export async function takeSummary(h: Host): Promise<string> {
   const w = await stored(h)
   if (!w || (await liveWindow(h))) return ''
@@ -239,7 +239,7 @@ async function questionOf(h: Host, o: Offer): Promise<{ question: string; header
 type Q = { question?: unknown }
 // key order aside, the same value
 const flat = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x))
-// called by the desk's AskUserQuestion hook with the dialog's own result (register.tsx), never by a tool. Only the option Approve itself counts, no typed text
+// called by the desk's AskUserQuestion hook with the dialog's own result (register.tsx), never by a tool
 export async function bindApproveAllAnswers(h: Host, questions: unknown, answers: unknown, pins: () => Promise<Record<string, string>>): Promise<string[]> {
   const given = obj(answers)
   const notes: string[] = []
@@ -298,9 +298,9 @@ export async function typedApproveAll(h: Host, e: unknown, o: { role: string; in
   return say(`NOT on yet: it needs the user's Approve${Number(n[1]) > MAX_MINUTES ? ` (they asked for ${n[1]} minutes: the limit is ${MAX_MINUTES}; say so)` : ''}. Ask now with ONE AskUserQuestion call carrying exactly this question (valid ${OFFER_MS / 60_000} minutes; never answer for them): ${JSON.stringify([await questionOf(h, offer)])}`)
 }
 
-// A model never sends the command anywhere it could come back as somebody's message: a scheduled or sent message, a new session, a shell that starts one. null = fine
+// A model never sends the command anywhere it could come back as somebody's message
 const CARRIERS = /send_?later|send_?message|spawn_?task|trigger|create_session|schedule|cron|wake_?up|^Skill$/i
-// a shell segment that runs claude, also behind env settings and wrappers with their options (/usr/bin/timeout -s KILL 5 claude, bash -c "claude ...")
+// a shell segment that runs claude, also behind env settings and wrappers with their options
 const WRAPS = /^(?:[A-Za-z_]\w*=.*|nohup|timeout|env|exec|command|sudo|setsid|nice|time|xargs|then|do|else|if|while|until|[!{]|(?:ba|z|da)?sh|-.*|\d+(?:\.\d+)?\w?)$/
 function startsClaude(seg: string): boolean {
   let opt = false // (the word after an option may be its argument)

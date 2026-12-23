@@ -57,7 +57,7 @@ async function resolve($: Host, p: string, cwd: string): Promise<string> {
   return norm(await realPath($, abs))
 }
 
-// Both sides of a grant check go through this: the real path of the deepest EXISTING parent (symlinks, /private/tmp on macOS, a file that
+// Both sides of a grant check go through this: the real path of the deepest EXISTING parent
 export async function deepReal($: Host, raw: string, cwd: string): Promise<string> {
   const home = await homeDir($)
   const t = raw === '~' ? home : raw.startsWith('~/') ? `${home}/${raw.slice(2)}` : raw
@@ -247,7 +247,7 @@ async function pushDenial($: Host, c: string, cwd: string, role?: Role): Promise
   if (a.pushes.some(x => !x.known)) return UNREADABLE
   const prot = await protectedDenial($, a, dir)
   if (prot) return prot
-  // 1.0.31: a forced push to a branch whose open PR has comments orphans the review (forcepr.ts: asked read-only, a failed lookup lets the push go on)
+  // 1.0.31: a forced push to a branch whose open PR has comments orphans the review
   for (const { args } of a.pushes) {
     if (!isForce(args)) continue
     const dests = await pushDestinations($, args, dir)
@@ -314,7 +314,7 @@ export const DESK_APP_TOOLS: { all: readonly string[]; read: readonly string[]; 
 export const deskAppTool = (name: string): boolean =>
   DESK_APP_TOOLS.all.some(p => name.startsWith(p)) || DESK_APP_TOOLS.read.some(p => name.startsWith(p) && DESK_APP_TOOLS.readVerb.test(name.slice(p.length)))
 export const DESK_TOOLS: readonly string[] = [...DESK_READ, DESK_BASH, ...DESK_FREE]
-// Tools the desk's MOD calls, never the model: the engine's `$.session.send` runs only when the session's tool pool has SendMessage ("this session has no
+// Tools the desk's MOD calls, never the model: the engine's `$.session.send` runs only when the session's tool pool has SendMessage
 export const DESK_MOD_TOOLS: readonly string[] = ['SendMessage']
 // can strict mode ever allow this tool (by name)? lean-agent's own tools always
 export const deskToolPossible = (name: string): boolean => DESK_TOOLS.includes(name) || DESK_MOD_TOOLS.includes(name) || name.startsWith(LEAN_TOOLS) || deskAppTool(name)
@@ -329,7 +329,7 @@ export function deskBashOk(c: string): boolean {
   }
   if (w[0] === 'git' && w[1] === '-C' && w.length === 6 && w[3] === 'remote' && w[4] === 'get-url') return !w[5]!.startsWith('-')
   if (w[0] === 'git' && w[1] === '-C' && w.length >= 4) return (w[3] === 'log' || w[3] === 'status') && !w.some(x => x.startsWith('--output'))
-  // the plugin's own plain-node check of why the mod is missing or unwell (scripts/diagnose.mjs: reads files, runs `claude auth status`, changes nothing): the status skill
+  // the plugin's own plain-node check of why the mod is missing or unwell
   if (w[0] === 'node' && (w.length === 2 || (w.length === 4 && w[2] === '--session' && /^[A-Za-z0-9][A-Za-z0-9_-]{5,79}$/.test(w[3]!)))) return /^\/(?:[^/]+\/)*lean-agent\/(?:[^/]+\/)?scripts\/diagnose\.mjs$/.test(w[1]!) && !w[1]!.split('/').includes('..')
   return false
 }
@@ -395,7 +395,7 @@ async function readDoc($: Host, file: string): Promise<GrantDoc> {
   const rec = (v: unknown): Record<string, GrantRec> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, GrantRec>) : {})
   return { pending: Array.isArray(d.pending) ? d.pending : [], agents: rec(d.agents), ended: rec(d.ended) }
 }
-// stale entries go on every write and at session start: older than the TTL (a subagent that never reported), or written by another session
+// stale entries go on every write and at session start: older than the TTL
 function prune(d: GrantDoc, now: number, o: GrantOpts): void {
   const max = (o.ttlMin && o.ttlMin > 0 ? o.ttlMin : GRANT_TTL_MIN) * 60_000
   const stale = (g: GrantRec) => typeof g?.at !== 'number' || now - g.at > max || (!!o.sid && !!g.sid && g.sid !== o.sid)
@@ -449,7 +449,7 @@ export function recordGrant($: Host, role: Role, call: string, type: string | un
   })
 }
 
-// The Agent call returned. A foreground call is the subagent's whole life: the unbound grant goes, the bound one is released (kept only as
+// The Agent call returned. A foreground call is the subagent's whole life: the unbound grant goes, the bound one is released
 export function releaseGrant($: Host, role: Role, call: string, o: GrantOpts & { async?: boolean; agentId?: string } = {}): Promise<void> {
   return mutate($, role, o, d => {
     if (o.async) {
@@ -658,7 +658,7 @@ function sedWordsOk(rest: string[]): { script: boolean; pos: string[] } | null {
   if (!scripts.length) { if (!pos.length) return null; scripts.push(pos.shift()!) }
   return scripts.every(sedScriptOk) ? { script: true, pos } : null
 }
-// jq: no -f / --from-file, --rawfile, --slurpfile, --argfile, -L, --args; a filter that reads the environment or loads a module is refused
+// jq: no -f / --from-file, --rawfile, --slurpfile, --argfile, -L, --args
 const JQ_FLAGS = new Set(['-n', '-r', '-c', '-s', '-e', '-S', '-M', '-C', '-a', '-j', '-R', '--null-input', '--raw-output', '--compact-output', '--slurp', '--exit-status', '--sort-keys', '--monochrome-output', '--color-output', '--ascii-output', '--join-output', '--raw-input', '--tab', '--seq', '--unbuffered', '--stream'])
 function jqWordsOk(rest: string[]): string[] | null {
   const pos: string[] = []
@@ -685,7 +685,7 @@ async function pathOk($: Host, ctx: Ctx, roots: string[], word: string): Promise
   const d = await resolve($, word, ctx.cwd)
   return roots.some(r => within(d, r))
 }
-// An unquoted glob operand (shell.ts GLOB_MARK + the pattern): expanded here, level by level, the way the shell would (a superset: dotfiles
+// An unquoted glob operand (shell.ts GLOB_MARK + the pattern): expanded here, level by level, the way the shell would
 const GLOB_MAX = 1000
 const hasGlob = (s: string) => /[*?[\]]/.test(s)
 const segRe = (s: string) => new RegExp('^' + s.replace(/\[[^\]]*\]|[*?[\]]|[.+^${}()|\\]/g, m => (m === '*' ? '[^/]*' : m === '?' || m[0] === '[' || m === ']' ? '[^/]' : '\\' + m)) + '$')
@@ -803,7 +803,7 @@ async function searchOk($: Host, ctx: Ctx, w: string[], roots: string[], first =
       if (!st || st.kind !== 'file') return false
     }
   }
-  // rg, ls and tree always look at the cwd when no path is named; grep when it is first in its pipeline or recursive; the others read stdin
+  // rg, ls and tree always look at the cwd when no path is named; grep when it is first in its pipeline or recursive
   const needCwd = !paths.length && (cmd === 'rg' || cmd === 'ls' || cmd === 'tree' || f.recursive || (cmd === 'grep' && first))
   return !needCwd || (await pathOk($, ctx, roots, '.'))
 }
@@ -852,7 +852,7 @@ async function gitOk($: Host, ctx: Ctx, w: string[], allowed: string[], roots: s
   return true
 }
 
-// A thread's OWN read-only git and `ls` (one cheap command is cheaper than a reader): the same read-only flag checks the readers have (gitOk),
+// A thread's OWN read-only git and `ls` (one cheap command is cheaper than a reader): the same read-only flag checks the readers have
 const THREAD_GIT = ['log', 'ls-files', 'show', 'diff', 'status', 'rev-parse', 'merge-base', 'branch', 'worktree']
 const BRANCH_LIST = /^(-a|-r|-v|-vv|--all|--remotes|--verbose|--show-current|--list|--no-color|--(contains|merged|no-merged|format|sort)=\S+)$/
 const WORKTREE_LIST = /^(--porcelain|-v|--verbose)$/
@@ -886,7 +886,7 @@ export function tagWrite(c: string): boolean {
     const w = m[1]!.split(/\s+/).map(x => x.replace(/^['"`(]+|['"`)]+$/g, '')).filter(Boolean)
     let i = 0
     while (i < w.length && w[i]!.startsWith('-')) i += GIT_VALUE_OPTS.has(w[i]!) ? 2 : 1
-    // the other ways to make or delete a tag (1.0.35): `git update-ref [-d] refs/tags/x`, `git push <remote> <ref>:refs/tags/x` (or `:refs/tags/x` to delete),
+    // the other ways to make or delete a tag (1.0.35): `git update-ref [-d] refs/tags/x`, `git push <remote> <ref>:refs/tags/x`
     if (w[i] === 'update-ref' && w.slice(i + 1).some(a => /(^|:|\+)refs\/tags\//.test(a))) return true
     if (w[i] === 'push') {
       const pos = w.slice(i + 1).filter(a => !a.startsWith('-'))
@@ -998,7 +998,7 @@ export function forgeTried(c: string): string {
   const m = all.find(x => x[1] === 'gh' || x[1] === 'az') ?? all[0]
   return m ? `${m[1]} ${m[2]}` : progName(c.trim().split(/\s+/)[0])
 }
-// A worker commits its OWN change (brief line `commit: <message>`: git add of the files it changed, git commit; status / diff / log read). The git writes that
+// A worker commits its OWN change (brief line `commit: <message>`: git add of the files it changed, git commit; status / diff / log read)
 const GIT_WORDS = /\bgit\s+(?:(?:-C|-c)\s+\S+\s+|-{1,2}[\w-]+(?:=\S+)?\s+)*([a-z][a-z-]*)\b([^;&|\n]*)/g
 export function workerGitDenial(c: string, commit = true): string | null {
   for (const m of UNQUOTED(c).matchAll(GIT_WORDS)) {
@@ -1027,7 +1027,7 @@ async function neverDenial($: Host, c: string): Promise<string | null> {
 }
 // a worker's shell command that names lean-agent's protected state and writes (a redirect, or a program that can)
 const SHELL_WRITERS = /\b(rm|mv|cp|tee|truncate|dd|ln|install|rsync|touch)\b/
-// the parts of a command chain: split at an unquoted && || ; or newline (a pipe stays inside its part, so a reader piped into a writer is one part)
+// the parts of a command chain: split at an unquoted && || ; or newline
 export function chainParts(c: string): string[] {
   const out: string[] = []
   let cur = ''
@@ -1056,7 +1056,7 @@ async function leanStateShell($: Host, c: string, own?: string): Promise<string 
   // (a path that climbs out of scratch with `..` is not scratch)
   const c2 = own ? c.replace(new RegExp(`(?:${alts})/threads/${esc(own)}/scratch(?![\\w.-])([^\\s;&|<>"']*)`, 'g'), (all, rest: string) => (rest.includes('..') ? all : '')) : c
   const naming = (s: string) => s.includes(lean) || /(~|\$HOME|\$\{HOME\})\/\.lean-agent\b/.test(s)
-  // 1.0.51: a combined command (a && b ; c) whose parts naming lean state are plain reads (cat / ls / grep ... pipelines, no redirect, no substitution) writes none of it: a writer word in
+  // 1.0.51: a combined command (a && b ; c) whose parts naming lean state are plain reads
   const parts = chainParts(c2).filter(naming)
   // (a part that changes what the reads mean keeps the whole-command rule: a function or alias, cd, an assignment, export, source, eval, a loop or a group)
   const shapes = chainParts(c2).some(p => /^(function|alias|cd|pushd|export|source|\.|eval|for|while|until|if|case|exec|env|command|builtin)\b|^[A-Za-z_]\w*=|\)\s*\{|\(\)/.test(p))
@@ -1072,7 +1072,7 @@ async function leanStateShell($: Host, c: string, own?: string): Promise<string 
     (INTERP_WRITES.test(u) && /(write|unlink|rename|remove|rmtree|open\([^)]*['"][wa]|appendFile|>\s)/i.test(c2))
   return writes ? statePattern(m[1]!.startsWith('/') ? m[1]! : `/${m[1]}`) : null
 }
-// the file-name pattern of lean state a refusal is about: a known name (config.json, projects.json, grants.json, approvals), reviews, reports,
+// the file-name pattern of lean state a refusal is about: a known name
 export function statePattern(rel: string): string {
   const base = rel.split('/').filter(Boolean).pop() ?? ''
   if (/^(config|projects)\.json$/.test(base)) return base
@@ -1084,7 +1084,7 @@ export function statePattern(rel: string): string {
   const ext = /\.([A-Za-z0-9]{1,8})$/.exec(base)?.[1]
   return ext ? `*.${ext}` : 'other'
 }
-// a project rules file (<home>/<project>/rules/*.md) is content the user asked for: the worker's own brief names that exact path, or the thread's brief does, or the thread
+// a project rules file (<home>/<project>/rules/*.md) is content the user asked for
 async function rulesBriefed($: Host, ctx: Ctx, abs: string, home: string, own: string): Promise<boolean> {
   const real = async (p: string) => resolve($, p.startsWith('~/') ? `${home}/${p.slice(2)}` : p, ctx.cwd)
   const named = [...((await grantFor($, ctx).catch(() => ({}) as Grants)).rules ?? [])]
@@ -1096,7 +1096,7 @@ async function rulesBriefed($: Host, ctx: Ctx, abs: string, home: string, own: s
   for (const p of named) if ((await real(p).catch(() => '')) === abs || namesPath([p], abs, home)) return true
   return false
 }
-// lean-agent's own state under the lean home: refused for a worker's edit (and a shell write); worktrees and the thread's own folder are not
+// lean-agent's own state under the lean home: refused for a worker's edit (and a shell write)
 const scratchHint = (lean: string, own: string) => `use <thread folder>/scratch for notes and drafts${own ? ` (${lean}/threads/${own}/scratch)` : ''}`
 async function leanStateDenial($: Host, ctx: Ctx, abs: string, tool = 'Edit', e?: Call): Promise<string | null> {
   const home = await homeDir($)
@@ -1235,7 +1235,7 @@ async function expensiveDenial($: Host, ctx: Ctx, e: Call): Promise<string | nul
   return `lean-agent: ${needsApprovalText(family, what)}`
 }
 
-// a new Agent call while the 5h window is hot (throttle.ts): the model it would run on is the call's override, else its type's own, else the session's (unknown: not haiku)
+// a new Agent call while the 5h window is hot (throttle.ts): the model it would run on is the call's override, else its type's own, else the session's
 async function windowDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> {
   if ((e.tool !== 'Agent' && e.tool !== 'Task') || (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk')) return null
   if (ctx.role.kind === 'thread') {
@@ -1250,12 +1250,12 @@ async function windowDenial($: Host, ctx: Ctx, e: Call): Promise<string | null> 
   return agentWindowDenial($, model, urgent)
 }
 
-// 1.0.50: the user's preference for the model and effort of workers and readers (runnerpref.ts, config workers.model / workers.effort / readers.* and the per-job keys): an Agent call
+// 1.0.50: the user's preference for the model and effort of workers and readers
 type EscNote = { esc?: { thread?: string; type: string; job: string | null; what: string } }
 async function runnerDenial($: Host, ctx: Ctx, e: Call, note: EscNote): Promise<string | null> {
   if ((e.tool !== 'Agent' && e.tool !== 'Task') || (ctx.role.kind !== 'thread' && ctx.role.kind !== 'desk') || ctx.agentId) return null
   const raw = typeof e.subagent_type === 'string' ? e.subagent_type.trim() : ''
-  // the bare spelling (worker-sonnet) is the same lean-agent type as lean-agent:worker-sonnet (isLeanAgentType's rule): normalised first, so the ceiling cannot be skipped by dropping the prefix
+  // the bare spelling (worker-sonnet) is the same lean-agent type as lean-agent:worker-sonnet (isLeanAgentType's rule)
   const sub = isLeanAgentType(raw) && !raw.startsWith('lean-agent:') ? `lean-agent:${raw}` : raw
   const kind = /^lean-agent:/.test(sub) ? runnerKind(sub) : null
   if (!kind) return null
@@ -1336,7 +1336,7 @@ async function decideRaw($: Host, ctx: Ctx, e: Call, note: EscNote = {}): Promis
       return `lean-agent: this Agent call carries ${[g.mcp?.length ? 'allow-mcp' : '', g.mcpWrite?.length ? 'allow-mcp-write' : ''].filter(Boolean).join(' and ')} lines, but ${who} cannot own grants (only a thread's own session records them), so the subagent could do nothing. Remove the lines or run this from a thread`
     }
   }
-  // 1.0.43: a connector asked for later (the user's message "use Acme") in a thread whose start did not ask for one: its tools are not in this session (the connectors are
+  // 1.0.43: a connector asked for later (the user's message "use Acme") in a thread whose start did not ask for one
   if ((e.tool === 'Agent' || e.tool === 'Task') && /^(lean-agent:)?(worker-|reader-|reviewer$|explorer$|auditor$)/.test(sub) && ctx.role.kind === 'thread' && !ctx.agentId) {
     const g = parseGrants(e.prompt)
     const wanted = [...(g.mcp ?? []), ...(g.mcpWrite ?? [])].filter(n => !isOwn(n))

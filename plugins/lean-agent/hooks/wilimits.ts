@@ -4,7 +4,7 @@
 //     a work item this thread created counts as the user's own for an update, an assignment, a state change and a comment (the create ran with the user's identity and approval), so
 //     "WI N is unassigned: not moving it" does not stop the thread's own items. Written by the mod after the send, never by a thread; a work item assigned to someone else stays refused.
 // (2) The limits: the create budget of a standing "create" approval (deskwrites.ts: at most 40 writes, config actions.maxWritesPerGrant) counts ONLY create writes; updates, comments and
-//     votes never count against it; the number of requests waiting for the user is capped by config actions.maxPending (default 10). `limitText` is the one sentence.
+//     votes never count against it; the number of requests waiting for the user is capped by config actions.maxPending (default 10)
 import type { Host } from './state'
 
 export type Created = { id: number; org: string; project: string; thread: string; ts: number }

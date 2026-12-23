@@ -88,7 +88,7 @@ export async function budgetEvents(h: Host): Promise<{ key: string; text: string
   }
 }
 
-// the chaser's addition to a status message for a thread that is over its own soft budget (config threads.softTokens / its own); '' for the others
+// the chaser's addition to a status message for a thread that is over its own soft budget (config threads.softTokens / its own)
 export async function expensiveNote(h: Host, id: string): Promise<string> {
   try {
     const home = await homeDir(h)

@@ -79,7 +79,7 @@ export async function unconsumed(h: Host, home: string, id: string): Promise<{ m
 const render = (msgs: Inbox[]) => msgs.map(m => `[lean-agent] message from ${m.from || 'the desk'}: ${m.text}`).join('\n')
 
 // Thread side, after a tool call: the batch as extra context, marked consumed first (once only).
-// `defer` (1.0.35): the 1.0.33 rule for every route, not only a wake prompt: a message is consumed once the model ANSWERED a request that carried it. The lines are handed …
+// `defer` (1.0.35): the 1.0.33 rule for every route, not only a wake prompt
 const handed = new Map<string, number>()
 export const resetHanded = (): void => handed.clear()
 export async function takeBatch(h: Host, id: string, o: { defer?: (upTo: number) => void } = {}): Promise<string | null> {
@@ -113,7 +113,7 @@ export async function consumeWake(h: Host, id: string, prompt: string): Promise<
 }
 
 // ---- thread -> desk
-// approval: a blocked thread's exact command or action that Claude Code's permission check denied. 1.0.52: the user is never sent to a terminal or into the thread: the desk …
+// approval: a blocked thread's exact command or action that Claude Code's permission check denied. 1.0.52
 export type DeskAction = { id: string; kind: string; headline: string }
 export type DeskRec = { ts: number; from: string; kind: 'report' | 'ask'; text: string; state?: string; options?: string[]; superseded?: boolean; approval?: string; action?: DeskAction; report?: string /* a question the mod made from the prose of this report (proserequest.ts) */; prose?: boolean; requeued?: string /* a mod row that puts an open item back to the desk (waitrestart.ts) */; answered?: { at: number; id: string } /* set when the row is read (never stored): the desk already sent the thread an answer after it (msgstate.ts) */ }
 export const APPROVAL_MAX = 300
@@ -540,7 +540,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
       const missing = isDone ? handoverGaps(str(i.text)) : []
       const goalNote = await noteGoalReport(h, home, id, rState, str(i.text), ts).catch(() => '') // the goal verdict line of a done report (goalstate.ts); never fails the report
       let sent = await tellDesk(h, home, send, { ts, from: id, kind: 'report', state: rState, text: rText, ...(approval ? { approval } : {}), ...(action ? { action } : {}) }, i.important === true || !!action) // (a request for the user's Approve reaches the desk at once, though the state is working)
-      // a request to the user in the PROSE of the report (no action, no lean_ask): the mod makes the question item and the waiting record (proserequest.ts)
+      // a request to the user in the PROSE of the report (no action, no lean_ask): the mod makes the question item and the waiting record
       const prose = await proseRequest(h, home, id, { text: rText, state: rState, ts, hasAction: !!action, hasApproval: !!approval, standing: !!standing }).catch(() => null)
       if (prose) {
         await tellDesk(h, home, send, { ts, from: id, kind: 'ask', text: prose.question }, true)
@@ -642,7 +642,7 @@ export async function threadTool(h: Host, id: string, name: string, i: any, send
         // with the plugin root (always, in the mod) the analysis and the removal are BACKGROUND JOBS (bgjob.ts): the call answers at once
         if (i.action === 'prune' && root) return { ok: true, text: (await askJob(h, { root, version: '', kind: 'worktrees', args: o, key: `project:${pp}` })).text }
         if (i.action === 'prune') return { ok: true, text: (await pruneDryRun(h, o)).text }
-        // removing needs the user's own typed order (recorded by the desk), the same gate as lean_doctor prune-worktrees: without it nothing is removed
+        // removing needs the user's own typed order (recorded by the desk), the same gate as lean_doctor prune-worktrees
         if (root) {
           const busy = await busyText(h)
           if (busy) return { ok: false, text: busy }

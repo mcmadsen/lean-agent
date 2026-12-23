@@ -69,7 +69,7 @@ export async function windowShort(h: Host, quiet = false): Promise<string> { // 
 
 export const weeklyHeldText = (w: Held, now: number): string => `7d window at ${Math.round(w.pct)}%: your weekly cap of ${w.cap}% (window.capWeeklyPct) is reached${w.resetsAt ? ` (resets ${shortReset(w.resetsAt, now)})` : ''}`
 
-// `budget tN weekly 97` / `limit tN weekly 97%` / `weekly off` / `until 97% weekly`: { weekly: 97 | null (off) }, or null when the text is not a weekly form
+// `budget tN weekly 97` / `limit tN weekly 97%` / `weekly off` / `until 97% weekly`: { weekly: 97 | null
 export function parseWeekly(text: unknown): { weekly: number | null } | { error: string } | null {
   const s = String(text ?? '').trim().toLowerCase()
   const m = /^(?:until\s+)?weekly\s+(?:(\d{1,3})\s*%?|(off|none))$/.exec(s) ?? /^(?:until\s+)?(\d{1,3})\s*%\s*weekly(?:\s+limit)?$/.exec(s)

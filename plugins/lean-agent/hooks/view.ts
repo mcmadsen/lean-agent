@@ -190,7 +190,7 @@ export const resetViewCache = () => {
   closedMemo.clear()
   resetRenderMemo()
 }
-// 1.0.48: a CLOSED thread's thread.json and notes.md, kept between builds for CLOSED_TTL (the newest 40 closed rows cost 80 reads per build)
+// 1.0.48: a CLOSED thread's thread.json and notes.md, kept between builds for CLOSED_TTL
 const CLOSED_TTL = 20_000
 const closedMemo = new Map<string, { at: number; t: Thread; notes: string }>()
 // The view the pane's refresh (every 5 s) and the 15 s toast tick share: built at most every VIEW_TTL, not once per ask
@@ -242,7 +242,7 @@ let approvalsLogged = '' // the last failure of the approvals count that went to
 export const resetApprovalsLog = (): void => {
   approvalsLogged = ''
 }
-// `snapshot` (the pane's render and the toast tick, through loadViewCached): the usage ledger is read from memory only (ledger.ts snapshot), no process, every file at most once (renderhost.ts)
+// `snapshot` (the pane's render and the toast tick, through loadViewCached): the usage ledger is read from memory only
 export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolean; alive?: () => boolean } = {}): Promise<View> {
   const tally: RenderTally = { ops: 0, hits: 0, steps: [] }
   const h = renderHost(h0, tally, o.snapshot === true, o.reuse === true, o.alive)
@@ -290,7 +290,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
   const rows = new Map<string, { run: boolean; working: boolean; needsYou: boolean; limit: boolean; agent: AgentRow }>()
   let agentsOk = true
   await guard('agents', async () => {
-    // 1.0.43: the snapshot a detached refresh keeps (agentsnap.ts), never a `claude agents` of the render's own (2 to 4 s in the field, every 30 to 60 s while the pane was open)
+    // 1.0.43: the snapshot a detached refresh keeps (agentsnap.ts), never a `claude agents` of the render's own
     let snap = await agentsSnapshot(h, o.snapshot !== true)
     if (!snap.rows && o.snapshot === true) snap = await agentsSnapshot(h, true)
     if (!snap.rows) {
@@ -326,7 +326,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
     const stallMinutes = (await stallConfig(h, home)).minutes
     const idleAlertMinutes = (await stallConfig(h, home)).idleAlertMinutes
     const ctxLimits = await threadLimits(h)
-    // the live threads, the newest closed ones and the closed ones with an unread message (threadidx.ts): never every folder, and never a read of a closed thread the list does not show
+    // the live threads, the newest closed ones and the closed ones with an unread message (threadidx.ts)
     const ents = await viewNames(h, home, unreadFrom)
     const prRows: Parameters<typeof ownPrs>[0] = []
     let closedPrs = 0
@@ -341,7 +341,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
           if (closedMemo.size > 300) closedMemo.clear()
           closedMemo.set(e.name, { at: now, t, notes: typeof notes === 'string' ? notes : '' })
         }
-        // a closed thread is a row of the pane's list (1.0.32): the newest CLOSED_MAX, and always one that still has an unread message (nothing unread is lost)
+        // a closed thread is a row of the pane's list (1.0.32): the newest CLOSED_MAX, and always one that still has an unread message
         if (v.closed.length < CLOSED_MAX || unreadFrom.has(t.id)) v.closed.push({ id: t.id, title: t.title, last: lastLine(typeof notes === 'string' ? notes : '') || owner.get(t.id) || '', activity: Math.max(Number(t.closedAt) || 0, lastRec.get(t.id)?.ts ?? 0, Number(t.lastWake) || 0, Number(t.created) || 0), cost: v.spend?.byThread[t.id] ?? 0, ...(t.model ? { model: t.model } : {}), ...(t.effort ? { effort: t.effort } : {}) })
         // 1.0.60: a closed thread's own PR is still a row of the pane's PR list (its last check; at most 2 x PR_LIST_MAX reads)
         if (t.pr && closedPrs++ < PR_LIST_MAX * 2) prRows.push({ id: t.id, pr: t.pr, row: await prRowOf(h, t.id, t.pr).catch(() => null) })
@@ -384,12 +384,12 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const truth = truthOf({ threadState: t.state, finished: typeof t.finished === 'number' && t.finished > 0, row: t.sid ? ag?.agent : undefined, queued, now, stuckMinutes, stallMinutes: stallFor(stallMinutes, t), activityAt: actAt, waitingSince: (await readWaiting(h, home, t.id))?.since ?? null })
       const stale = agentsOk && !!lr && lr.kind === 'report' && staleWorking(lr.state, truth.word)
       const mine = recsOf.get(t.id) ?? []
-      // "idle, no report N min" (1.0.32): the turn ended with no final report (endnudge.ts) or nothing reported since the start (threadstate.ts idleNoReport) and nothing it waits for:
+      // "idle, no report N min" (1.0.32): the turn ended with no final report (endnudge.ts) or nothing reported since the start
       const idleOpen = agentsOk && t.state === 'open' && !!t.sid
       const noRepMs = !idleOpen || idleAlertMinutes <= 0 ? null : (await endDue(h, home, t, { word: truth.word, now, minutes: idleAlertMinutes, recs: mine }))?.ms ?? (await idleNoReportMs(h, home, t, { word: truth.word, lastAt: actAt, now, minutes: idleAlertMinutes, lastRec: lr }))
       const synth = idleOpen ? await readSynth(h, home, t.id, { idle: truth.word === 'idle', lastReportTs: lr?.ts ?? 0 }) : null
       const ended = agentsOk && t.state === 'open' && !!t.sid && t.lastWake > 0 && (truth.word === 'idle' || truth.word === 'done') && typeof t.req0 === 'number' && endedAtOnce({ word: truth.word, req0: t.req0, req: await requestsOf(h, t.id, now), reportsSince: mine.filter(r => r.ts >= t.lastWake).length })
-      // an answer to its question (msgstate.ts): the question / blocked report older than it is ANSWERED (not "asking", not blocked), and while the thread has not read it the row says so
+      // an answer to its question (msgstate.ts): the question / blocked report older than it is ANSWERED
       const ans = t.state === 'open' && t.sid ? await answerInfo(h, home, t.id) : { lastAt: 0, last: null, open: null }
       const lastAskTs = Math.max(0, ...mine.filter(r => r.kind === 'ask').map(r => r.ts))
       const liveNote = !agentsOk || t.state !== 'open' || !t.sid ? '' : [answerText(ans.open, now), truth.word === 'idle' && truth.unread ? `${truth.unread} unread queued: wake or restart it` : '', isStuck(truth.word) ? `${truth.text}: ${stuckAdvice(ag?.agent)}` : '', stale ? 'its last [working] report is stale: the session is not running' : '', ended ? ENDED_AT_ONCE : ''].filter(Boolean).join(' · ')
@@ -402,7 +402,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
       const isBlocked = !!lr && lr.kind === 'report' && lr.state === 'blocked' && !(t.state === 'open' && approvalOf(lr) && !apv && !den) && !(ans.lastAt > lr.ts)
       const dts = isBlocked ? await dismissedTs(h, home, t.id) : 0
       const cv = t.state === 'open' && t.sid ? await ctxOf(h, home, t, ctxLimits).catch(() => null) : null
-      // hard-stopped at the context limit and the mod will restart it (its marker is pending: a give-up drops it): "restarting", amber, nothing for the user to do
+      // hard-stopped at the context limit and the mod will restart it (its marker is pending: a give-up drops it)
       const restarting = (await isRestarting(h, home, t).catch(() => false)) || (t.state === 'open' && !!t.sid && (await readJson<{ reason?: string; sid?: string } | null>(h, `${threadsDir(home)}/${t.id}/checkpoint.json`, null).catch(() => null))?.sid === t.sid && !isDone)
       const prr = await prRowOf(h, t.id, t.pr).catch(() => null)
       prRows.push({ id: t.id, pr: t.pr, row: prr })
@@ -576,7 +576,7 @@ export async function loadView(h0: Host, o: { snapshot?: boolean; reuse?: boolea
 // a notice's dismiss identity: a restart that gave up belongs to its thread
 const BUDGET_KEY = /^budget/
 const WARN_KEY = /^(rules-cap|old-desk|desk-autorestart-guard)$/
-// 1.0.32: "t5 owns PR 4321 ..." (ownpr.ts) and "t5 linked its PR to work item ..." (workitemflow.ts) tell the user about a standing grant or an action that
+// 1.0.32: "t5 owns PR 4321 ..." (ownpr.ts) and "t5 linked its PR to work item ..."
 const INFO_KEY = /^(ownpr|wipr)[_:](t\d+)[_:]/
 export const noticeInfo = (key: string): { info: true; thread: string } | Record<string, never> => {
   const m = INFO_KEY.exec(key)
@@ -612,7 +612,7 @@ export function needsOf(v: Pick<View, 'threads' | 'openQuestions' | 'scripts' | 
     const text = r.state === 'approved' ? `${r.thread}: you approved "${r.headline}" (request ${r.id}); the desk has not sent it yet` : r.items?.length ? `${r.thread} wants to ${r.headline}` : `${r.thread} wants to ${r.headline}: ${r.text.length > ACTION_CARD_MAX ? `${r.text.slice(0, ACTION_CARD_MAX - 1)}…` : r.text}` // a review batch: the pane draws its numbered one-liners
     out.push({ key: `action:${r.id}:${r.state}`, kind: 'action', thread: r.thread, text: [r.fallback ? `${text}\n${r.fallback}` : text /* this kind failed twice: a command for your own shell (actionfallback.ts) */, ...(r.state === 'pending' && r.notes?.length ? [`Azure DevOps text check (adotext.ts): ${r.notes.join('; ')}`] : [])].join('\n'), notify: r.state === 'pending', action: r, dk: { thread: r.thread, kind: 'action', id: `${r.id}:${r.state}` } })
   }
-  // a thread that reported done with its goal partly / not reached / unverified is not settled: it stays open and is named here with the goal text
+  // a thread that reported done with its goal partly / not reached / unverified is not settled
   for (const t of v.threads) if (t.goalState && NEEDS_LOOK(t.goalState)) out.push({ key: `goal:${t.id}:${t.goalState}:${t.recTs}`, kind: 'goal', thread: t.id, text: `${t.id} reported done, ${t.goalLine ?? `goal ${t.goalState}`}: ${flat(t.goalText ?? '').slice(0, 160)}. Send it on, or close it`, notify: false, dk: { thread: t.id, kind: 'goal', id: `${t.goalState}:${t.recTs}` } })
   for (const t of v.threads) if (t.approval) out.push({ key: `approval:${t.id}:${t.recTs}`, kind: 'approval', thread: t.id, text: `${t.id} needs your yes in its own session: ${t.approval}`, notify: true, dk: { thread: t.id, kind: 'approval', id: String(t.recTs) } })
   // a classifier / rule denial: NO permission prompt exists, so no Open button: the real options (the pane draws the buttons)

@@ -141,7 +141,7 @@ export async function degradedOf(h: Host, project: string, sha: string): Promise
   const w = v && typeof v === 'object' ? v[sha]?.why : undefined
   return typeof w === 'string' && w ? w : null
 }
-// config review.degraded: ask (default: the push question says so and needs an extra choice) | rereview (a degraded review never opens the push)
+// config review.degraded: ask (default: the push question says so and needs an extra choice) | rereview
 export async function degradedMode(h: Host): Promise<'ask' | 'rereview'> {
   const cfg = (await readConfig(h, await homeDir(h)).catch(() => ({}))) as { review?: { degraded?: unknown } }
   return cfg?.review?.degraded === 'rereview' ? 'rereview' : 'ask'

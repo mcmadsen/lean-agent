@@ -5,7 +5,7 @@
 //   queued    it waits in the inbox: read at the thread's next tool call, or by the wake
 //   failed    the mod gave up on it (the automatic restart failed MAX_ESCALATE_TRIES times): msgs.json `failed`
 // msgs.json (a sidecar, the thread's mod and the desk both write it, one key per position) keeps what the files above cannot: readAt, deliveredAt,
-// `answer` (the message answered the thread's open question), `escalated` (the mod woke / restarted the thread for it: told the desk once) and `failed`.
+// `answer` (the message answered the thread's open question), `escalated`
 import { readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import type { Inbox, Thread } from './threads'
@@ -73,7 +73,7 @@ export async function messageRecs(h: Host, home: string, id: string): Promise<Ms
 export const unread = (r: MsgRec): boolean => r.state === 'queued' || r.state === 'delivered'
 
 // ---- answers (1.0.31): a message sent while the thread waited for its answer
-// `lastAt`: when the newest answer was sent (0 = none): a question or blocked report OLDER than that is answered. `open`: the newest answer the thread has not read yet.
+// `lastAt`: when the newest answer was sent (0 = none): a question or blocked report OLDER than that is answered. `open`
 export type AnswerInfo = { lastAt: number; last: MsgRec | null; open: MsgRec | null }
 export async function answerInfo(h: Host, home: string, id: string): Promise<AnswerInfo> {
   const as = (await messageRecs(h, home, id)).filter(r => r.answer)
@@ -82,7 +82,7 @@ export async function answerInfo(h: Host, home: string, id: string): Promise<Ans
 }
 // ---- a replaced session's findings (1.0.31)
 // threads/tN/unverified.json {at, sid}: written when a NEW session replaced the thread's old one (handover.ts buildHandover); the old session's recorded findings and
-// area records stay in their stores (signed review records are never edited) but count as UNVERIFIED until the new session reports (delivery.ts lean_report clears it).
+// area records stay in their stores (signed review records are never edited) but count as UNVERIFIED until the new session reports
 export type Unverified = { at: number; sid: string }
 export const unverifiedFile = (home: string, id: string) => `${threadsDir(home)}/${id}/unverified.json`
 export async function readUnverified(h: Host, home: string, id: string): Promise<Unverified | null> {

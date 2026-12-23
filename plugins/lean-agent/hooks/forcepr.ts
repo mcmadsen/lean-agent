@@ -1,6 +1,6 @@
 // 1.0.31: no force-push once a PR has comments. A review is anchored to commits: rewriting the branch orphans every comment, so a forced push (--force, --force-with-lease, +refspec)
 // to a branch that has an OPEN PR with comments is refused ("push new commits instead"). The forge is asked read-only (gh pr list / az repos pr list + the PR's threads); when it cannot be
-// asked (no CLI, no login, another host, no PR) the push goes on as before. The user can say otherwise: config `pr.checks.force: false`, or push by hand.
+// asked (no CLI, no login, another host, no PR) the push goes on as before. The user can say otherwise
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { checkOn } from './prvote'

@@ -3,7 +3,7 @@
 //   tokens = input + 1.25 x cache write + 0.1 x cache read + 5 x output     (config budget.weights {input, cacheWrite, cacheRead, output} moves the factors)
 // The numbers are the ones the ledger rows already carry (budget.ts record: the usage of every model request); the raw sums are always kept next to the
 // weighted ones ("raw" in `lean_doctor stats`). Two scopes: the CURRENT 5 h WINDOW (since the reset time the engine reports minus 5 h, else a rolling 5 h) and
-// ALL TIME (since config budget.since, default the first usage the mod has; `lean_config set budget.since today` starts again). No USD in here.
+// ALL TIME (since config budget.since, default the first usage the mod has; `lean_config set budget.since today` starts again)
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { KINDS, LEDGER, dayOf, fileSize, kindOf, ledgerFiles, normalizeRow, readFrom, snapGet, snapPut, syncRollup } from './ledger'
@@ -108,7 +108,7 @@ export async function rowsSinceX(h: Host, since: number): Promise<{ rows: Norm[]
   const key = `rows|${home}|${since}`
   // the pane's render reads the last full read from memory (ledger.ts snapshot); the tick refreshes it. A window that rolled or a thread created since the tick (another key) shows the newest
   // snapshot of the desk until the next tick. 1.0.48: the newest snapshot serves only a read that starts at or after the one it was made for (its rows cut at `since`): a 7 d read never
-  // answers a 5 h ask (which would sum the week), and a snapshot for a later start never answers a window that begins before it. No usable snapshot: the window's OWN read (a render keeps nothing from it).
+  // answers a 5 h ask (which would sum the week), and a snapshot for a later start never answers a window that begins before it
   const have = snapGet<{ rows: Norm[]; reached: boolean }>(h, key)
   if (have) return have
   const latest = snapGet<{ since: number; got: { rows: Norm[]; reached: boolean } }>(h, `rows|${home}|latest`)
@@ -162,7 +162,7 @@ async function rowsSinceRead(h: Host, home: string, since: number): Promise<{ ro
 // Ledger rows carry the thread id (tN) of the session that made the request: a thread's own session, its restarts and its subagents; the desk and plain sessions
 // have none. A thread id can be handed out AGAIN (a removed folder): the new thread must not inherit the old holder's rows, so a thread counts only rows from its
 // own creation on (thread.json `created`). 1.0.33 summed every kept day of the id (budgetthread.ts threadTotals): a thread that reused an id started "over budget".
-// `only` (1.0.41): just these ids (the threads that have usage rows in the window): a desk with thousands of closed thread folders reads none of them for a pane refresh
+// `only` (1.0.41): just these ids (the threads that have usage rows in the window)
 export async function threadCreated(h: Host, only?: Iterable<string>): Promise<Record<string, number>> {
   const home = await homeDir(h)
   const out: Record<string, number> = {}
@@ -193,7 +193,7 @@ export async function windowUsage(h: Host): Promise<WindowUsage> {
 }
 
 // ---- all time
-// config budget.since: a day (2026-11-25) or a moment (2026-11-25T09:14:00Z); anything else is "not set" (the default: the first usage the mod has)
+// config budget.since: a day (2026-11-25) or a moment (2026-11-25T09:14:00Z); anything else is "not set"
 export function parseSince(v: unknown): number | null {
   const s = typeof v === 'string' ? v.trim() : ''
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
@@ -251,7 +251,7 @@ export async function allTimeUsage(h: Host): Promise<AllTime> {
 export async function threadTotals(h: Host): Promise<Record<string, number>> {
   const w = await weightsOf(h)
   const ro = await syncRollup(h)
-  // only the threads that have usage in some kept day need their creation time (1.0.41: not a read of every thread folder, closed or not, per pane refresh)
+  // only the threads that have usage in some kept day need their creation time
   const created = await threadCreated(h, Object.values(ro.days).flatMap(d => Object.keys(d.tN ?? {})))
   const days = Object.keys(ro.days).sort()
   const firstDay = new Map<string, string>() // id -> the creation day's aggregate exists

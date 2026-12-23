@@ -125,7 +125,7 @@ test("connectors per thread: the user's own refusal stands (no flag, never true)
   h.files.set('/h/.claude/settings.json', JSON.stringify({ disableClaudeAiConnectors: true }))
   const c = await threadConnectors(h.host, '/h', ['claude_ai_Acme'])
   expect(c).toMatchObject({ on: false, userOff: true })
-  expect((await threadSpawn(h.host, '/h', true)).argv).toEqual([])
+  expect((await threadSpawn(h.host, '/h', true)).argv).toEqual(['--settings', '{"remoteControlAtStartup":false}'])
   expect(connectorsText({ on: false, names: [], mode: 'auto', why: 'user-off' })).toContain('your own ~/.claude/settings.json turns connectors off')
 })
 

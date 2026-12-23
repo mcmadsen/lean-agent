@@ -71,6 +71,7 @@ test('threads.cwd worktree: cwd = the worktree, --setting-sources user, --settin
   expect(a.slice(a.indexOf('--setting-sources'), a.indexOf('--setting-sources') + 2)).toEqual(['--setting-sources', 'user'])
   expect(a.filter(x => x === '--settings')).toHaveLength(1) // one settings file
   expect(a[a.indexOf('--settings') + 1]).toBe(`${FOLDER}/.claude/settings.json`)
+  expect(JSON.parse(s.h.files.get(`${FOLDER}/.claude/settings.json`)!).remoteControlAtStartup).toBe(false) // 1.0.68
   expect(a).not.toContain('--strict-mcp-config')
   expect(a[a.indexOf('--append-system-prompt') + 1]).toContain('# t1 fix login') // the guide no folder CLAUDE.md delivers
   expect(a[a.indexOf('--append-system-prompt') + 1]).toContain('do not create another worktree')

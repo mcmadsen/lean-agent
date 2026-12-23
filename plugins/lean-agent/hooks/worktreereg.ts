@@ -158,7 +158,7 @@ async function doRegister(h: Host, o: RegInput): Promise<RegResult> {
   return { ok: false, text: `worktree NOT registered: ${base} and its ${MAX_SUFFIX - 1} suffixed keys are all taken by live worktrees; run doctor (stale entries) or remove one` }
 }
 
-// A thread registers (or adopts: made with plain `git worktree add`) its own worktree: the path must be the top folder of a LINKED worktree
+// A thread registers (or adopts: made with plain `git worktree add`) its own worktree
 export async function registerOwn(h: Host, home: string, o: { project: string; path: string; thread: string; shared?: boolean; made?: boolean }): Promise<RegResult> {
   const no = (why: string): RegResult => ({ ok: false, text: `worktree NOT registered: ${why}` })
   if (!abs(o.path) || o.path.includes('/../') || o.path.endsWith('/..')) return no('path must be absolute (the worktree\'s top folder)')
@@ -176,7 +176,7 @@ export async function registerOwn(h: Host, home: string, o: { project: string; p
   const adopted = !o.made && !Object.values(reg).some(e => e && typeof e === 'object' && abs(e.path) && e.path === o.path)
   const r = await registerWorktree(h, { project: o.project, path: o.path, repo, branch: br.out, thread: o.thread, ...(adopted && !o.path.startsWith(`${leanDir(home)}/worktrees/`) ? { adopted: true } : {}), ...(o.shared ? { shared: true } : {}) })
   if (!r.ok) return r
-  // 1.0.56 hooks.worktreeCreated: THE one point every creation path passes (threadwt.ts made it, lean_worktree register adopted it): the project's adopted setup script runs (wtsetup.ts)
+  // 1.0.56 hooks.worktreeCreated: THE one point every creation path passes (threadwt.ts made it, lean_worktree register adopted it)
   const setup = await setupAfter(h, { project: o.project, path: o.path, thread: o.thread, event: o.made ? 'create' : 'register' }).catch(() => '')
   return setup ? { ...r, text: `${r.text}\n${setup}`, setup } : r
 }
@@ -258,7 +258,7 @@ export const dropEntriesAt = (h: Host, paths: string[]): Promise<string[]> =>
     return dropped
   })
 
-// The desk's push: a linked worktree of the project's repository whose HEAD is `sha`, on a branch, that no registry entry (of any thread)
+// The desk's push: a linked worktree of the project's repository whose HEAD is `sha`, on a branch, that no registry entry
 export async function unregisteredAt(h: Host, home: string, repo: string, sha: string): Promise<{ one?: Linked; why?: string }> {
   const { reg } = await readRegistry(h, home)
   const taken = new Set<string>()

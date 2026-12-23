@@ -20,7 +20,7 @@ export async function checkSince(git: Git, since: string, head: string, mb?: str
   return { sha }
 }
 
-// the newest stored green (usable by the push gate for `head`) among the shas this tool recorded (newest first) that is an ancestor of the head: the start of the cheapest honest delta
+// the newest stored green (usable by the push gate for `head`) among the shas this tool recorded
 export async function nearestGreen(h: Host, project: string, head: string, stored: string[], git: Git, dir?: string): Promise<{ sha: string; covers?: string } | null> {
   for (const sha of stored.slice(0, 8)) {
     if (sha === head) continue

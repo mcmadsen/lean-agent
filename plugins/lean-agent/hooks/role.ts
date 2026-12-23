@@ -24,7 +24,7 @@ export async function detectRole($: Host, cwd: string): Promise<Role> {
 // A session whose id is a thread's recorded `sid` IS that thread, wherever its working directory is.
 // 1.0.43: only the live threads of the index (threadidx.ts) and the newest closed ones are looked at, never every folder. 1.0.42 listed all thread folders and read every
 // thread.json (2000 folders: about 2.6 s a scan, two scans for a thread start: the 5.3 s of EVERY session.start in the field log). A closed thread keeps its old sid and never matches.
-// `closed`: also the newest closed threads (the explanation of a refusal names the thread a closed record belonged to); a role decision needs the live ones only
+// `closed`: also the newest closed threads (the explanation of a refusal names the thread a closed record belonged to)
 export async function sidHolders($: Host, sid: string, closed = false): Promise<{ id: string; state: string }[]> {
   if (!sid) return []
   const home = await homeDir($)
@@ -50,7 +50,7 @@ export async function roleBySid($: Host, sid: string): Promise<Role | null> {
 // `cd` into the project repo; a session id another open thread holds moves it there); a session not resolved yet is decided by its FOLDER
 // first (the desk folder is the desk, ~/.lean-agent/threads/tN is thread tN, WHATEVER its session id: the app may resume a thread as a copy
 // with a new id, and an unknown id in a thread folder is that thread, never a desk), then by its session id (a thread's sid, from any folder),
-// then by the root when asked. One exception to folder-first: an id that ANOTHER open thread holds beats a thread folder (the id is proof).
+// then by the root when asked. One exception to folder-first: an id that ANOTHER open thread holds beats a thread folder
 export async function resolveRole($: Host, o: { cwd: string; root?: string; sid?: string; current?: Role; useRoot?: boolean }): Promise<Role> {
   if (o.current && o.current.kind === 'desk') return o.current // a desk is never swapped by a sid match
   const bySid = await roleBySid($, o.sid ?? '')

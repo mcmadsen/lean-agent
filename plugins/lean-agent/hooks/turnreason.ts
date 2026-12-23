@@ -44,7 +44,7 @@ export function reasonLine(f: Pick<TurnFacts, 'reason' | 'steps' | 'calls' | 'de
 }
 
 // A safeguard flag (1.0.50; field: a security-verification thread stopped and the user was not told): the engine's turn.complete says reason 'refusal' (TurnStopReason) with the
-// refusal's category / explanation. classic.StopFailure has no word for it. The line then carries the note below, so every place that shows `line` (list, alerts) says it plainly.
+// refusal's category / explanation. classic.StopFailure has no word for it
 export const isFlagged = (f: Pick<TurnFacts, 'reason' | 'refusal'>): boolean => f.reason === 'refusal' || !!f.refusal
 export const FLAG_NOTE = "stopped by a safeguard flag. Tell the user plainly. Do not reword or resend the task to get past it: ask a person to look at it, or file the provider's false-positive report"
 export const lineOf = (f: Parameters<typeof reasonLine>[0], auth?: 'yes' | 'maybe'): string => `${reasonLine(f, auth)}${isFlagged(f) ? `; ${FLAG_NOTE}` : ''}`
@@ -76,7 +76,7 @@ export async function recordTurn(h: Host, id: string, o: { sid: string; facts: T
     return null // an observation: never blocks a turn end
   }
 }
-// classic.StopFailure can arrive after turn.complete: its text is added to the record just written (same session, within 30 s, no error yet)
+// classic.StopFailure can arrive after turn.complete: its text is added to the record just written
 export async function addTurnError(h: Host, id: string, o: { sid: string; error: string; now?: number }): Promise<void> {
   try {
     const home = await homeDir(h)

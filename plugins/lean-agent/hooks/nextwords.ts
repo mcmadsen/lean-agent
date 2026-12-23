@@ -3,7 +3,7 @@
 // (continuepending.ts, a thread's task list) does not read words at all.
 // `line`: tested on the whole last line, anchored at its start (a label like "next:"); `sentence`: tested on the last sentence. The first group is the announced
 // text (when a pattern has none, the whole sentence is the text). Lower case: the text is lower-cased before it is tested. Change the table here, nowhere else.
-// `phrase` patterns are also tested on every sentence of the LAST PARAGRAPH (an announcement followed by a sentence or two of detail is still an announcement).
+// `phrase` patterns are also tested on every sentence of the LAST PARAGRAPH
 export const NEXT_LINE: RegExp[] = [/^(?:[-*>#\s]|\*\*)*(?:next(?: steps?)?|todo next|up next)\s*(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.+)$/]
 export const NEXT_PHRASE: RegExp[] = [
   /\b(?:i will now|i'll now|i am now going to|i'm now going to)\s+(.+)/,
@@ -26,7 +26,7 @@ export const NEXT_PHRASE: RegExp[] = [
 ]
 // CONDITIONAL openers: a last paragraph that announces something conditional on an EXTERNAL event ("once the desk reports the push, I request ...", "when ci is green",
 // "until you answer", "waiting for ...", "i will wait") is not a stall announcement: it is NOT continued as one. Whether the thread really waits is decided by
-// records (waitevent.ts); one that waits for nothing any record will deliver gets the reminder instead (continuepending.ts). Tested on the lower-cased last paragraph.
+// records (waitevent.ts); one that waits for nothing any record will deliver gets the reminder instead (continuepending.ts)
 export const NEXT_CONDITIONAL: RegExp[] = [
   /\b(?:once|when|after|as soon as|the moment|right after)\s+(?:the\s+|a\s+|your\s+)?(?:desk|push(?:ed)?|ci\b|pipeline|build\b|you\b|user\b|reviewers?|review\b|approval|approved|answers?\b|results?\b|repl(?:y|ies)|merge[ds]?|deploy(?:ment)?|tests? (?:run|finish)|run\b)/,
   /\buntil\s+(?:the|you|your|it|ci|a|an|i hear|there is)\b/,

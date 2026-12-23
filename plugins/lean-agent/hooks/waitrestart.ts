@@ -65,7 +65,7 @@ async function requeue(h: Host, home: string, id: string, item: OpenItem, now: n
   if (!open) await appendJsonl(h, `${leanDir(home)}/questions.jsonl`, { ts: item.since, from: id, question: item.text, answered: false, requeued: true })
 }
 
-// The end of a turn of a restarted thread that still waits and wrote no `waiting` report: the mod writes it (the thread must not end silently).
+// The end of a turn of a restarted thread that still waits and wrote no `waiting` report: the mod writes it
 export async function holdSilentEnd(h: Host, home: string, id: string): Promise<boolean> {
   const w = await readWaiting(h, home, id)
   if (!w || !w.restarted || w.held) return false

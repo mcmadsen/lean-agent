@@ -55,7 +55,7 @@ export async function newOrReview(h: Host, root: string, i: any, create: (i: any
   if (typeof t === 'string') return { ok: false, text: `new: ${t}` }
   const project = str(i.project)
   if (!project) return { ok: false, text: 'new with review needs project (a registered project: lean_thread projects; the reviewed repo)' }
-  // 1.0.52: "on fable at xhigh" in the user's words (the call's `text`): read by script, kept in the marker, and refused here (nothing created) when it is unreadable or above the runner ceiling
+  // 1.0.52: "on fable at xhigh" in the user's words (the call's `text`): read by script, kept in the marker, and refused here
   const parsed = parseReviewAsk(str(i.text))
   if (parsed.bad) return { ok: false, text: `new: the review request is not clear: ${parsed.bad}` }
   // 1.0.56: "1 opus and 5 sonnet runs": the counts are read by script
@@ -77,7 +77,7 @@ export async function newOrReview(h: Host, root: string, i: any, create: (i: any
   if (id) {
     const marker: ReviewMarker = { kind: 'review', project, ref: t.ref, ...(t.base ? { base: t.base } : {}), ...(ask ? { ask } : {}), ts: await h.clock.now() }
     await h.store.set(`review.marker.${id}`, marker).catch(() => undefined)
-    // an expensive reviewer the user asked for: the request is filed now and the reply carries the desk's question (the user's Approve there is the written yes, modelanswer.ts)
+    // an expensive reviewer the user asked for: the request is filed now and the reply carries the desk's question
     if (ask?.model && isExpensiveModel(ask.model)) {
       const exp = await expectedReviewCost(h, project, Math.max(1, plan.runs || 1), 'full').catch(() => null)
       const usage = exp ? `about ${fmtTokens(exp.tokens)} usage tokens for ${plan.runs || 1} reviewer run${(plan.runs || 1) === 1 ? '' : 's'} (earlier sonnet passes; ${ask.model} costs more)` : undefined
@@ -106,7 +106,7 @@ export async function reviewedBy(h: Host, thread: string): Promise<{ project: st
   return v && typeof v.project === 'string' && typeof v.sha === 'string' ? { project: v.project, sha: v.sha, ts: typeof v.ts === 'number' ? v.ts : 0 } : null
 }
 
-// "Use sonnet instead" (modelanswer.ts): the review thread's marker asks for sonnet from now on (the effort of the ask stays), so prepare plans the sonnet passes and no expensive pass
+// "Use sonnet instead" (modelanswer.ts): the review thread's marker asks for sonnet from now on
 export async function reviewOnSonnet(h: Host, thread: string): Promise<boolean> {
   const m = await markerOf(h, thread)
   if (!m) return false

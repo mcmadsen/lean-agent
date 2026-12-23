@@ -10,7 +10,7 @@ export function noteRestart(list: unknown, r: Restart): Restart[] {
   return all.length <= MAX_RESTARTS ? all : [all[0]!, ...all.slice(all.length - (MAX_RESTARTS - 1))]
 }
 
-// "last restart: sonnet/high" for the unfolded card, only when the last start differs from the thread's first start or from its current model / effort; '' otherwise
+// "last restart: sonnet/high" for the unfolded card, only when the last start differs from the thread's first start or from its current model / effort
 export function lastRestartLine(t: { model?: string; effort?: string; restarts?: unknown }): string {
   const list = Array.isArray(t.restarts) ? (t.restarts as Restart[]).filter(x => !!x && typeof x.model === 'string') : []
   if (list.length < 2) return '' // the first start is the thread's model: nothing restarted yet

@@ -42,7 +42,7 @@ type LimitCfg = { threadTokens?: unknown; threadWarnTokens?: unknown; threads?: 
 // the two limits from a config object (pure); the warn level never exceeds the limit. The warn level is the soft checkpoint size (threads.softCheckpointTokens, default 80% of the effective limit)
 // unless the old threadWarnTokens key is set; a per-thread `override` of the hard limit moves the warn level with it (the same share of it: 80%).
 // `window`: the model's real context window as the session reported it (context.json `window`); 0 / absent = not known (nothing is capped on a guess).
-// `soft`: the soft checkpoint size, the share of the effective limit unless threads.softCheckpointTokens says another number (an own limit scales that number by its share).
+// `soft`: the soft checkpoint size, the share of the effective limit unless threads.softCheckpointTokens says another number
 export function limitsOf(cfg: LimitCfg | null | undefined, override?: number | null, window?: number | null): Limits {
   const base = valid(cfg?.threadTokens) ? Math.floor(cfg!.threadTokens as number) : DEFAULT_LIMIT
   const configured = overrideOk(override) ? Math.floor(override) : base
@@ -56,7 +56,7 @@ export function limitsOf(cfg: LimitCfg | null | undefined, override?: number | n
 export async function threadLimits(h: Host): Promise<Limits> {
   return limitsOf((await readConfig(h, await homeDir(h)).catch(() => null)) as any)
 }
-// the limits of ONE thread: the same, with the thread's own override (thread.json tokenLimit) when it has one, and the window its session reported (context.json)
+// the limits of ONE thread: the same, with the thread's own override (thread.json tokenLimit) when it has one, and the window its session reported
 export async function threadLimitsFor(h: Host, id: string): Promise<Limits> {
   const home = await homeDir(h)
   const ok = /^t\d+$/.test(id)
@@ -73,7 +73,7 @@ export type ContextRec = { tokens: number; at: number; sid: string; hist?: Sampl
 export const contextFile = (home: string, id: string) => `${threadsDir(home)}/${id}/context.json`
 
 // Written by the thread's own mod at the end of a turn; false = nothing written (no usable size or session id), never throws.
-// `sample`: a turn end, one history sample is kept (the last HIST_MAX); every other write keeps the history of the same session as it was.
+// `sample`: a turn end, one history sample is kept (the last HIST_MAX)
 export async function recordContext(h: Host, id: string, sid: string, tokens: unknown, o: { sample?: boolean; window?: unknown } = {}): Promise<boolean> {
   if (!/^t\d+$/.test(id) || !sid || typeof tokens !== 'number' || !Number.isFinite(tokens) || tokens <= 0) return false
   try {
@@ -153,7 +153,7 @@ export function decide(o: { done: boolean; keep: boolean; tokens: number | null;
   return { act: 'resume', why: o.done ? 'keep' : '' }
 }
 
-// "cached re-read ~6k usage tokens": the recorded context read from the cache once, at the cache-read weight (0.1 of an input token; an estimate)
+// "cached re-read ~6k usage tokens": the recorded context read from the cache once, at the cache-read weight
 export const rereadTokens = (tokens: number) => usageTokens({ cacheRead: tokens })
 
 // one phrase for the reply of a resume: which rule applied and what it uses (estimates)

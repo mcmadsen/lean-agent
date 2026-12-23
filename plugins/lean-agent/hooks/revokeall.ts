@@ -40,7 +40,7 @@ const NOT_AN_ORDER = /\b(don t|dont|do not|never|no need|not now|without|later|w
 const EXCEPT = /\b(except|excluding|exclude|but|keep|besides|apart from|other than|aside from|leave|not t\d)\b/
 const WHAT ='(?:(?:my|the|your|these|those|of my|of the|of your)\\s+)*(?:(?:standing|written|own pr|own-pr|remote|24 h|24h|pr|work item)\\s+)*'
 const ORDER = new RegExp(`^(?:revoke|remove|cancel|clear|withdraw|take back|end|stop)\\s+(?:all|every|each)\\s+${WHAT}(?:approvals?|grants?|permissions?|allowances?|writes|write approvals?|standing approvals?)\\b|^(?:revoke|cancel|clear|withdraw)\\s+everything\\b|^(?:lean_thread\\s+)?revoke-all\\b|^/lean-agent:revoke\\s+all\\b`)
-// 1.0.67: a revoke or stop the user typed ends an approve-all window, however long the prompt is (one over PROMPT_MAX is not recorded and gives nothing)
+// 1.0.67: a revoke or stop the user typed ends an approve-all window, however long the prompt is
 export async function stopByWords(h: Host, e: unknown, inApp: boolean): Promise<void> {
   if (!userOrigin(e, inApp)) return
   const t = (e as { text: string }).text
@@ -86,7 +86,7 @@ function sourceOfQuote(q: string): string {
 }
 // 1.0.47: the pane lists a LINE per own PR / own work item / review (notice ownpr:tN:<pr> or ownpr:tN:wi<id>, ownpr.ts). A line outlives what it says: the thread closed, "stop writes" took
 // the default back, the thread took a newer PR, or it is a work item line (no entry of its own until now). Each of those lines is an entry too, so the count behind "Revoke all approvals (N)"
-// is never 0 while the pane shows the lines, and the press takes back what each line promises (the thread's default is marked revoked and the line goes).
+// is never 0 while the pane shows the lines, and the press takes back what each line promises
 const OWN_LINE = /^ownpr[_:](t\d{1,9})[_:](wi)?(\d{1,9})$/
 export const MAX_LINE_ENTRIES = 500
 export async function approvalEntries(h: Host, opts: { notices?: { key: string; text: string }[] } = {}): Promise<Entry[]> {
@@ -120,13 +120,13 @@ export async function approvalEntries(h: Host, opts: { notices?: { key: string; 
     out.push({ id: `row:${n.key}`, kind: 'own-PR default', thread, covers: wi ? `work item ${m[3]}: its move to Reviewing when ${thread} owns a PR (a line in the pane)` : `PR ${m[3]}: its replies and comments (a line in the pane${ownPr.has(thread) ? ': an older PR of the thread' : '; no active default behind it now: the thread closed, or you took it back'})`, ts: 0, source: 'the own-PR line of the pane (ownpr.ts)', exp: null, cats: wi ? ['workitem'] : ['pr', 'workitem'], revocable: true, row: n.key })
   }
   for (const g of (await selfEditView(h)).grants) out.push({ id: g.id, kind: 'self-edit', thread: g.thread, covers: `its own edits in ${g.roots.join(', ')}`, ts: g.exp - SELF_EDIT_TTL_MS, source: g.by === 'words' ? `your typed words "${g.quote.slice(0, 50)}"` : g.by === 'pane' ? 'pane button' : "answer to the desk's question", exp: g.exp, cats: ['edit'], revocable: true })
-  // 1.0.45: an MCP write the USER allowed through the desk's question (mcpwrite.ts): a grant of its own, signed, with its server, tools and expiry
+  // 1.0.45: an MCP write the USER allowed through the desk's question (mcpwrite.ts)
   for (const g of (await mcpWriteView(h)).grants) out.push({ id: g.id, kind: 'user MCP grant', thread: g.thread, covers: `MCP writes of ${g.server} (${g.tools.length ? g.tools.join(', ') : 'every write tool'}) for ${g.thread} and its workers`, ts: g.ts, source: "answer to the desk's question", exp: g.exp, cats: ['mcp'], revocable: true })
-  // the live threads only (threadidx.ts): a closed thread holds no grant, and the list must cost the same in a desk with 2000 thread folders (desknever.test.ts)
+  // the live threads only (threadidx.ts): a closed thread holds no grant, and the list must cost the same in a desk with 2000 thread folders
   const names = await liveNames(h, home).catch(() => [] as { name: string }[])
   for (const t of names.map(n => n.name).filter(n => /^t\d{1,9}$/.test(n))) {
     const rowsOf = await workerGrantRows(h, t).catch(() => [])
-    // an `allow-mcp-write` line of a brief is a REQUEST: the guard does not honour it alone, so it is no active grant (requestedMcpWrites lists it apart)
+    // an `allow-mcp-write` line of a brief is a REQUEST: the guard does not honour it alone, so it is no active grant
     for (const g of rowsOf) {
       const active = g.list.filter(x => !x.startsWith('allow-mcp-write '))
       if (active.length) out.push({ id: `g:${t}:${g.at}`, kind: 'worker grant', thread: t, covers: active.join(', '), ts: g.at, source: "the thread's own Agent call (allow-* lines)", exp: g.at + g.ttl, cats: ['mcp'], revocable: true })
@@ -200,7 +200,7 @@ export async function revokeAllNow(h: Host, scope: Scope, who: string, tell?: To
   const left = all.filter(e => !e.revocable)
   const done: Entry[] = []
   const home = await homeDir(h)
-  // 1.0.47: the own-PR default of every thread in the list (its active default and each line of the pane) goes in ONE write: the threads are marked revoked from now on and their lines go
+  // 1.0.47: the own-PR default of every thread in the list (its active default and each line of the pane) goes in ONE write
   const ownOk = await revokeOwnThreads(h, [...new Set(todo.filter(e => e.kind === 'own-PR default').map(e => e.thread))]).then(() => true, () => false)
   for (const e of todo) {
     let ok = false

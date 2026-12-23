@@ -8,7 +8,7 @@
 //        storm), ONE desk notice for the batch
 //   off  only the row
 // A thread that is working is never touched: it is listed ("t3 is working: restarted when it goes idle") and, in auto, restarted by a later tick.
-// A closed (or closing) thread never appears here. A thread that waits on an open prompt is listed, not restarted (the restart would drop it).
+// A closed (or closing) thread never appears here. A thread that waits on an open prompt is listed, not restarted
 import { compareVersions, installedVersion, runningOf } from './skew'
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
@@ -27,7 +27,7 @@ export async function restartOlderMode(h: Host, home: string): Promise<RestartOl
 }
 
 export type Cand = { id: string; run: string; installed: string; parked: boolean; finished: boolean; sid: string }
-// the open threads (and the parked ones with a session) whose recorded session runs an older plugin than the installed one; closed and closing never
+// the open threads (and the parked ones with a session) whose recorded session runs an older plugin than the installed one
 export async function olderCandidates(h: Host, root: string): Promise<Cand[]> {
   const installed = await installedVersion(h, root)
   if (!installed) return []

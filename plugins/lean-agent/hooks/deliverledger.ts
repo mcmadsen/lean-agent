@@ -6,7 +6,7 @@
 //   * a different file at the target: the answer says whether it is the mod's own earlier delivery (its sha equals the ledger's) or was edited since / is not ours; the question offers Overwrite
 //   * handover and restart prompts carry "already delivered, do not redo: <path> sha <8 chars> at 13:42" (stepLines), plus the other one-shot steps the mod knows by script
 //     (a saved draft, the last pushed commit, a created PR), so a restarted session does not repeat them
-// The hash is the system's `shasum -a 256` (then `sha256sum`) of the real file: a deliverable is often binary (a slide deck), which the mod's text reads cannot hash.
+// The hash is the system's `shasum -a 256` (then `sha256sum`) of the real file: a deliverable is often binary
 import { readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { cfgRaw } from './budgetcfg'

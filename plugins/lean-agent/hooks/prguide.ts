@@ -1,5 +1,5 @@
 // 1.0.31: a repo's PR guidelines, read by script (no model): the PR template (Azure DevOps and GitHub places), CONTRIBUTING, CODEOWNERS and the title convention of the last
-// merged PRs. Read-only and size-capped; the compact record is cached per project in the mod store under the hash of the source files (re-read only when they change).
+// merged PRs. Read-only and size-capped; the compact record is cached per project in the mod store under the hash of the source files
 import type { Host } from './state'
 import { sha256 } from './sha'
 

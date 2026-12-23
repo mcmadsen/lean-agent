@@ -35,7 +35,7 @@ export async function runSummary(h: Host, a: { command: string; cwd?: string; ho
 }
 
 // ---- the read-only CI check: `lean_run {ci: {...}}` waits INSIDE the tool (a script polls, no model turn per check)
-// argv only (never a shell), built from a fixed table of read-only subcommands: az pipelines runs show / list, gh run view / list, gh pr checks.
+// argv only (never a shell), built from a fixed table of read-only subcommands
 export const CI_WAIT_MAX = 30 // minutes: the accepted range of waitMinutes
 export const CI_CALL_MAX = 9 // minutes one call waits at most (a bash call aborts at 10): a longer ask returns the state and says "call again"
 export const CI_POLL_MS = 45_000 // between two polls (30-60 s)

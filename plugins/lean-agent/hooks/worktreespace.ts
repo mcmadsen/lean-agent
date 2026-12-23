@@ -68,7 +68,7 @@ export async function scanFolder(h: Host, root: string): Promise<{ entries: numb
 
 // is this folder a linked worktree? Its `.git` is a FILE `gitdir: <repo>/.git/worktrees/<name>` and that folder exists. null = nothing says it is.
 // alive = the admin folder exists and names THIS folder; copy = it exists but names another folder (the folder was copied); gone = it does not exist
-// clone = its `.git` is a FOLDER: a repository of its own (a clone somebody keeps there, with history nothing else holds): never an orphan, never removed
+// clone = its `.git` is a FOLDER: a repository of its own (a clone somebody keeps there, with history nothing else holds)
 export async function gitdirOf(h: Host, folder: string): Promise<{ state: 'none' | 'gone' | 'alive' | 'copy' | 'clone'; gitdir?: string }> {
   const t = await h.fs.read(`${folder}/.git`).catch(() => null)
   if (typeof t !== 'string') {
@@ -183,7 +183,7 @@ export function orphanLines(scan: OrphanScan, home: string): string[] {
 
 // ---- the removal (behind the typed-order gate only)
 // One folder: `rm -rf -- <real path>` after every check. Returns the reason it refused, or the removed size.
-// ctx.recheck (the confirm form): asked right before the `rm`, it says why NOT (the folder was touched, or a session is in it, since the analysis) or null
+// ctx.recheck (the confirm form): asked right before the `rm`, it says why NOT
 export async function removeOrphan(h: Host, o: Orphan, ctx: { listed: ReadonlySet<string>; registered: ReadonlySet<string>; recheck?: (folder: string, real: string) => Promise<string | null> }): Promise<{ ok: boolean; text: string }> {
   const home = await homeDir(h)
   const label = `${o.project}/${o.name}`
@@ -265,7 +265,7 @@ export async function refreshSpace(h: Host, counts: { worktrees: number; orphans
   }
 }
 
-// The doctor / Health card lines, from the file alone (nothing is computed): the size warning, where the space goes, and an old big ledger
+// The doctor / Health card lines, from the file alone (nothing is computed)
 export async function spaceRows(h: Host): Promise<string[]> {
   try {
     const home = await homeDir(h)

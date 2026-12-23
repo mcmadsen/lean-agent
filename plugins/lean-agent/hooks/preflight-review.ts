@@ -2,7 +2,7 @@
 // (GitHub pulls/<n>/files, Azure DevOps iteration changes: anchor.ts forgeFileCount). A range that went wrong (a merge base that is far too old, a
 // first-parent walk into main) prepares hundreds of files for a PR of ten; one reviewer pass over that costs real money, four are a day's budget.
 // Works with or without the range sanity refusal of reviewprep.ts: this is the independent forge-side check. The PR is the one `ref` names (a number or a URL) or
-// the thread's own recorded PR; without a PR (a plain branch) there is nothing to compare and the check says nothing. An unreadable forge never blocks.
+// the thread's own recorded PR; without a PR (a plain branch) there is nothing to compare and the check says nothing
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { forgeFileCount } from './anchor'

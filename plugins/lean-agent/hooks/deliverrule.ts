@@ -2,7 +2,7 @@
 // for a text that loosens a safety rule) that names a file and says to overwrite / replace it without asking. deliver (deliver.ts) then replaces that file WITHOUT the
 // question, but only while the target is the mod's own unedited delivery (its sha256 equals the thread's ledger entry, deliverledger.ts); an edited target, or one the ledger
 // does not know, is asked about anyway, and the question says why the rule did not apply. The old file is kept as <name>.bak unless deliver.keepBackup is false.
-// Scopes that count: desk, global and the delivering thread's own. The Health card lists each rule with a Revoke button (the memory retire path); lean_memory list shows its source.
+// Scopes that count: desk, global and the delivering thread's own. The Health card lists each rule with a Revoke button
 import { readItems } from './memory'
 import type { Item } from './memory'
 import type { Host } from './state'
@@ -31,7 +31,7 @@ export function fileOf(text: string): { file: string; folder: string } | null {
 }
 
 // is this memory text a delivery rule? { file, folder } when it says to overwrite / replace a named file without asking
-// The verb, the "without asking" clause and the file must sit in ONE sentence, and no other sentence may say the opposite ("Ask me before you overwrite plan.md; don't ask when replacing notes.txt" is no rule)
+// The verb, the "without asking" clause and the file must sit in ONE sentence, and no other sentence may say the opposite
 export function parseDeliverRule(text: string): { file: string; folder: string } | null {
   const parts = text.split(/(?<=[.!?;])\s+/).filter(s => s.trim())
   const hits = parts.filter(s => OVER.test(s) && NO_ASK.test(s) && !NEGATED.test(s) && fileOf(s))

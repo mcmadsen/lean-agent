@@ -59,7 +59,7 @@ function table(title: string, d: Dim, w: Weights, top = TOP, extra?: (k: string,
   return out
 }
 
-// 1.0.47: "  ·  59k tokens/request · avg context 142k · context grew 2.1x (80k to 168k)" for a thread row (budgetsummary.ts: the same figures as `lean_doctor summary`)
+// 1.0.47: "  ·  59k tokens/request · avg context 142k · context grew 2.1x (80k to 168k)" for a thread row
 const DESK_LABEL = 'desk (and plain sessions)'
 const threadColumn = (by: Map<string, Consumer>, w: Weights) => (k: string, a: Agg): string => {
   const c = by.get(k === DESK_LABEL ? '-' : k)
@@ -202,7 +202,7 @@ export async function threadChoices(h: Host, home: string, tme: Dim, threadToken
   return out
 }
 
-// The share of the last `days` days' usage tokens that went to opus (any model whose family is opus), and the threads that run on it: the ones that
+// The share of the last `days` days' usage tokens that went to opus (any model whose family is opus), and the threads that run on it
 export const OPUS_SHARE_FIX = 40
 // threads: used opus in the window or open on it (history)
 export type OpusShare = { tokens: number; total: number; pct: number; threads: string[]; now: string[] }
@@ -269,7 +269,7 @@ export async function threadSpendLine(h: Host, id: string): Promise<string | nul
   return c ? costLine(c) : null
 }
 
-// the window's reviewer, restart, main and worker tokens per thread, from the window's ledger rows (usage.ts windowUsage keeps them): `agent` reviewer rows, and the `fresh` row (the first
+// the window's reviewer, restart, main and worker tokens per thread, from the window's ledger rows (usage.ts windowUsage keeps them)
 export type SpendParts = { reviews: number; restarts: number; main: number; workers: number }
 export async function threadSpendParts(h: Host): Promise<Record<string, SpendParts>> {
   const u = await windowUsage(h)
@@ -410,7 +410,7 @@ export async function modelRows(h: Host): Promise<{ fix: string[]; info: string[
 }
 export { addTo }
 
-// 1.0.48 (docs/timers.md "The render path"): the full reads of the usage the pane's render does NOT do any more (no `tail -c +N`, no fold of the ledger on the render path): the rollup, the
+// 1.0.48 (docs/timers.md "The render path"): the full reads of the usage the pane's render does NOT do any more
 export async function warmUsage(h: Host): Promise<void> {
   try {
     await syncRollup(h)

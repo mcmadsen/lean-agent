@@ -14,6 +14,7 @@ import { exportFeedback } from './feedbackexport'
 import { GIT_MS } from './heavy'
 import { buildIndex } from './threadidx'
 import { pause } from './pause'
+import { remoteList } from './remotesessions'
 import { runCleanup, scanCleanup } from './cleanscan'
 import type { Offered } from './cleanscan'
 import { check, checkReply } from './doctor'
@@ -83,7 +84,7 @@ export const cleanupWork: Work = async (h, ctx, args) => {
   return { headline: text.split('\n').slice(-1)[0]?.slice(0, 120) ?? 'cleanup dry run', text }
 }
 
-// The selftest: the checks (60 s at most), then, when a probe thread was started, the wait for its answer (5 minutes at most) HERE, not in a desk timer.
+// The selftest: the checks (60 s at most), then, when a probe thread was started, the wait for its answer
 export const selftestWork: Work = async (h, ctx, args) => {
   const env = (args.env && typeof args.env === 'object' ? args.env : {}) as SelftestEnv
   const root = String(args.root ?? env.root ?? '')
@@ -128,7 +129,7 @@ export const fixWork: Work = async (h, ctx, args) => {
   await ctx.progress(0, 1, 'repairing')
   const root = String(args.root ?? '')
   const done = await setupFix(h, root)
-  // the check after the repair runs in this process, which has none of the mod's in-memory facts (the running version, the hooks seen): one more, with them, makes the rows
+  // the check after the repair runs in this process, which has none of the mod's in-memory facts (the running version, the hooks seen)
   const rows = await check(h, root, { heavy: true, session: SESSION(args) ?? {} })
   const o = { ...done, checked: rows, problems: problemsOf(rows), notes: notesOf(rows), mcp: mcpOf(rows) }
   const text = setupText(o, true)
@@ -214,4 +215,9 @@ export const cleanrunWork: Work = async (h, ctx, args) => {
   return { headline: r.text.split('\n')[0] ?? 'cleanup finished', text: r.text, ok: r.ok, notices: [r.text] }
 }
 
-export const WORK: Record<string, Work> = { cleanscan: cleanscanWork, cleanrun: cleanrunWork, worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork }
+export const remotesWork: Work = async (h, ctx, args) => {
+  await ctx.progress(0, 1, 'reading the transcripts')
+  return remoteList(h, typeof args.self === 'string' ? args.self : '')
+}
+
+export const WORK: Record<string, Work> = { cleanscan: cleanscanWork, cleanrun: cleanrunWork, worktrees: worktreesWork, prune: pruneWork, cleanup: cleanupWork, selftest: selftestWork, export: exportWork, index: indexWork, check: checkWork, fix: fixWork, budget: budgetWork, prcheck: prcheckWork, remotes: remotesWork }

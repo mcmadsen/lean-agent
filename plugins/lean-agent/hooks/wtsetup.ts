@@ -1,6 +1,6 @@
 // 1.0.56 hooks.worktreeCreated: a per-project ADOPTED script (lean_script) that lean-agent itself runs after it creates or adopts a worktree (thread start,
 // config: hooks.worktreeCreatedTimeoutMin (minutes, default 10), hooks.worktreeCreatedEnv ({"NAME": "value"}, the only variables besides PATH, HOME, LANG, TZ;
-// 1.0.58: PATH may be set there too, and "$PATH" in its value stands for the default one (1.0.59: schedule-core.mjs basePath): {"PATH": "/opt/x/bin:$PATH"})
+// 1.0.58: PATH may be set there too, and "$PATH" in its value stands for the default one (1.0.59: schedule-core.mjs basePath): {"PATH"
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -46,7 +46,7 @@ export function readCfg(cfg: unknown, project: string): Cfg {
 }
 
 // `env -i`: nothing of the session's environment (tokens, API keys) reaches the script, whatever the host does with an `env` option. PATH (1.0.59): the default
-// base (schedule-core.mjs basePath: Homebrew and system folders, then the inherited ones); a configured PATH replaces it, "$PATH" in it = that base
+// base (schedule-core.mjs basePath: Homebrew and system folders, then the inherited ones)
 export async function envArgv(h: Host, extra: Record<string, string>): Promise<string[]> {
   const out: string[] = ['env', '-i']
   for (const k of BASE_ENV) {

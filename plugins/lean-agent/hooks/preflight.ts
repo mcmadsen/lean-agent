@@ -57,7 +57,7 @@ export function taskIsAbout(x: Record<string, unknown>, c: TaskCtx): boolean {
   return false
 }
 
-// the user's open to-do items (todo.json: an array, or { items }) that are about this thread: at most 5, then a count of the others, never the rest
+// the user's open to-do items (todo.json: an array, or { items }) that are about this thread
 async function openTasks(h: Host, home: string, c: TaskCtx): Promise<string> {
   const raw: any = await readJson<any>(h, `${leanDir(home)}/todo.json`, null)
   const list: any[] = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : []

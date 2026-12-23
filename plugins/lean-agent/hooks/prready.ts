@@ -108,7 +108,7 @@ export async function readyCheck(h: Host, thread: string, r: { state: string; te
     if (!dir) return 'PR guide check skipped: no worktree is registered for this thread'
     const t = await readJson<{ project?: string }>(h, `${threadsDir(home)}/${thread}/thread.json`, {}).catch(() => ({}) as { project?: string })
     const { guide } = await guideOf(h, t.project || dir, dir)
-    // 1.0.51: a part the report does not carry (only "PR title:", no description) is the part lean_run pr-guide stored, not an empty one: the same text must not pass there and have its sections "missing" here
+    // 1.0.51: a part the report does not carry (only "PR title:", no description) is the part lean_run pr-guide stored, not an empty one
     const said = intentFrom(r.text)
     const kept = said && said.title && said.body ? null : await storedIntent(h, thread)
     const given = said ? { title: said.title || kept?.title || '', body: said.body || kept?.body || '' } : kept
@@ -124,7 +124,7 @@ export async function readyCheck(h: Host, thread: string, r: { state: string; te
   }
 }
 
-// 1.0.52: the branch-name rule (branchname.ts, config branches.*) on the branch the thread reports ready to push: the warning goes at the TOP of the answer, before the PR guide check. Script only; null when the name is fine, the policy is off or the branch is unknown.
+// 1.0.52: the branch-name rule (branchname.ts, config branches.*) on the branch the thread reports ready to push
 export async function readyBranchNote(h: Host, thread: string, r: { state: string; text: string; cwd?: unknown }): Promise<string | null> {
   try {
     if (!readyToPush(r.state, r.text)) return null

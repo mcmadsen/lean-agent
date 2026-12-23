@@ -64,7 +64,7 @@ export const openToolbar = (ui: any) => openKey(ui, 'sec-toolbar')
 export const openHealth = (ui: any) => openKey(ui, 'sec-health')
 // the Sessions card (1.0.35: the container of every session card): its title "▸ Sessions (46) · sorted by last active ↓"
 export const toolbarTitle = async (ui: any): Promise<string> => String((await ui.find({ type: 'Button', key: 'sec-toolbar' }))?.text ?? '')
-// the whole folded line of the Sessions card: the title and its chips ("▸ Sessions (46) · sorted by last active ↓ 2 waiting 92 unread 3 hidden")
+// the whole folded line of the Sessions card: the title and its chips
 export const toolbarLine = async (ui: any): Promise<string> => {
   const c = await cardByKey(ui, 'toolbar')
   const line = c ? kids(c).find(k => keyOf(k) === 'tb-line') : undefined

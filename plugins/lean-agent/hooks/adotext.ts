@@ -1,5 +1,5 @@
 // AZURE DEVOPS TEXT RULES (1.0.35). Azure DevOps renders or ACTS ON special tokens in the markdown the mod posts (PR descriptions, PR comments and replies, work item comments) and
-// in commit messages, so a thread's plain text can link or notify the wrong thing (field: a follow-up PR description said "#4271" for an earlier PR; Azure DevOps linked an unrelated,
+// in commit messages, so a thread's plain text can link or notify the wrong thing
 import { isAdoOrigin } from './prmention'
 import { gatePrText, prsConfig } from './prtextgate'
 import { homeDir, leanDir, readJson, threadsDir } from './state'
@@ -297,7 +297,7 @@ export function commitMessages(cmd: string): string[] {
   for (const m of cmd.matchAll(/(?:^|\s)(?:-m|--message)(?:=|\s+)?(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+))/g)) out.push((m[1] ?? m[2] ?? m[3] ?? '').replace(/\\(["\\$`])/g, '$1'))
   return out
 }
-// one hint line (never a refusal) when the command is a commit with "#<id>" in its message in a repo whose origin is Azure DevOps; '' otherwise
+// one hint line (never a refusal) when the command is a commit with "#<id>" in its message in a repo whose origin is Azure DevOps
 export async function commitHint(h: Host, thread: string, cmd: string, cwd: string): Promise<string> {
   try {
     const msgs = commitMessages(cmd)

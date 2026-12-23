@@ -1259,6 +1259,20 @@
         { "kind": "spec", "file": "scriptrank.test.ts", "name": "the cap keeps the MOST USED lines, not the first ones" },
         { "kind": "spec", "file": "scriptrank.test.ts", "name": "a pinned script is kept first whatever its uses" }
       ]
+    },
+    {
+      "id": "thread-no-leftover-remote-session",
+      "title": "A thread session does not register as a Remote Control session unless threads.remoteControl is on, and the ones that exist are named",
+      "area": "thread",
+      "why": "With the user-wide remoteControlAtStartup on, every start and copy left a row in the Claude app's sidebar that no close removes.",
+      "owner": ["hooks/leantools.ts", "hooks/threads.ts", "hooks/remotesessions.ts"],
+      "severity": "must",
+      "checks": [
+        { "kind": "spec", "file": "remotesessions.test.ts", "name": "first start and restart carry the key once" },
+        { "kind": "spec", "file": "remotesessions.test.ts", "name": "a wake carries no flag: an older thread gets the key" },
+        { "kind": "spec", "file": "remotesessions.test.ts", "name": "close reads the ids before claude rm" },
+        { "kind": "spec", "file": "remotesessions.test.ts", "name": "the listing: closed threads only" }
+      ]
     }
   ]
 }

@@ -9,7 +9,7 @@ import { mapTexts } from './cap'
 export type Job = 'lookup' | 'edit' | 'run' | 'check'
 export const JOBS: readonly Job[] = ['lookup', 'edit', 'run', 'check']
 export const STEPS_BY_JOB: Record<Job, number> = { lookup: 12, edit: 20, run: 6, check: 12 } // (1.0.34: +25%; field data: the runs cut off at 16 / 10 needed about 2 more calls, and a cut-off costs a whole extra worker start)
-// the reviewer's tool-call budget: ONE number for the guard, the brief and agents/reviewer.md (a 10-call budget needed ~12 turns: 1.0.31 makes it 16)
+// the reviewer's tool-call budget: ONE number for the guard, the brief and agents/reviewer.md
 export const REVIEWER_STEPS = 16
 export const reviewerBudget = (ceiling: number): number => Math.min(REVIEWER_STEPS, Math.max(1, ceiling))
 export const STEP_WARN = 0.75 // at this share of the budget the worker's next tool result says how many calls are left
@@ -33,7 +33,7 @@ export function stepBudget(job: string | undefined | null, ceiling: number, byJo
   return Math.min(n, ceiling)
 }
 
-// the line a worker's tool result carries once it has used 75% of its budget (call number `n` of `budget`): at the threshold and at the last call
+// the line a worker's tool result carries once it has used 75% of its budget (call number `n` of `budget`)
 export function stepNote(n: number, budget: number): string | null {
   const left = budget - n
   if (left < 1 || n < Math.ceil(budget * STEP_WARN) || (n > Math.ceil(budget * STEP_WARN) && left !== 1)) return null
@@ -162,7 +162,7 @@ export function trimJobResult(job: Job, text: string): { text: string; trimmed: 
   return { text: `${canon}\n[lean-agent: result outside the ${job} schema, trimmed to ${PARTS[job]}]${tail}`, trimmed: true }
 }
 
-// an Agent tool result (`r` as next(e) resolved to) cut to the schema: its first text block only (later blocks are the engine's own notes)
+// an Agent tool result (`r` as next(e) resolved to) cut to the schema: its first text block only
 export function jobResult(r: any, job: Job | null): any {
   if (!job || !r || r.deny !== undefined || r.isError) return r
   const res = r.result

@@ -67,7 +67,7 @@ export const noteWindow = (n: unknown): void => {
   if (typeof n === 'number' && Number.isFinite(n) && n > 0) deskWindow = Math.floor(n)
 }
 export const windowTokens = (): number => deskWindow
-// the limit the desk really restarts at: the configured one, but never beyond WINDOW_PCT of the window (a 200k setting on a 200k window is 180k)
+// the limit the desk really restarts at: the configured one, but never beyond WINDOW_PCT of the window
 export const effectiveLimit = (configured: number, window: number): number => (window > 0 ? Math.min(configured, Math.floor((window * WINDOW_PCT) / 100)) : configured)
 export async function deskTokens(h: Host): Promise<number> {
   return effectiveLimit(await configuredDeskTokens(h), deskWindow)
@@ -323,7 +323,7 @@ export async function deskTick(h: Host, d: DeskDeps): Promise<'compacted' | 'ski
 // what the pane header says from 80% of the limit (view.ts): amber, with the Restart desk button next to it ('' = below 80%)
 export const soonText = (tokens: number, limit: number): string => (limit > 0 && tokens >= soonAt(limit) ? `desk context ${kTokens(tokens)} of ${kTokens(limit)}: restart the desk ${tokens >= limit ? 'now' : 'soon'} (the handover is ready)` : '')
 
-// At the limit the desk's next reply starts with ONE line saying so, once (the prompt hook adds this to the desk's context; null = nothing to say)
+// At the limit the desk's next reply starts with ONE line saying so, once
 export const limitLineOnce = (): string | null => {
   if (!ds.limitPending) return null
   ds.limitPending = false
@@ -342,7 +342,7 @@ export const limitLineOnce = (): string | null => {
 // the desk is shown in the desktop app; no thread's question to the user is open (the handover carries them, so over 120% of the limit it goes on
 // anyway); the loop guard allows it (last one 30+ min ago, fewer than desk.autoRestartPerDay (default 12) in 24 h: else ONE notice and the amber status line). Requests, approvals,
 // grants and threads are in the handover (buildDeskHandover) and need no wait. Once per desk session. A failure is a notice (the Restart desk button is
-// still there). A model / tools reason is not repeated for the same cause within 24 h (the new desk would have the same trouble: only the button).
+// still there). A model / tools reason is not repeated for the same cause within 24 h (the new desk would have the same trouble
 export type AutoIn = {
   tokens: number
   restart: () => Promise<{ ok: boolean; text: string }>
@@ -506,7 +506,7 @@ export async function deskHandover(h: Host, tokens: number, recent: string[], si
   return `${head.slice(0, HANDOVER_MAX_CHARS - tail.length - 200).trimEnd()}\n\n(cut: the rest is in the inbox: lean_thread inbox unread)${tail.startsWith('\n') ? tail : `\n${tail}`}`
 }
 
-// `sid`: the writing desk session. Unknown, no writer is named (desk.json may still hold an older desk's id): any desk may then serve it.
+// `sid`: the writing desk session. Unknown, no writer is named (desk.json may still hold an older desk's id)
 export async function writeDeskHandover(h: Host, tokens: number, recent: string[], sid = ''): Promise<void> {
   await atomicWrite(h, handoverFile(await homeDir(h)), await deskHandover(h, tokens, recent, sid))
 }

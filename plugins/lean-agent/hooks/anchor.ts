@@ -150,9 +150,9 @@ async function loadAzure(r: Reader, a: Pick<Anchor, 'org' | 'project' | 'repo' |
 }
 
 // Reads the diff of every distinct PR the anchors name (once each) and checks every anchor. refusals[i] is null for an anchor that stands; `heads` is the
-// PR head commit of each GitHub PR (the commit an inline GitHub comment must name). An unreadable diff refuses its anchors as CANNOT_VERIFY.
+// PR head commit of each GitHub PR (the commit an inline GitHub comment must name)
 export const prKey = (a: Pick<Anchor, 'host' | 'org' | 'project' | 'repo' | 'pr'>): string => `${a.host}/${a.org}/${a.project}/${a.repo}#${a.pr}`
-// `infos[i]`: the Azure DevOps iteration anchor i was checked against (the one a comment names, else the latest) and the file's changeTrackingId in it
+// `infos[i]`: the Azure DevOps iteration anchor i was checked against
 export type AnchorInfo = { iteration?: number; changeTrackingId?: number }
 export async function verifyAnchors(r: Reader, thread: string, anchors: Anchor[]): Promise<{ refusals: (string | null)[]; heads: Record<string, string>; infos: AnchorInfo[] }> {
   const loaded = new Map<string, Promise<Loaded | null>>()
@@ -199,7 +199,7 @@ export async function changesTable(r: Reader, a: Pick<Anchor, 'host' | 'org' | '
 
 // ---- the lint of review-comment TEXT
 // A comment that only says what the reviewer did not do ("partial coverage", "no tests run", "I could not verify", "not reviewed") or only approves ("LGTM")
-// tells a reader nothing to act on: refused with the reason, the thread keeps it for its own report to the user. One real sentence anywhere lets the text through.
+// tells a reader nothing to act on: refused with the reason, the thread keeps it for its own report to the user
 const DISCLAIMER: RegExp[] = [
   /\b(partial|limited|incomplete|best[- ]effort) (review )?coverage\b/,
   /\bcoverage (is |was )?(partial|limited|incomplete)\b/,

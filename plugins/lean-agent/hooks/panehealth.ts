@@ -2,7 +2,7 @@
 // are closures of the render); this is the counting, so a spec can pin it without an engine.
 // fix: something the user has to act on (a finding that needs a fix, the desk restart, a notice, a script or a request waiting, an unread message from
 // a sender without a thread); standing: the user's own grants and what went out under them (information); info: everything else (information).
-// blocker: something is really broken (an error line, a setup that is missing): the only case that is red; any other fix is amber; no fix: quiet.
+// blocker: something is really broken (an error line, a setup that is missing): the only case that is red; any other fix is amber
 export type HealthCounts = { fix: number; standing: number; info: number; blocker: boolean }
 export type HealthLook = { label: string; tone: 'error' | 'warning' | 'quiet'; chip: string; extra: string }
 

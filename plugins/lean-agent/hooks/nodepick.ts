@@ -2,7 +2,7 @@
 // made every job die on a SyntaxError and the mod waited 30 s. Order: config jobs.node (absolute, checked, never replaced); the first node of the PATH
 // when new enough; else the newest new-enough nvm / fnm / asdf / Homebrew / /usr/local / Volta node that is a regular executable only its owner can
 // change, outside the projects and worktrees. Probes run in parallel (2 s each); the pick is kept a day per (jobs.node, PATH), a refusal 5 min, one
-// that rests on a node that did not answer is not kept. No node the mod can see: plain `node`, as before (scripts/job.mjs then says it is too old).
+// that rests on a node that did not answer is not kept. No node the mod can see: plain `node`, as before
 import { nodeVersionOf } from '../scripts/selftest-core.mjs'
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'

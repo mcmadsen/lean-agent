@@ -1,5 +1,5 @@
 // A GRANT THE USER GIVES IN WORDS (or by a click): "let t9 edit its worktree itself". With it the thread's OWN Edit / Write / NotebookEdit / Read / Grep /
-// Glob work inside its registered worktrees (orchestrate.ts selfEditOk), never outside and never lean-agent's own state. It is the way out of a
+// Glob work inside its registered worktrees (orchestrate.ts selfEditOk), never outside and never lean-agent's own state
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { macOf } from './reviews'
@@ -61,7 +61,7 @@ export function namesThread(text: string, w: Pick<Who, 'id' | 'title' | 'branche
 }
 const quoteOf = (s: string): string => s.replace(/\s+/g, ' ').trim().slice(0, 200)
 
-// the user's own recorded words that name a thread (newest first, the instruction ones first): offered to the thread through the desk's retry message
+// the user's own recorded words that name a thread (newest first, the instruction ones first)
 export async function userWordsFor(h: Host, thread: string): Promise<string> {
   const w = await whoIs(h, thread)
   if (!w) return ''
@@ -145,7 +145,7 @@ export function selfEditQuestion(thread: string): { question: string; options: {
   return { question: `Let ${thread} edit its worktree itself?`, options: [{ label: selfEditLabel(thread), description: SELF_DESC }, { label: RETRY_LABEL, description: RETRY_DESC }, { label: DISMISS_LABEL, description: DISMISS_DESC }] }
 }
 type Q = { question?: unknown; options?: unknown; multiSelect?: unknown }
-// The desk's AskUserQuestion after the user answered it (the tool's own RESULT): a grant only for the canonical question of ONE open thread with its
+// The desk's AskUserQuestion after the user answered it (the tool's own RESULT)
 export async function bindSelfEditAnswers(h: Host, questions: unknown, answers: unknown, tell?: (thread: string, text: string) => Promise<void>): Promise<string[]> {
   const qs: Q[] = Array.isArray(questions) ? (questions as Q[]) : []
   const given = answers && typeof answers === 'object' && !Array.isArray(answers) ? (answers as Record<string, unknown>) : null

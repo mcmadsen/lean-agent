@@ -109,7 +109,7 @@ export async function bootRun(h: Host, deps: BootDeps, o: { dry?: boolean } = {}
     const act = await readActivity(h, home, id)
     const lastEventAt = lastEventOf(act?.at, t.lastWake)
     const marked = !!mark.stopped && mark.stopped.sid === t.sid
-    // a shutdown can leave the session `stopped` instead of `failed`: when nobody marked it before the boot, it is a restart victim (stoppedByRestart)
+    // a shutdown can leave the session `stopped` instead of `failed`: when nobody marked it before the boot, it is a restart victim
     const victim = stoppedByRestart({ rowState: row?.state, markedStopped: marked, bootAt, lastEventAt, now })
     // the user stopped it (`claude stop`, the app): a mark only a script wrote (this store), lifted by any later sign of life
     if (row?.state === 'stopped' && !marked && !victim && !o.dry) await writeMark(h, home, id, { ...mark, stopped: { sid: t.sid, at: now } })

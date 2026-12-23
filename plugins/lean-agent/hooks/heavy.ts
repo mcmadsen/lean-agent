@@ -43,7 +43,7 @@ export async function toCache(h: Host, key: string, sig: string, value: unknown)
 }
 
 // The overall deadline of a step that still runs inside a tool call (config heavy.deadlineSeconds, default 20): an absolute Date.now(). The loops that ask git about many entries stop
-// asking after it and report what is left ("partial: N of M"); the heavy analyses themselves are background jobs (bgjob.ts) and never run in the desk.
+// asking after it and report what is left ("partial: N of M"); the heavy analyses themselves are background jobs
 export const DEADLINE_SECONDS = 20
 export async function deadlineAt(h: Host): Promise<number> {
   const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, {})

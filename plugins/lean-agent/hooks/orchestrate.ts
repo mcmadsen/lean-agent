@@ -80,7 +80,7 @@ export function orchConfig(cfg: any): OrchConfig {
 // built-in tool definitions are most of what a session carries on EVERY request (47.1k with the full set, 31.0k with the list below). A subagent can
 // only use tools its parent session has, so the list keeps what workers and readers need (Edit, Write, Grep, Glob, WebFetch, WebSearch) and
 // ToolSearch (MCP tools stay deferred and loadable). config.json `threads.tools`: an array of names replaces the list; an empty array or "all"
-// means no flag (the full set). Off with lean.orchestrate false (the thread then edits itself). Anything but a plain name is dropped here.
+// means no flag (the full set). Off with lean.orchestrate false (the thread then edits itself)
 export const THREAD_TOOLS = ['Agent', 'Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Skill', 'SendMessage', 'TaskStop', 'ToolSearch', 'WebFetch', 'WebSearch']
 export async function threadToolsArgv(h: Host): Promise<string[]> {
   try {
@@ -117,7 +117,7 @@ export function takeStepNote(workerKey: string): string | null {
   return n
 }
 const slots = new Map<string, { key: string; at: number; type?: string }>() // subagent id -> the thread whose worker slot it holds (a background worker outlives its Agent call)
-// the background workers a thread's session has running now (launched, not ended): what a restarted session must not wait for (oldworkers.ts)
+// the background workers a thread's session has running now (launched, not ended): what a restarted session must not wait for
 export const liveWorkers = (threadKey: string): { id: string; type?: string }[] => [...slots].filter(([, s]) => s.key === threadKey).map(([id, s]) => ({ id, ...(s.type ? { type: s.type } : {}) }))
 const stopped = new Set<string>() // subagents that ended before their launch result was seen
 const MAX_TRACKED = 500
@@ -187,7 +187,7 @@ const SEARCH = new Set(['grep', 'rg'])
 const SEARCH_RUNS = /^--(pre|hostname-bin)(=|$)/ // rg --pre <program> runs it on every file
 // 1.0.43 (field: `rg -n -A14 -M 300 '<regex>' <own scratch note>` was read as three operands, the pattern's neighbour `300` among them): flags that take their value as the NEXT word.
 // The value is no operand; -e / --regexp gives the pattern, so every operand is then a path; a flag that reads a file of patterns / ignore rules or runs a program is refused.
-// One table per command: -E, -T, -t, -g, -j and --color take a value in rg only (in grep they are switches: sharing the table read grep's pattern as a value).
+// One table per command: -E, -T, -t, -g, -j and --color take a value in rg only
 const GREP_VALUE = new Set(['-A', '-B', '-C', '-m', '-d', '--after-context', '--before-context', '--context', '--max-count', '--include', '--exclude', '--exclude-dir', '--label'])
 const RG_VALUE = new Set(['-A', '-B', '-C', '-m', '-M', '-d', '-g', '-t', '-T', '-j', '-E', '--after-context', '--before-context', '--context', '--max-count', '--max-columns', '--max-depth', '--glob', '--iglob', '--type', '--type-not', '--threads', '--sort', '--sortr', '--color', '--encoding'])
 const SEARCH_PATTERN = new Set(['-e', '--regexp'])
@@ -233,7 +233,7 @@ export function searchOperands(w: string[]): { pattern: string; paths: string[] 
 const FIND_WRITES = /^-(exec|execdir|ok|okdir|delete|fprint0?|fprintf|fls)$/ // find runs a program (-exec ...) or deletes / writes files
 const PKG = new Set(['npm', 'pnpm', 'yarn', 'bun'])
 const REFNAME = /^[\w./@^~+-]+$/
-// text filters at the end of a pipeline (`gh pr list --json number | jq ...`): they read stdin only (no file operand, no flag that reads or writes a file)
+// text filters at the end of a pipeline (`gh pr list --json number | jq ...`): they read stdin only
 const FILTER_FLAGS = /^(-[inFEvcwxoq]+|--(ignore-case|fixed-strings|extended-regexp|invert-match|count|only-matching))$/ // (grep / rg: never -r, -f, -d)
 function filterOk(w: string[]): boolean {
   const c = w[0]!
@@ -264,7 +264,7 @@ function gitDir(ctx: OCtx, w: string[]): string | null {
   }
   return dir
 }
-// a thread's own git work in its OWN worktrees (not a project's main checkout), never a push: checkout -b, stash, pull / merge --ff-only, rebase onto a ref, cherry-pick
+// a thread's own git work in its OWN worktrees (not a project's main checkout), never a push
 function gitOwnWork(ctx: OCtx, w: string[], sub: string, rest: string[]): boolean {
   const dir = gitDir(ctx, w)
   if (!dir || !under(dir, `${ctx.home}/.lean-agent/worktrees`)) return false
@@ -308,7 +308,7 @@ function bashSegOk(ctx: OCtx, w: string[], piped = false): boolean {
   const operands = w.slice(1).filter(a => !a.startsWith('-'))
   // `rm` of files inside the thread's own scratch folder (mkdir -p there is a LIST command)
   if (c === 'rm') return !!ctx.threadDir && w.slice(1).every(a => /^-[rRf]+$/.test(a) || (a.startsWith('/') && under(normPath(a), `${ctx.threadDir}/scratch`))) && operands.length >= 1
-  // 1.0.43: a flag that makes a read command run a program or write a file is not a read (threadallow.ts: an allow rule removes the permission prompt of what this guard vets)
+  // 1.0.43: a flag that makes a read command run a program or write a file is not a read
   if (SEARCH.has(c)) {
     const s = searchOperands(w)
     return !!s && s.paths.length >= 1 && s.paths.every(a => a.startsWith('/') && inLean(ctx, a))
@@ -399,7 +399,7 @@ function threadDenial(c: OrchConfig, ctx: OCtx, e: Call): string | null {
     return p && (inLean(ctx, p) || deniedEdit(ctx, e) || selfEditOk(ctx, e)) ? null : THREAD_STEP + fallbackNote(ctx) + tried(`${t} ${pathKind(ctx, p || ctx.cwd || '/')}`)
   }
   if (t === 'Bash') {
-    // a forge write by shell (az / gh / curl / a script text): never, whatever else the command is (1.0.34: gh / az used to pass here as "judged by the other guards", which only judge private projects)
+    // a forge write by shell (az / gh / curl / a script text): never, whatever else the command is
     const fw = forgeCommandWrite(String(e.command ?? ''))
     if (fw) return forgeRefusal() + forgeHint(String(e.command ?? '')) + tried(fw) // say what to do instead (the action kinds)
     const bad = bashBad(ctx, String(e.command ?? ''))

@@ -199,7 +199,7 @@ export async function suggestions(h: Host, project: string, slug: string, cols: 
       out.push(`a ${c.name} session starts at ${fmtTok(c.input)} tokens vs ${fmtTok(clean.input)} clean${diffs.length ? `; most of the difference: ${diffs.map(([r, d]) => `${r} +${fmtTok(d)}`).join(', ')}` : ''}`)
     }
   }
-  // Other plugins' skills and MCP servers: advice for the THREAD column only (the clean column is no thread, the desk's pool is already cut by
+  // Other plugins' skills and MCP servers: advice for the THREAD column only
   const use = await projectUsage(h, home, slug).catch(() => null)
   const known = !!use && use.threads > 0
   const thread = cols.find(c => c.name === 'thread')

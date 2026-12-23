@@ -75,7 +75,7 @@ export async function answered(h: Host, home: string, id: string): Promise<void>
 }
 
 // A refusal that is about THIS SESSION, not about the target ("this session has no SendMessage tool ..."), is remembered: the mod does not try again every few seconds,
-// and a send that never went out is not waited for: the next route (the wake) runs at once. Forgotten after UNAVAILABLE_MS (the desk's tool pool may have changed).
+// and a send that never went out is not waited for: the next route (the wake) runs at once. Forgotten after UNAVAILABLE_MS
 export const UNAVAILABLE_MS = 10 * 60_000
 const sessionLevel = (reason: string) => /has no SendMessage tool/i.test(reason)
 let unavailable: { reason: string; at: number } | null = null
@@ -85,7 +85,7 @@ export const resetUnavailable = (): void => {
 }
 
 export type Delivered = { delivered: boolean; text: string; refused?: boolean; unavailable?: boolean }
-// `body`: the batch as the thread reads it; `from` / `upTo`: its inbox positions (the caller moves the thread's `delivered` pointer to upTo when this says delivered)
+// `body`: the batch as the thread reads it; `from` / `upTo`: its inbox positions
 export async function deliverToThread(h: Host, home: string, t: Thread, row: AgentRow | undefined, o: { body: string; from: number; upTo: number; kind: MsgKind }): Promise<Delivered> {
   if (!aliveRow(row)) return { delivered: false, text: '' } // no live session: the caller's wake
   if (row.waitingFor) return { delivered: false, refused: true, text: `${t.id} waits on a permission prompt in its own session: ${String(row.waitingFor).replace(/\s+/g, ' ').slice(0, 160)}; a message cannot answer it, so it stays queued in its inbox (the desk asks the user about the command itself)` }

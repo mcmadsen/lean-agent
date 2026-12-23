@@ -97,7 +97,7 @@ export function mirrorNote(m: MirrorResult): string {
   return parts.join(' · ')
 }
 
-// a request for a claude.ai connector while the user's own settings disable connectors: the refusal text (before any session starts), else null
+// a request for a claude.ai connector while the user's own settings disable connectors: the refusal text
 export function connectorRefusal(m: MirrorResult): string | null {
   return m.connectorOff.length
     ? `not started: ${m.connectorOff.join(', ')} ${m.connectorOff.length === 1 ? 'is a claude.ai connector' : 'are claude.ai connectors'}, and your own ~/.claude/settings.json turns connectors off for every session (disableClaudeAiConnectors, or ENABLE_CLAUDEAI_MCP_SERVERS=false in its env); lean-agent does not override that. Remove that setting (the connector must also be connected and enabled in the Claude app, Settings > Connectors), then start the thread again`

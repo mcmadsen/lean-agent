@@ -88,7 +88,7 @@ export const runsText = (run: string, installed: string) => `running ${run}, ins
 // '' = same, or either one unknown
 export const threadSkew = (run: string, installed: string | null): string => (run && installed && compareVersions(run, installed) !== 0 ? runsText(run, installed) : '')
 
-// The open threads (not parked, closing or closed) whose current session runs another lean-agent version than the installed one (the doctor's rows).
+// The open threads (not parked, closing or closed) whose current session runs another lean-agent version than the installed one
 export async function skewedThreads(h: Host, root: string): Promise<{ id: string; run: string; installed: string }[]> {
   const installed = await installedVersion(h, root)
   if (!installed) return []
@@ -118,7 +118,7 @@ export const SKEW_CAUSE =
 // 600 characters, one per thread). One thread: its own row. Several: one row naming each with the version it runs, the restart step for every
 // one of them (lean_thread restart <id>: a new session with its handover; only open threads are listed, a closed one is never reopened and a
 // parked one has no session), and the one thing that makes the restart useless (the service still holds the old plugin).
-// `action` (1.0.35, threads.restartOlder: olderrestart.ts modeAdvice): the one step that restarts them, appended; '' = nothing more (config off)
+// `action` (1.0.35, threads.restartOlder: olderrestart.ts modeAdvice): the one step that restarts them, appended; '' = nothing more
 export function skewRow(older: { id: string; run: string; installed: string }[], action = ''): string {
   if (!older.length) return ''
   const first = older[0]!

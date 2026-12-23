@@ -4,7 +4,7 @@
 //   identity of the token   GET {org}/_apis/connectionData                      (cached per org for the session)
 //   PR creator              GET {org}/{project}/_apis/git/repositories/{repo}/pullrequests/{n}  -> createdBy
 //   work item assignee      GET {org}/{project}/_apis/wit/workitems/{id}?fields=System.AssignedTo
-// A failed read is NEVER ok. `ownTask` is pure about policy (no config, no override): the config `workitems.onlyOwn` and the user's own words are `moveAllowed`.
+// A failed read is NEVER ok. `ownTask` is pure about policy (no config, no override)
 import { homeDir, leanDir, readJson } from './state'
 import type { Host } from './state'
 import { readerOf, rows, stateOf } from './deskactions'
@@ -14,7 +14,7 @@ import { isCreatedBy } from './wilimits'
 // `link`: the request is a LINK of the PR to the work item (ado-pr-workitem-link), so its refusal says "not linking it" (a state move says "not moving it")
 // `links` (1.0.35): how many link requests wait for the desk, this one included; the plain words "link it anyway" lift a refusal only when it is exactly 1
 // 1.0.38: `thread`: the thread asking: a work item it created itself (wilimits.ts) counts as the user's own while it is unassigned or assigned to the user; `fresh`: an earlier write of the
-// same request assigns the work item to the user (or this very write does), so "unassigned" is not a reason to refuse the state change after it. Someone else's item stays refused.
+// same request assigns the work item to the user (or this very write does), so "unassigned" is not a reason to refuse the state change after it
 export type OwnTarget = { pr?: { org: string; project: string; repo: string; number: number }; workItem?: { org: string; project: string; id: number }; link?: boolean; links?: number; thread?: string; fresh?: boolean; elsewhere?: string /* an earlier write of the same request assigns it to this other identity */ }
 export type OwnResult = { ok: boolean; why: string }
 export type Who = { id?: string; unique?: string; name: string }
@@ -86,12 +86,12 @@ export async function ownTask(h: Host, t: OwnTarget): Promise<OwnResult> {
 
 // ---- the typed actions that MOVE a work item for a PR flow
 // ado-pr-workitem-link (PR and work item) and ado-workitem-update that sets the State (the work item); a batch is checked item by item. A comment on a work item is not a
-// move. null = fine (or not a guarded kind); else the refusal text: exactly the why. Called at REQUEST time (nothing is shown to the user when it refuses) and again at SEND time.
+// move. null = fine (or not a guarded kind); else the refusal text: exactly the why. Called at REQUEST time
 type Req = { kind: string; params: Record<string, unknown> }
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 const num = (v: unknown): number => (typeof v === 'number' ? v : Number(v))
 const linksIn = (kind: string, params: Record<string, unknown>): number => (kind === 'batch' ? (Array.isArray(params.items) ? (params.items as Req[]) : []) : [{ kind, params }]).filter(i => i?.kind === 'ado-pr-workitem-link').length
-// the link requests that wait for the desk (pending, or approved and not sent yet), without `exceptId` (the request being checked at send time)
+// the link requests that wait for the desk (pending, or approved and not sent yet), without `exceptId`
 async function pendingLinks(h: Host, exceptId: string | undefined, same: string): Promise<number> {
   const now = await h.clock.now()
   let n = 0
@@ -216,7 +216,7 @@ export async function userSaidAnyway(h: Host, wi: number, link = false, links = 
   return (await recentPrompts(h).catch(() => [])).some(p => (named.test(p.text) && /\banyway\b|\bregardless\b|\beven though\b/i.test(p.text)) || (link && links === 1 && /\blink it anyway\b/i.test(p.text)))
 }
 // the check the typed actions and the after-PR batch use: config off or the user's words -> allowed; else ownTask
-// the specs of the executor (deskactions, standing, ownpr ...) test the writes, not the owner: they call this once at the top of the file (a spec file runs in its own process)
+// the specs of the executor (deskactions, standing, ownpr ...) test the writes, not the owner
 let relaxed = false
 export const relaxOwnTaskForSpecs = (): void => {
   relaxed = true

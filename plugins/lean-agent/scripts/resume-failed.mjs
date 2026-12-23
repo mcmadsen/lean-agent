@@ -7,7 +7,7 @@
 // The desk's own marks (tries, "the user stopped it") are kept in the mod's store; this script reads their copy threads/tN/bootresume.json (information
 // the desk wrote: it can only hold a thread back) and applies the same limits (config threads.bootResume*).
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, readFileSync, readdirSync } from 'node:fs'
+import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { run } from './resume-failed-core.mjs'
@@ -28,6 +28,7 @@ export function nodeIo(home = homedir()) {
       } catch { return null }
     },
     exec: claude,
+    write: (p, t) => writeFileSync(p, t), // (in place: the file keeps its mode)
     append: (p, t) => appendFileSync(p, t),
   }
 }

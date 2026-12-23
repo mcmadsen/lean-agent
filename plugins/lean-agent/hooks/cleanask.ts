@@ -158,7 +158,7 @@ async function bindCleanOnly(h: Host, asked: unknown, answers: unknown, deps: De
   const now = await h.clock.now()
   if (!o || o.exp <= now) return []
   const canon = questionsOf(o)
-  // keyed on the offer (its id and check code, the group's header, the exact options) and the real summary of the group (counts and items), not on the words around it: a question with a prefix or suffix still answers the day's offer, one that hides what a Yes removes does not
+  // keyed on the offer (its id and check code, the group's header, the exact options) and the real summary of the group
   const same = (a: any, c: Q) => a && typeof a.question === 'string' && a.question.includes(`[cleanup ${o.id} ${o.code}]`) && a.question.includes(c.question.slice(0, c.question.lastIndexOf(' [cleanup '))) && Array.isArray(a.options) && a.header === c.header && a.multiSelect === false && JSON.stringify(a.options.map((x: any) => [x?.label, x?.description])) === JSON.stringify(c.options.map(x => [x.label, x.description]))
   const seen = canon.map(c => ({ c, a: asked.find(a => same(a, c)) as { question: string } | undefined })).filter(x => x.a)
   const got = seen.map(({ c, a }) => ({ c, label: labelOf((answers as Record<string, unknown>)[a!.question]) })).filter(x => x.label)

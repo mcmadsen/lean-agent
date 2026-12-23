@@ -15,7 +15,7 @@ export const resetSynth = () => {
 }
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 // the main loop's tool result (a thread's own call, not a worker's): remembered in memory only
-// A tool that returns file, web or other servers' content shows its name only (a line must not carry file content or a secret into the list); long token-like strings are cut
+// A tool that returns file, web or other servers' content shows its name only
 const CONTENT_TOOL = /^(?:Read|Grep|Glob|NotebookRead|WebFetch|WebSearch)$|^mcp__(?!lean-agent__)/
 export const noteToolResult = (tool: string, text: string, now: number): void => {
   const body = CONTENT_TOOL.test(tool) ? '(content not shown)' : flat(text).replace(/[A-Za-z0-9+/_=-]{32,}/g, '…').slice(0, SYNTH_CHARS)

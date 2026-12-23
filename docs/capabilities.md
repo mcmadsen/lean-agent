@@ -71,7 +71,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `split-warning-no-false-alarm` | The "split this task" warning does not fire on logs, dependency files or a brief that only lists or removes, and names its 3 biggest contributors | must | 3 specs |
 | `security-brief-hint-and-flag-stop` | A security-verification brief without context or scope gets one advice line (never a block); a thread stopped by a safeguard flag is named so in its alert and not nudged | should | 3 specs |
 
-#### thread (15)
+#### thread (16)
 
 | id | what | severity | checks |
 |---|---|---|---|
@@ -90,6 +90,7 @@ Name the real test: a part of its title, as written in the `test('...')` call. R
 | `waiting-report-not-forwarded` | A thread's report that only says it still waits is held (one per 30 minutes goes through); a fact, question, state change, blocked, done or error always does | must | 3 specs |
 | `first-request-ceiling` | The lean-agent part of a thread's first request (tool schemas, guide, skills and agent listing) stays under a measured ceiling | must | 2 specs |
 | `adopted-scripts-visible-and-counted` | An adopted script run through lean_run is counted, its rule line is never dropped silently, a thread is told it exists, and an update with only already accepted reasons is a refresh | must | 7 specs |
+| `thread-no-leftover-remote-session` | A thread session does not register as a Remote Control session unless threads.remoteControl is on, and the ones that exist are named | must | 4 specs |
 
 #### review (10)
 

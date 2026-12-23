@@ -162,7 +162,7 @@ later (a "started, result follows" protocol for `thread.json`'s `sid`): it is no
 
 | Tool action | Class | Notes |
 |---|---|---|
-| `lean_doctor worktrees`, `cleanup`, `selftest`, `export` | job | answer "started jN ..." at once, or the fresh result (under 5 minutes) of an earlier job, or the progress of the running one |
+| `lean_doctor worktrees`, `cleanup`, `selftest`, `export`, `remote-sessions` | job | answer "started jN ..." at once, or the fresh result (under 5 minutes) of an earlier job, or the progress of the running one |
 | `lean_doctor prune-worktrees`, `cleanup-run` | instant when refused; job when ordered | the typed-order gate is checked in the mod; the removal is a job |
 | `lean_doctor job [name]` | instant | the newest jobs, or one job with progress, partial results and the result |
 | `lean_doctor check`, `fix` | job | 1.0.43: both start a background job (`jobwork.ts` `checkWork` / `fixWork`) and answer "started jN: doctor check, a few seconds; ask: show job jN" at once; the rows are in the job's result and, for the pane, in memory (`doctorsnap.ts`). 1.0.42 ran them in the tool call: 2.1 and 3.4 s (check), 2.2 s (fix), with four to 55 processes and 900 file operations. The worktree rows of a check come from the last analysis job. The `fix` also puts the desk's model pin back (engine calls, a few reads) |

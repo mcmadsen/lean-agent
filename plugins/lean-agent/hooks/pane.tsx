@@ -30,10 +30,10 @@ import { openNewThread, openThreadPane } from './panelinks'
 import { notifyTick } from './notify'
 import { agentsSnapshot } from './agentsnap'
 import { warmUsage } from './stats'
-// grantModelApproval is called from here and from nowhere else: only the user's press in this pane approves an expensive model (expensive.ts)
+// grantModelApproval is called from here and from nowhere else: only the user's press in this pane approves an expensive model
 import { denyRequest, grantModelApproval, removeRequest } from './expensive'
 import type { ModelRequest } from './expensive'
-// answerAction is called from here and from the desk's AskUserQuestion hook (bindAnswers) and from nowhere else: only the user's press or the
+// answerAction is called from here and from the desk's AskUserQuestion hook (bindAnswers) and from nowhere else
 import { answerAction, approveAction, revokeGrant, standingLabelOf } from './deskactions'
 import { cancelHeld, sendHeldNow } from './sendhold'
 import { revokeOwn, revokeWrites } from './deskwrites'
@@ -50,7 +50,7 @@ import { NARROW as NARROW_BRIEF, RETRY_LABEL, selfEditLabel } from './denial'
 import type { ActionView } from './deskactions'
 
 export const PANE = 'lean-agent'
-export const VERSION = '1.0.67'
+export const VERSION = '1.0.68'
 const cleaning = new Set<string>()
 const NOTE_MS = 30_000
 const GROUP_ROWS = 20
@@ -64,7 +64,7 @@ const noteSeen = new Map<string, number>()
 let chk: { at: number; problems: string[]; notes: string[]; info?: string[]; mcp?: string[]; failed?: boolean } | null = null
 let lastSetup: string[] = []
 let busy = false
-// the pane's remembered doctor check is stale after a setup run elsewhere (the command, lean_doctor): the rows on screen stay until the new check job has finished (doctorsnap.ts)
+// the pane's remembered doctor check is stale after a setup run elsewhere (the command, lean_doctor)
 export const dropSetupCheck = () => {
   chk = null
   dropDoctorRows()
@@ -88,7 +88,7 @@ export async function openPane($: any): Promise<void> {
 
 const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' : s).replace(/\s+/g, ' ')
 
-// The presses that DECIDE something, once (1.0.33): the desk pane's session cards and a thread's own pane (threadpane.tsx, handed this factory by register.tsx) draw
+// The presses that DECIDE something, once (1.0.33): the desk pane's session cards and a thread's own pane
 export type DecideEnv = {
   host: any
   root: string
@@ -100,7 +100,7 @@ export function makeDecisions(env: DecideEnv) {
   const { host, root, say: sayModel, tell, twoStep } = env
   // ---- a request for an expensive model (expensive.ts): Approve / Deny press twice
   const tellThread = (r: ModelRequest, text: string) => (r.thread === 'desk' ? Promise.resolve() : leanThread(host, root, { action: 'send', tN: r.thread, text, internal: true }).then(() => undefined, () => undefined))
-  // the action that goes on after an approval or on sonnet: what a tool call asked for (a new thread is started now), nothing for a guard refusal
+  // the action that goes on after an approval or on sonnet: what a tool call asked for
   const retryOf = (r: ModelRequest, model?: string) => ({ action: r.action === 'new' ? 'start' : r.action, tN: r.thread, ...(model ? { model } : r.asked ? { model: r.model, ...(r.effort ? { effort: r.effort } : {}) } : {}) })
   const approveModel = (r: ModelRequest) =>
     twoStep(`model:approve:${r.id}`, async () => {
@@ -158,11 +158,11 @@ export function makeDecisions(env: DecideEnv) {
       sayModel(out.text, !out.ok)
       tell()
     })
-  // the third choice (a status change only): the same human decision, and the mod stores the signed grant (deskactions.ts, inside answerAction only)
+  // the third choice (a status change only): the same human decision, and the mod stores the signed grant
   const approveWriteStanding = (a: ActionView) =>
     twoStep(`action:standing:${a.id}`, async () => {
       resetViewCache()
-      // a request already approved once (the plain Approve, in the dialog): the first answer wins, so it is sent once as approved and NO 24 h approval is made (and this says so)
+      // a request already approved once (the plain Approve, in the dialog): the first answer wins, so it is sent once as approved and NO 24 h approval is made
       const already = a.state === 'approved'
       const said = already ? { ok: true, text: '' } : await answerAction(host, a.id, 'approve', 'pane', tellAction, true)
       if (!said.ok) {
@@ -249,7 +249,7 @@ export function makeDecisions(env: DecideEnv) {
   return { approveModel, denyModel, onSonnet, dismissModel, approveWrite, approveWriteStanding, revokeStanding, revokeWritten, selfEditPress, retryPress, revokeSelfEditPress, revokeRulePress, denyWrite, holdNow, holdCancel }
 }
 
-// every hook here is written `on('x', async ($, e, next) => hooked('x', $, e, async () => { ... })).catch(($, e, next) => caught('x', $, e, next))` (boundary.tsx)
+// every hook here is written `on('x', async ($, e, next) => hooked('x', $, e, async () => { ... })).catch(($, e, next) => caught('x', $, e, next))`
 export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain' })) {
   // the pane opens by itself in the desk only; the mod's own session.start hook calls this after the role is known
   on('command.run', { command: 'lean-agent' }, async ($: any, e: any, next: any) => hooked('command.run:lean-agent', $, e, async () => {
@@ -374,7 +374,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const missing = missingOf(problems)
     const fixes0 = [...problems.filter(p => !missing.includes(p)), ...notes]
     const info0 = chk?.info ?? []
-    // Dismiss on a line at the top (a notice, a doctor finding, the plan-window line): one press, nothing was decided by it. The line is hidden
+    // Dismiss on a line at the top (a notice, a doctor finding, the plan-window line): one press, nothing was decided by it
     const homeP = await homeDir(host)
     const goneDesk = await dismissedKeys(host, homeP, ['desk']).catch(() => new Set<string>())
     const showHidden = (await readUi($)).rows.dismissed === true
@@ -424,7 +424,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       }
       $.ui.invalidate('ui.render')
     }
-    // the Health row of threads that run an older plugin (threads.restartOlder = ask): ONE press restarts the idle ones from their handover, the working ones are listed (olderrestart.ts)
+    // the Health row of threads that run an older plugin (threads.restartOlder = ask)
     const runOlder = setupPress('restart older threads', async () => {
       resetViewCache()
       const o = await restartOlderNow(host, $.plugin.root, olderDeps(host, $.plugin.root))
@@ -485,7 +485,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         {noteRows}
       </Box>
     )
-    // what the doctor found beyond the setup, in a session that is not the desk: "Doctor: N findings (F fix)", the fix rows red, the info rows dim
+    // what the doctor found beyond the setup, in a session that is not the desk
     const nFindings = fixes.length + info.length
     const doctorRows =
       nFindings > 0 ? (
@@ -581,7 +581,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       }
       tell()
     }
-    // the title button of a foldable card: one line, cut with an ellipsis so the chips beside it stay on the line (`beside` = cells the rest of the line needs)
+    // the title button of a foldable card: one line, cut with an ellipsis so the chips beside it stay on the line
     const foldTitle = (name: string, label: string, dflt: boolean, beside = 0, dim = false) => (
       <Button key={`sec-${name}`} plain dimColor={dim} label={short(`${isOpen(ui, name, dflt) ? '▾' : '▸'} ${label}`, Math.max(14, cols - 4 - beside))} onPress={toggleSection(name, dflt)} />
     )
@@ -629,7 +629,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         sayModel(out.line, !out.ok)
         tell()
       })
-    // Dismiss on a Needs-you card (two presses): the user acknowledged THIS item (dismissstore.ts: who/when/what in the history, nobody is told);
+    // Dismiss on a Needs-you card (two presses): the user acknowledged THIS item
     const dismissCard = (n: NeedRow) =>
       twoStep(`dismiss:${n.key}`, async () => {
         try {
@@ -697,7 +697,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
 
     // ---- the inbox: grouped by thread, unread first, at most READ_SHOWN read rows per thread until "show all" ----
     const inbox = v?.inbox ?? []
-    // 1.0.32: there is no global inbox: a message is on the card of the thread it came from (open, done or closed: every thread is a row of the list);
+    // 1.0.32: there is no global inbox: a message is on the card of the thread it came from
     const cardIds = new Set([...(v?.threads ?? []).map(t => t.id), ...(v?.closed ?? []).map(c => c.id)])
     const inboxOf = new Map(inbox.map(g => [g.from, g] as const))
     const cardless = inbox.filter(g => !cardIds.has(g.from))
@@ -726,7 +726,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       )
     }
-    // one thread's rows, as drawn when unfolded (a card's inbox part and a cardless group): unread first, then up to READ_SHOWN read, "show all", capped at GROUP_ROWS
+    // one thread's rows, as drawn when unfolded (a card's inbox part and a cardless group)
     const inboxRows = (g: (typeof inbox)[number]) => {
       const all = ui.rows[`all${g.from}`] === true
       const unreadShown = g.unread.slice(0, GROUP_ROWS)
@@ -757,7 +757,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
         </Box>
       )
     }
-    // ---- Waiting: one card per thing that waits for the user, its button on the same card (1.0.32: on the thread's own card, or in Health) ----
+    // ---- Waiting: one card per thing that waits for the user, its button on the same card
     const needs = v?.needs ?? []
     // the footer action names where the export goes (config.json feedback.destination)
     const fbCfg = await feedbackConfig(host, homeP).catch(() => null)
@@ -905,7 +905,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       await patchUi($, u => ({ ...u, rows: { ...u.rows, [`x${id}`]: true, [`inb${id}`]: true } }))
       tell()
     }
-    // a tap on another sort chip changes the sort; a tap on the ACTIVE chip (or on the direction chip) flips the direction (the choice is then explicit: asc or desc)
+    // a tap on another sort chip changes the sort; a tap on the ACTIVE chip (or on the direction chip) flips the direction
     const flipDir = async () => {
       await saveSortDir(host, effectiveDir(cfgPane) === 'asc' ? 'desc' : 'asc')
       tell()
@@ -1013,7 +1013,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
           </Box>
         )
       }
-    // 1.0.48 (pr-check-from-overview): the thread's PR as a link, "Check PR" (the read-only check is a job: prcheckstep.ts) and the last snapshot with its age. Reads nothing: the view holds it.
+    // 1.0.48 (pr-check-from-overview): the thread's PR as a link, "Check PR"
     const prCard = (p: NonNullable<ThreadRow['pr']>, id: string) => (
       <Box key={`pr-${id}`} flexDirection="column">
         <Box flexWrap="wrap" columnGap={1}>
@@ -1075,11 +1075,11 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       const nAppr = v?.approvals?.byThread[t.id] ?? 0
       const revokeBtn = nAppr > 0 && <Button key={`revoke-approvals-${t.id}`} label={confirming(ui, `revokeall:${t.id}`, now2) ? `Confirm: revoke ${t.id}'s approvals (${nAppr})` : `Revoke this thread's approvals (${nAppr})`} onPress={revokeAllPress(t.id)} />
       const msg = messagePieces(t.id)
-      // Open at the right end of line 2, always; a thread blocked on an `approval` that is not working: Open tN (the idle process is released, then its own session opens)
+      // Open at the right end of line 2, always; a thread blocked on an `approval` that is not working: Open tN
       const approvalOpen = !!t.approval && !t.working
       const primary = approvalOpen ? <Button key={`open-${t.id}`} label={`Open ${t.id}`} onPress={openOne(t.id)} /> : openBtn
       const goal = goalOf(t.id)
-      // ONE line for "what is wrong with this session": the stale / live note, else the waiting-for-you line (the decision cards below say it themselves)
+      // ONE line for "what is wrong with this session": the stale / live note, else the waiting-for-you line
       const statusLine = t.liveNote ? (
         <Text color={sc.word === 'stuck' ? 'error' : 'warning'} wrap="wrap">{t.liveNote}</Text>
       ) : t.needsYou && myNeeds.length === 0 ? (
@@ -1173,7 +1173,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     }
     const sortedAll = sortItems(itemsOf(v?.threads ?? [], v?.closed ?? [], needs), cfgPane.sort, effectiveDir(cfgPane))
     const unreadIds = new Set(inbox.filter(g => g.unread.length > 0).map(g => g.from))
-    // the hidden completed sessions (panelist.ts isHidden): out of the list unless the "N hidden" chip was tapped (then they are drawn folded, with Unhide)
+    // the hidden completed sessions (panelist.ts isHidden): out of the list unless the "N hidden" chip was tapped
     const hiddenSet = await readHidden(host)
     const itemById = new Map(sortedAll.map(i => [i.id, i] as const))
     const hiddenIds = new Set(sortedAll.filter(i => isHidden(i, hiddenSet, { unread: unreadIds.has(i.id), held: holdsOf(i.id).length > 0 })).map(i => i.id))
@@ -1188,7 +1188,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const showAllRows = ui.rows.sessionsAll === true
     const capped = showAllRows ? { shown: allItems, hidden: 0 } : capItems(allItems, cfgPane.maxSessions, (i: Item) => i.needs || unreadIds.has(i.id) || holdsOf(i.id).length > 0)
     const sessionRow = (i: Item) => (i.t ? threadRow(i.t) : closedRow(i.c!))
-    // a thread that needs the user is never invisible (the session cards are inside the folded Sessions card): "N waiting" on the Sessions line and on the header; a tap unfolds the Sessions card
+    // a thread that needs the user is never invisible (the session cards are inside the folded Sessions card)
     const needsN = sortedAll.filter(i => i.needs).length
     const needsLabel = `${needsN} waiting`
     const sessionsDflt = !cfgPane.foldAll && needsN > 0
@@ -1209,7 +1209,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     if (setNote && !noteSeen.has(setNote)) noteSeen.set(setNote, now2)
     const showSetNote = !!setNote && now2 - (noteSeen.get(setNote) ?? now2) < NOTE_MS
     const chip = desk?.model ? `${desk.model}${desk.effort ? `/${desk.effort}` : ''}${v?.deskModel ? ' ≠ pin' : setNote && !showSetNote ? ' (set by lean-agent)' : ''}` : ''
-    // the plan window: a small bar with the number ("5h window: 83% used, resets ..."), the rest of the line dim (an amber line at 83 % looked like a warning)
+    // the plan window: a small bar with the number ("5h window: 83% used, resets ..."), the rest of the line dim
     const winM = /^([^:|]+):\s*(\d+)%( used)?,?\s*(.*)$/.exec(v?.window ?? '')
     const winPct = winM ? Math.min(100, Number(winM[2])) : undefined
     const winLabel = winM?.[1]?.trim() ?? ''
@@ -1279,7 +1279,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     for (const n of looseNeeds) fixItems.push(needCard(n))
     const unreadGroups = cardless.filter(g => g.unread.length > 0)
     fixItems.push(...unreadGroups.map(inboxGroup))
-    // 1.0.47: a line "t5 linked its PR to work item ..." (wipr, workitemflow.ts) is the record of something that was SENT, no approval and nothing to revoke: it is an Info line. The rows of this group
+    // 1.0.47: a line "t5 linked its PR to work item ..." (wipr, workitemflow.ts) is the record of something that was SENT, no approval and nothing to revoke
     const noticeRow = (nt: NoticeRow) => {
       const hid = isHid(nt)
       return row(`own-${nt.key}`, '', undefined, `${short(nt.text, 160)}${hid ? ' (dismissed)' : ''}`, hid ? [] : [/^ownpr/.test(nt.key) ? <Button key={`own-revoke-${nt.key}`} label="Revoke" onPress={revokeOwnPress(nt)} /> : null, <Button key={`notice-dismiss-${nt.key}`} label="Dismiss" onPress={dismissLine([nt.dk])} />], hid)
@@ -1380,7 +1380,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     const deskBit = ctx > 0 && limit > 0 ? (ctx >= limit ? `desk ${kTokens(ctx)} of ${kTokens(limit)} - Restart desk` : `desk ${kTokens(ctx)}/${kTokens(limit)}`) : ''
     const restBits = [foldedText(v?.spend), winShown && winPct !== undefined ? `${winLabel.split(/\s+/)[0] || 'window'} ${winPct}%` : '']
     const foldedBits = (ctx > 0 && limit > 0 && ctx >= limit ? ['lean-agent', deskBit, ...restBits] : ['lean-agent', ...restBits, deskBit]).filter(Boolean)
-    // Restart desk: always here (1.0.33), one tap (no second confirm), the same restart path as the automatic one (handover first, then the new desk)
+    // Restart desk: always here (1.0.33), one tap (no second confirm), the same restart path as the automatic one
     const restarting = restartingNow()
     const restartWait = restarting ? 0 : await restartWaitMs(host)
     // (the wait is "restart in 11 s": short on purpose, the header line has little room)
@@ -1397,7 +1397,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
     // the same "N waiting" chip as on the Sessions line: a tap unfolds the Sessions card (the thread is inside it)
     const needsChip = needsN > 0 ? <Button key="needs-chip" label={needsLabel} onPress={openSessions} /> : null
     const rightLen = (fixItems.length > 0 ? fixLabel.length + 3 : 0) + (needsN > 0 ? needsLabel.length + 3 : 0) + (restartText ? restartText.length : 'Restart desk'.length + 2) + 2
-    // the name has priority: when the title would not fit beside the chips, the chips go on a second line under it (a narrow pane) instead of cutting the name
+    // the name has priority: when the title would not fit beside the chips, the chips go on a second line under it
     const foldedLabel = `▸ ${foldedBits.join(' · ')}`
     const stackChips = foldedLabel.length > cols - 4 - rightLen
     const headerChips = (
@@ -1565,7 +1565,7 @@ export function registerPane(on: any, roleOf: () => Role = () => ({ kind: 'plain
       </Box>
     )
     // 1.0.60: the user's own open PRs, as their last PR check saw them (no timer reads a forge): "Check PRs" runs ONE read-only job over the list, "Check" one PR
-    // 1.0.61: the forge's own list (myprs.ts: pane.myPrs), drawn from my-prs.json; "Check PRs" reads it again (one job); Fix on a row with active comments, conflicts or failed checks
+    // 1.0.61: the forge's own list (myprs.ts: pane.myPrs), drawn from my-prs.json; "Check PRs" reads it again (one job)
     const prs = v?.prs ?? []
     const mine = cfgPane.myPrs ? v?.mine : undefined
     const mrows = mine?.at !== undefined ? mine.rows : null

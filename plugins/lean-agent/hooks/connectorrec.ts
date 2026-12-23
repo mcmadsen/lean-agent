@@ -62,6 +62,6 @@ export function connectorsText(r: Pick<ConnectorRec, 'on' | 'names' | 'mode' | '
   return 'connectors: off (none requested)'
 }
 
-// what a thread (or a worker of it) is told when it asks for a connector it was not started with: the message, a worker's brief and the refusal all say this
+// what a thread (or a worker of it) is told when it asks for a connector it was not started with
 export const connectorsOffText = (names: string[]): string =>
   `connectors are off for this thread: ask the desk to restart it with needs: ${names.length ? names.join(', ') : '<connector name>'} (a thread gets a claude.ai connector only when its start asked for one: the connector's tool list would cost tokens on every request of every thread)`

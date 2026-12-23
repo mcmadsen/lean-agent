@@ -1,4 +1,4 @@
-// 1.0.56: wtsetup.ts's real deps and the call every creation path makes; scripts.ts / deskactions.ts set lookup / ask (an import was a load cycle)
+// 1.0.56: wtsetup.ts's real deps and the call every creation path makes; scripts.ts / deskactions.ts set lookup / ask
 import { afterWorktree, doctorRows, recordApproval } from './wtsetup'
 import type { Deps, SetupRec } from './wtsetup'
 import type { Host } from './state'

@@ -1,5 +1,5 @@
 // Standing rules of ONE thread (1.0.31): the desk's `lean_thread rule tN <text> [on|off]` and the `rules: [..]` of `new` store scope thread:<tN> items (kind
-// rule) in the one memory store (memory.ts). The thread has them in its standing orders (the index: rank 1) at its first prompt and at every restart; they are
+// rule) in the one memory store (memory.ts). The thread has them in its standing orders (the index
 import { threadsDir } from './state'
 import type { Host } from './state'
 import { addItem, flat, memConfig, overlap, readItems, refuseText, retireItem, words } from './memory'
@@ -14,7 +14,7 @@ export async function ruleCount(h: Host, home: string, id: string): Promise<numb
   return (await readItems(h, home).catch(() => [])).filter(i => i.scope === `thread:${id}` && i.kind === 'rule' && i.status === 'active').length
 }
 
-// `rule tN <text> [on|off]`: on (default) adds, off retires the rule that says that (an id like m4, or the text), or all of the thread's rules when no text is given
+// `rule tN <text> [on|off]`: on (default) adds, off retires the rule that says that
 export async function ruleAction(h: Host, home: string, i: { tN?: string; text?: string; on?: boolean; trigger?: string; output?: string }): Promise<R> {
   const id = (i.tN ?? '').trim()
   if (!ID.test(id)) return { ok: false, text: 'rule needs tN (like t3) and the rule text' }

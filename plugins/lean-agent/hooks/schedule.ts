@@ -41,7 +41,7 @@ export type Item = {
 type State = { v: 1; items: Item[] }
 export type Out = { ok: boolean; text: string; data?: unknown }
 
-// deskactions.ts imports this module (the Approve runs scheduleApply) and registers the way a request is made here (a cycle of imports would read its constants too early)
+// deskactions.ts imports this module (the Approve runs scheduleApply) and registers the way a request is made here
 export type Requester = (h: Host, params: Record<string, unknown>, why: string) => Promise<{ ok: boolean; text: string; id?: string }>
 let requester: Requester | null = null
 export const setScheduleRequester = (f: Requester | null): void => { requester = f }
@@ -191,7 +191,7 @@ async function ask(h: Host, it: Item, verb: 'confirm' | 'run-now' | 'resume', ha
   if (!r.ok || !r.id) return err(`${it.name}: the request for the user's Approve could not be made: ${r.text.slice(0, 200)}`)
   return { ok: true, text: `${it.kind} schedule ${it.name} (${whenText(it.when)}) is NOT live: request ${r.id} waits for the user's Approve (nothing runs until then). At the desk call lean_thread action-list, ask the user its question word for word (AskUserQuestion), then approve-action ${r.id} only after they chose Approve`, data: { id: r.id } }
 }
-// what the user's Approve does (called by deskactions.ts `send`, only after the Approve): checked against what is stored NOW, never against what the model says
+// what the user's Approve does (called by deskactions.ts `send`, only after the Approve)
 export async function scheduleApply(h: Host, p: { key: string; verb: string; hash: string }): Promise<{ ok: boolean; text: string }> {
   return exclusive(async () => {
     const st = await readState(h)

@@ -53,7 +53,7 @@ export const NOW = 1_800_000_000_000
 export const L = '/h/.lean-agent'
 export const BIG_PR = i => ({ host: 'github', org: 'acme', project: '', repo: 'app', id: 4000 + i, number: 4000 + i, url: `https://github.com/acme/app/pull/${4000 + i}` })
 
-// the big desk of the incident: 44 worktrees registered (33 of them listed by git), 2000 thread folders (15 live), projects, a 27 MB ledger
+// the big desk of the incident: 44 worktrees registered (33 of them listed by git), 2000 thread folders
 export async function bigWorld(fakeHost, folders = 2000, on: any = null) {
   const h = fakeHost(on)
   h.clock.t = NOW
@@ -97,7 +97,7 @@ const deskDeps = {
   reset() {},
 }
 
-// the timers in the order the desk registers them (register.tsx `every`, then the pane's and the heartbeat's): the spec checks the periods against the engine's own list
+// the timers in the order the desk registers them (register.tsx `every`, then the pane's and the heartbeat's)
 export const ROWS = [
   { kind: 'timer', ms: 10_000, name: 'delivery sweep', cls: 'light', what: 'wake sweep, finish sweep, unread reports, the direct-send / unanswered-question watch', run: async (host, w) => { await deskSweep(w.$, host); await deliveryTick(host, { agents: ag(host), restart: noop }) } },
   { kind: 'timer', ms: 10_000, name: 'selftest start', cls: 'job', startsJob: true, what: 'is a selftest due (once per version)? then START the selftest job', run: async (host, w) => { resetSelftest(); if (await autoDue(host, { version: '1.0.41', sinceStartMs: 60 * 60_000, idle: true })) await askJob(host, { root: w.root, version: '1.0.41', kind: 'selftest', args: {}, key: 'auto', reuse: false }) } },
@@ -127,13 +127,13 @@ export const ROWS = [
   { kind: 'timer', ms: 60_000, name: 'schedules', cls: 'instant', what: 'scheduled scripts and threads (schedule.ts): one signed-store read; with a due slot it starts ONE detached runner (one sh, like a job) or a fresh thread, and tells the desk once per finished run', run: (host) => scheduleTick(host, { root: '/p', startThread: async () => ({ ok: false, text: '' }), endThread: async () => ({ ok: true, text: '' }) }).then(() => undefined) },
   { kind: 'timer', ms: 5_000, name: 'pane refresh', cls: 'instant', what: 'ui.invalidate: the pane renders again (its own cost is the ui.render hook)', run: async () => undefined },
   { kind: 'timer', ms: 15_000, name: 'toasts', cls: 'light', what: 'toasts for what needs the user and for done reports (notify.ts)', run: (host) => notifyTick(host, () => undefined) },
-  // 1.0.48 (docs/timers.md "The render path"): the pane's render pinned to the canned desk's measured numbers: no process, never a listing of the thread folders
+  // 1.0.48 (docs/timers.md "The render path"): the pane's render pinned to the canned desk's measured numbers
   { kind: 'view', ms: 0, name: 'pane render, cached', cls: 'light', max: { processes: 0, fsOps: 10, lists: 0 }, what: 'the 5 s timer\'s render inside the 8 s view cache: memory only', run: async host => { await loadViewCached(host) } },
   { kind: 'view', ms: 0, name: 'pane render, timer refresh', cls: 'light', max: { processes: 0, fsOps: 111 /* 1.0.61: +1 my-prs.json */, lists: 6 }, what: 'the 5 s timer\'s refresh once the view is 8 s old: the closed rows (20 s) and the slow files of a live card (30 s) are kept, the usage ledger is read from the snapshot', run: async (host, w) => { if (!w.warm) { w.warm = true; resetViewCache(); await warmUsage(host); await loadViewCached(host, true); w.h.clock.t += 9_000; return } w.h.clock.t += 9_000; await loadView(host, { snapshot: true, reuse: true }) } },
   { kind: 'view', ms: 0, name: 'toast tick usage read', cls: 'light', max: { processes: 1, fsOps: 60, lists: 3 }, what: 'the 15 s toast tick reads the usage ledger (the ONE process: a tail of the new bytes) so the render never does', run: async host => { await warmUsage(host) } },
   { kind: 'view', ms: 0, name: 'pane view, cold build', cls: 'light', max: { processes: 0, fsOps: 330, lists: 6 }, what: 'the pane render (every 5 s) builds the view of the LIVE threads only, at most every 8 s; this is the cold build (O(live threads), never O(all folders))', run: async (host) => { resetViewCache(); await loadViewCached(host) } },
   { kind: 'view', ms: 0, name: 'pane approvals count', cls: 'light', max: { fsOps: 150, lists: 3 }, what: 'the count behind "Revoke all approvals (N)" and a thread card\'s button: one cached read of the live threads (threadidx.ts) and their grants, once per cold view build (revokeall.ts approvalCount); never a scan of the thread folders', run: async host => { await approvalCount(host) } },
-  // 1.0.48 (prcheck.ts): the PR link and the last "Check PR" snapshot of each open thread's card: ONE file read per thread that has a PR, never a process and never the forge. The check itself is a job
+  // 1.0.48 (prcheck.ts): the PR link and the last "Check PR" snapshot of each open thread's card
   { kind: 'view', ms: 0, name: 'pane PR rows', cls: 'instant', max: { fsOps: 14, lists: 0 }, what: 'the card of each live thread with a PR: its link and the snapshot pr-check.json (12 threads here: 12 reads), no process, no forge call', run: async (host) => { for (let i = 1; i <= 12; i++) await prRowOf(host, `t${i}`, BIG_PR(i)) } },
   { kind: 'path', ms: 0, name: 'outcome message', cls: 'light', what: 'the thread is told the outcome of a request a grant or a released hold sent (setOutcomeTeller): one internal message into its inbox, never a wake (the one process is the once-a-minute refresh of the git hooks every lean_thread call makes)', run: async (host, w) => { await leanThread(host, w.root, { action: 'send', tN: 't5', text: 'Request a1-1 (ado-pr-reply) was sent at 10:00:00 UTC: id 9', internal: true } as any) } },
   { kind: 'path', ms: 0, name: 'desk table', cls: 'light', max: { fsOps: 100, lists: 0 }, what: 'the desk\'s prompt (and the reply of deliver / close) asks for the table of recent threads and their deliveries (desktable.ts): the live index (never a listing), at most 16 live + 10 closed thread.json, their ledgers, the report file once, at most 8 fs.stat; here with the list asked, the dearest case', run: async host => { await tableBlock(host, { asked: true }) } },

@@ -187,7 +187,7 @@ export async function withSha(host: any, text: string, home = '/h'): Promise<str
 }
 
 
-// shared spec fixtures (1.0.59: one copy instead of one per spec file): the plugin's own folder, the pane mount request, the templates the setup copies
+// shared spec fixtures (1.0.59: one copy instead of one per spec file)
 export const ROOT = decodeURIComponent(new URL('..', (import.meta as any).url).pathname).replace(/\/$/, '')
 export const pane = <S extends string = 'desktop'>(surface: S = 'desktop' as S, bodyRows = 40) => ({ plugin: 'lean-agent', component: 'Pane', requestId: 'lean-agent', surface, props: { title: 'lean-agent', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows }, view: {} } }) as const
 export function templates(h: any, root: string, thread = '# {{id}} {{title}}', opener = false) {

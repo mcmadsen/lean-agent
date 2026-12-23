@@ -48,7 +48,7 @@ export const fanWords = (text: string): string[] => [...text.matchAll(FAN)].map(
 // read as ~22M tokens): images, archives, packages (zip, crx, vsix), fonts, compiled output, source maps, lock files, minified bundles. They are
 // reported as `skipped`, so the line says what it left out.
 // 1.0.44: also log files (a setup log is never a source), dependency integrity files (`.yarn-integrity`, `.package-lock.json`, anything with "integrity" in its name), and
-// every file below a dependency / output folder (node_modules, .yarn*, .pnpm-store, dist, build, coverage, .git), by the path under the project (not the folder the project sits in)
+// every file below a dependency / output folder (node_modules, .yarn*, .pnpm-store, dist, build, coverage, .git), by the path under the project
 const SKIP_FILE = /\.(png|jpe?g|gif|webp|ico|bmp|pdf|zip|gz|tgz|bz2|xz|7z|tar|rar|jar|war|crx|vsix|xpi|exe|dll|so|dylib|bin|wasm|class|o|a|node|woff2?|ttf|otf|eot|mp[34]|mov|avi|webm|map|lock|lockb|sqlite3?|db|pyc|log)$|\.min\.(js|css)$|(^|\/)(package-lock\.json|\.package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|go\.sum|poetry\.lock|\.pnp\.c?js)$|(^|\/)\.?[\w.-]*integrity(\.json)?$/i
 const SKIP_DIR = /^(node_modules|\.yarn[^/]*|\.pnpm-store|dist|build|coverage|\.git)$/
 export const isSkippedDir = (name: string): boolean => SKIP_DIR.test(name)
@@ -151,7 +151,7 @@ export async function sourceBytes(h: Host, words: string[], roots: string[], hom
 
 // ---- a brief that only lists, deletes, moves or archives reads no sources (1.0.44)
 // Worktree removal and cleanup briefs name many files (logs, a dependency folder) only to remove them. By verb, not by path: a brief with a
-// listing / removing verb and NO working verb reads nothing, so its estimate is the brief itself (no hint). `remove dead code from src/` is work.
+// listing / removing verb and NO working verb reads nothing, so its estimate is the brief itself (no hint)
 const KEEP_VERB = /\b(list|ls|delete|deleting|remove|removal|removing|rm|prune|pruning|clean(?:\s?up)?|cleanup|wipe|purge|discard|move|moving|mv|archive|archiving|unregister|tidy|drop)\b/i
 const WORK_VERB = /\b(read|reads|review|reviews|refactor\w*|rewrit\w*|rewrite|audit\w*|analy[sz]\w*|summari[sz]\w*|compare|implement\w*|migrat\w*|translat\w*|port|convert\w*|investigat\w*|inspect\w*|examin\w*|study|trace|explain|document|fix|fixes|edit|edits|update|updates|replace|rename|add|write|test|tests|debug\w*|find|search|scan|check|verify|extract|split|merge|count|inventory|collect|grep|restructur\w*|optimi[sz]\w*|generate|lint|format)\b/i
 // a brief that names 5 or more SOURCE files and nothing that says it is about removing a worktree, branch, log, cache ..

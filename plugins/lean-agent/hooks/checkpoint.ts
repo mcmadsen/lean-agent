@@ -32,13 +32,13 @@ export const warnFile = (home: string, id: string) => `${threadsDir(home)}/${id}
 
 export const savedText = (next: string) => `checkpoint saved. End your turn now: you are restarted automatically and continue with: ${next}`
 export const restartedText = (id: string, tokens: number) => `${id} restarted itself${tokens > 0 ? ` at ${kTokens(tokens)}` : ''} (checkpoint)`
-// the LAST instruction of the fresh session. 1.0.35: never "wait for a worker of the old session" (oldworkers.ts): such a worker cannot report to the new one
+// the LAST instruction of the fresh session. 1.0.35: never "wait for a worker of the old session" (oldworkers.ts)
 export const restartInstruction = (next: string, workers?: WorkerRef[], dir = '') => continueText(next, workers, dir)
 const guardText = (min: number) => `checkpoint refused: this thread was restarted ${min} min ago (one automatic restart per 10 minutes). Keep working from your notes; the mod restarts you at the context limit. Never end your turn asking the desk or the user for a restart.`
 
 // ---- what announces a restart (pure; change the tables here, nowhere else)
 // ASKS: a text that asks for a fresh session / a restart of the thread itself. ANNOUNCE (a short announced "next:" line): the same plus the context-cap words.
-// A bare "restart" is not enough ("next: restart the dev server" is a step); the restart has to be of the session, the thread or the context.
+// A bare "restart" is not enough ("next: restart the dev server" is a step)
 const ASKS = [
   /\b(?:fresh|new) session\b/,
   /\brestart(?:ed|ing)? (?:me|myself|this (?:session|thread)|my (?:session|thread)|the (?:session|thread)|t\d+)\b/,

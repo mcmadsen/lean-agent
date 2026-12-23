@@ -22,7 +22,7 @@ export type Seen = { calls: number; threads: number }
 export type Usage = { threads: number; mcp: Record<string, Seen>; skills: Record<string, Seen>; plugins: Record<string, Seen> }
 
 export const OWN_SERVER = 'lean-agent'
-// lean-agent's own server, however it is spelled (`lean-agent`, `plugin_lean-agent_lean-agent`): never deferred, counted or suggested away
+// lean-agent's own server, however it is spelled (`lean-agent`, `plugin_lean-agent_lean-agent`)
 export const isOwn = (server: string) => /(^|_)lean-agent(_|$)/.test(server)
 // (a space is allowed: a connector's display name, as /context shows it, is a name too: `claude.ai Gmail` matches `claude_ai_Gmail`)
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_.:@ -]{0,63}$/
@@ -104,7 +104,7 @@ export async function resolveLoaded(h: Host, home: string, project: string, need
   const cfg = await readLeanThreadCfg(h, home).catch(() => null)
   const lean = cfg ?? { plugins: 'all' as const, skills: 'all' as const, mcp: 'all' as const }
   const add = (l: string[] | undefined) => (l ? uniq([...l, ...needs]) : null)
-  // plugins: the lean default is lean-agent alone (+ config threads.plugins, + the project's profile, + the thread's needs); "all" = as before
+  // plugins: the lean default is lean-agent alone (+ config threads.plugins, + the project's profile, + the thread's needs)
   const plugins = lean.plugins === 'all' ? add(prof?.plugins) : uniq([...lean.plugins, ...(prof?.plugins ?? []), ...needs])
   // MCP: "all" (default) = the profile only; "project" = the project's own list too; "none" = the thread's needs only
   const projectMcp = lean.mcp === 'project' ? [...(prof?.mcp ?? []), ...(await projectMcpNames(h, home, project))] : []

@@ -49,7 +49,7 @@ const readMethod = (m: string | undefined): boolean => m === undefined || /^(get
 
 // The label of an az write (`az repos`, never an argument) or null. `w` = the words after `az`.
 // `prose` (1.0.52, the brief lint only): the text is a brief written for a person, not a command: the command is az + a group right away, its path ends at the first read verb
-// (`az repos pr list to see the PRs, then update the README` is a read) and the first read or write verb of the path decides; no verb and no flag is a sentence, not a command. Never used by a guard.
+// (`az repos pr list to see the PRs, then update the README` is a read) and the first read or write verb of the path decides
 export function azWrite(w: string[], prose = false): string | null {
   const k = w.indexOf('rest')
   // `az [flags] rest`: only flags (and their values) before it. A GET without a body is the one read
@@ -66,7 +66,7 @@ export function azWrite(w: string[], prose = false): string | null {
   const first = lead < 0 ? after : after.slice(0, lead)
   let path = first.length === 1 && AZ_READ.test(first[0]!) ? first : first.length >= 2 ? first : pathOf(w, g + 1)
   if (prose) {
-    // the first word of the path that is a read verb or a write verb decides (`az repos pr create to open it` writes, `az repos pr list to see them, then update x` reads)
+    // the first word of the path that is a read verb or a write verb decides
     path = path.map(x => x.replace(/[.:!?]+$/, ''))
     const hit = path.findIndex(x => AZ_READ.test(x) || AZ_WRITE_WORD.test(x))
     if (hit >= 0) path = path.slice(0, hit + 1)
@@ -90,7 +90,7 @@ export function ghWrite(w: string[], t: string = `gh ${w.join(' ')}`): string | 
   return GH_READ.test(verb) ? null : `gh ${group}`
 }
 
-// the az / gh part of the text scan: the label of the first write found anywhere in a text (also inside quotes, a heredoc, a python argv list), or null
+// the az / gh part of the text scan: the label of the first write found anywhere in a text
 export function textForgeWrite(command: string, prose = false): string | null {
   const t = command.replace(/\\\r?\n/g, ' ').replace(/['"]\s*,\s*['"]/g, ' ') // (a python / js argv list ['az','repos','pr'] reads as the words)
   for (const w of callsOf(t, 'az')) { const r = azWrite(w, prose); if (r) return r }

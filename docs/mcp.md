@@ -83,7 +83,7 @@ Connectors in the Claude app). Two things decide whether a thread gets its tools
    every `claude --bg` start carries `--settings '{"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"..."}}'` and the thread's own settings carry the same value; the value
    is per thread since 1.0.43 (next section). (A resume carries no flag, see the mirror; a thread that started before this version needs one
    `lean_thread restart`.) If **your own** `~/.claude/settings.json` switches connectors off (`disableClaudeAiConnectors`, or the variable
-   `false`), lean-agent does not force them on, passes no flag, and refuses to start a thread that is asked for a connector (`claude_ai_*` / `claude.ai ...`) with the reason.
+   `false`), lean-agent does not force them on, passes no connectors value (since 1.0.68 the flag then carries `remoteControlAtStartup` only, [threads.md](threads.md#remote-control-rows-in-the-apps-sidebar-1068)), and refuses to start a thread that is asked for a connector (`claude_ai_*` / `claude.ai ...`) with the reason.
 2. **The account.** The connector must be connected for the account (and enabled where the app asks). If `ToolSearch "<name>"` in a thread finds nothing and
    `lean_doctor mcp` shows the thread value `true`, check this in the Claude app, then `lean_thread restart tN needs ["claude_ai_<Name>"]`.
 

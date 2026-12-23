@@ -1,5 +1,5 @@
 // The forge Reader of anchor.ts (GETs only: `gh api`, and Azure DevOps REST with the bearer token on curl's stdin, never in an argument list) for callers that cannot import
-// deskactions.ts (reviewtool.ts is imported by delivery.ts, which deskactions.ts reaches: a cycle). Same behaviour as deskactions.ts readerOf; the two can be merged later.
+// deskactions.ts (reviewtool.ts is imported by delivery.ts, which deskactions.ts reaches: a cycle)
 import type { Host } from './state'
 import type { Reader } from './anchor'
 import { azureToken, joinPages } from './prhost'

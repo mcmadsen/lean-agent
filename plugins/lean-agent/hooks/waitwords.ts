@@ -17,7 +17,7 @@ const NEWS_WORDS = new Set(['failed', 'fail', 'fails', 'error', 'errors', 'ready
 const STOP = new Set(['the', 'a', 'an', 'for', 'on', 'of', 'to', 'in', 'is', 'are', 'it', 'its', 'my', 'and', 'but', 'so', 'still', 'waiting', 'awaiting', 'waits', 'nothing', 'yet', 'no', 'not', 'new', 'change', 'changes', 'changed', 'news', 'update', 'updates', 'progress', 'result', 'results', 'far', 'currently', 'now', 'again', 'since', 'with', 'has', 'have', 'been', 'was', 'will', 'then', 'that', 'this'])
 const CLOCK = /\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:z|utc|am|pm)?\b|\bw\d+\b|\bt\d+\b/gi
 
-// lower case, digits as #, punctuation out, words joined by one space: "Still waiting for worker w3 (13:42)." == "still waiting for worker w# #:#"
+// lower case, digits as #, punctuation out, words joined by one space
 export function normText(text: string): string {
   return text.toLowerCase().replace(/\d+/g, '#').replace(/[^\p{L}\p{N}# ]+/gu, ' ').replace(/\s+/g, ' ').trim()
 }

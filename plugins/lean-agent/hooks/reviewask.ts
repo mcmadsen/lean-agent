@@ -76,7 +76,7 @@ export function parseReviewAsk(text: unknown): ReviewAsk & { bad?: string } {
 
 // ---- the `model` input of lean_review prepare
 // "fable", "claude-fable-5-2", "fable:xhigh", "opus@high", "opus high", "xhigh" (an effort alone), ":max". null = no ask (empty, "auto", not a string); an unknown name
-// is passed through as before (expensive.ts treats a name it cannot read as expensive); a word that is neither a model nor an effort after a model is an error.
+// is passed through as before (expensive.ts treats a name it cannot read as expensive)
 export function parseModelInput(v: unknown): ReviewAsk | { error: string } | null {
   if (typeof v !== 'string') return null
   const s = v.trim()

@@ -90,6 +90,7 @@ export const TOOLS: { tool: string; input: Record<string, unknown>; cls: Cls; ma
   { tool: 'lean_doctor', input: { action: 'worktrees' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'prune-worktrees' }, cls: 'instant' }, // refused: no typed order
   { tool: 'lean_doctor', input: { action: 'cleanup' }, cls: 'job' },
+  { tool: 'lean_doctor', input: { action: 'remote-sessions' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'cleanup-run' }, cls: 'instant' },
   { tool: 'lean_doctor', input: { action: 'selftest' }, cls: 'job' },
   { tool: 'lean_doctor', input: { action: 'export' }, cls: 'job' },

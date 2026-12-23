@@ -2,7 +2,7 @@
 // the range ("looks wrong" / the forge's file count), the held-while-throttled review, and (never said) that a thread's reviewer passes are exempt from the subagent cap only
 // REVIEW_PER_SESSION per session, so 46 passes need restarts. Now `prepare` collects every confirmable limit and, when there is one, answers with ONE plan: range, areas, passes,
 // usage tokens, restarts, and the limits. The user answers once; `confirm: true` covers all of them. The plan is remembered (mod store); a later prepare whose plan differs
-// (another range, area count or cost class) is a new plan and is asked once more. Limits that no yes lifts (weekly cap, 5h cap) are not part of it.
+// (another range, area count or cost class) is a new plan and is asked once more. Limits that no yes lifts
 import type { Host } from './state'
 import { fmtTokens } from './formatusage'
 
@@ -11,7 +11,7 @@ export const restartsFor = (passes: number): number => Math.max(0, Math.ceil(pas
 
 export type Plan = { project: string; mb: string; head: string; files: number; lines: number; commits?: number; areas: number; passes: number; tokens: number; limits: string[]; from?: string /* 1.0.52: a delta plan: the sha it starts at (mb is then that sha) */; why?: string /* a full range: why no cheaper delta, and what would avoid it */; routes?: string[] /* the other routes, each with its cost */; reviewer?: string /* 1.0.52: the reviewer the user asked for, when it is above the default (model and effort): the one yes covers it */ }
 const key = (thread: string) => `review.plan.${thread}`
-// the part of a plan the user's yes is about: where, how many areas and passes, and the size class of the cost (a change of a few percent is the same plan)
+// the part of a plan the user's yes is about: where, how many areas and passes, and the size class of the cost
 export const fingerprint = (p: Pick<Plan, 'mb' | 'head' | 'areas' | 'passes' | 'tokens'>): string => `${p.mb}|${p.head}|${p.areas}|${p.passes}|${Math.ceil(p.tokens / 1_000_000)}M`
 
 // a limit's own text without its "ask the user ..." instructions: the plan carries the one instruction

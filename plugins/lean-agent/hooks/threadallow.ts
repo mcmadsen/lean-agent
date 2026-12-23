@@ -13,7 +13,7 @@
 // through lean_run / lean_script).
 //
 // Which rules are OURS is kept in <thread folder>/allow-ours.json { allow: [...] } (settings.json takes no comment): applyThreadAllow adds what is missing, removes
-// only entries that were ours and left the table, and never touches a user's own allow or deny entry (the desk baseline does the same, deskbaseline.ts).
+// only entries that were ours and left the table, and never touches a user's own allow or deny entry
 import { atomicWrite, dirOf, homeDir, mkdirp, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 
@@ -43,7 +43,7 @@ export const ALLOWS: readonly AllowEntry[] = [
 
 // The deny rules that go WITH the allow rules (deny is checked before allow: the Read tool's path in the engine binary tests deny, then ask, then allow; the docs say the same for
 // every tool). They keep a prefix rule from reaching a form that runs a program or writes a file, so the table holds even where the guard is not there (the plugin lost): the
-// thread guard refuses the same flags first (orchestrate.ts SEARCH_RUNS / FIND_WRITES, gitDir), these are the second wall. A flag F of command C is `C F*` and `C * F*`.
+// thread guard refuses the same flags first (orchestrate.ts SEARCH_RUNS / FIND_WRITES, gitDir), these are the second wall
 const flag = (cmd: string, ...fs: string[]): string[] => fs.flatMap(f => [B(`${cmd} ${f}*`), B(`${cmd} * ${f}*`)])
 export const DENIES: readonly { id: string; rules: string[]; why: string }[] = [
   { id: 'rg', rules: flag('rg', '--pre', '--hostname-bin'), why: 'rg --pre <program> runs the program on every file it searches' },
@@ -60,7 +60,7 @@ export const TABLE: Rules = { allow: ALLOW_RULES, deny: DENY_RULES }
 
 // ---- how the engine reads a Bash rule (the spec's matcher and the card's class finder; the engine's own is the truth)
 // Read from the engine binary (2.1.333) and its documentation: a compound command (pipe, &&, ||, ;, &) is split and EVERY part must be covered; `Bash(cmd:*)` is the older
-// spelling of `Bash(cmd *)`; a `*` stands for any text; a rule ending in ` *` also covers the bare command. Not verified live: a `*` in the MIDDLE of a rule (the git -C rules).
+// spelling of `Bash(cmd *)`; a `*` stands for any text; a rule ending in ` *` also covers the bare command. Not verified live
 export function segmentsOf(command: string): string[] {
   const out: string[] = []
   let cur = ''
@@ -135,7 +135,7 @@ export async function recordAllowOurs(h: Host, thread: string): Promise<void> {
 }
 
 // true when group and others have no access to the file (mode 600 / 400): GNU `stat -c %a`, BSD `stat -f %Lp`
-async function userOnlyFile(h: Host, path: string): Promise<boolean> {
+export async function userOnlyFile(h: Host, path: string): Promise<boolean> {
   for (const argv of [['stat', '-c', '%a', path], ['stat', '-f', '%Lp', path]]) {
     const r = await h.process.run(argv).catch(() => null)
     const m = r && r.exitCode === 0 ? /^\s*(\d{3,4})\s*$/.exec(r.stdout) : null
@@ -146,7 +146,7 @@ async function userOnlyFile(h: Host, path: string): Promise<boolean> {
 
 export type Refresh ={ state: 'written' | 'present' | 'missing' | 'unparsable'; added: number; removed: number }
 // merge the table into an EXISTING thread folder's settings.json (a thread started before 1.0.43): the file is only changed when something is missing or left the table.
-// Whether a running session rereads the file is the engine's: it has a settings change detector (a watcher), not verified live here; a restart reads it for sure.
+// Whether a running session rereads the file is the engine's: it has a settings change detector (a watcher), not verified live here
 export async function refreshThreadAllow(h: Host, thread: string, want: Rules = TABLE, table: Rules = TABLE): Promise<Refresh> {
   const home = await homeDir(h)
   if (!threadOk(thread)) return { state: 'missing', added: 0, removed: 0 }

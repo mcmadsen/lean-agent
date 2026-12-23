@@ -52,7 +52,7 @@ export async function adoptRows(h: Host): Promise<void> {
   }
 }
 
-// what the render shows: the rows in memory, and one stat of the job's file at most every 5 s (a read when a check or fix job has written new rows); never a check
+// what the render shows: the rows in memory, and one stat of the job's file at most every 5 s
 export async function doctorRowsNow(h: Host): Promise<DoctorRows | null> {
   const now = Number(await h.clock.now())
   if (now >= lastTry && now - lastTry < 5_000) return mem

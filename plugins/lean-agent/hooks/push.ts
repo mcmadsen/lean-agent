@@ -76,7 +76,7 @@ const decoded = (s: string) => {
     return null
   }
 }
-// a project or repository name: decoded, one line, no path or URL syntax, never a flag (it travels as an argv element, never through a shell)
+// a project or repository name: decoded, one line, no path or URL syntax, never a flag
 const adoName = (s: string | undefined): string | null => {
   const d = s === undefined ? null : decoded(s)
   return d !== null && d === d.trim() && /^[^\x00-\x1f\x7f\\/?#:*"<>|%@]{1,128}$/.test(d) && !d.startsWith('-') ? d : null
@@ -131,7 +131,7 @@ async function adoPullRequest(h: Host, dir: string, a: Ado, pr: { title: string;
       return { exitCode: 1, stdout: '', stderr: String((e as Error)?.message ?? e) }
     }
   }
-  // az reads a file named by a value that STARTS with `@` (`--title=@~/.ssh/id_rsa` would publish it): a thread's text never starts with one
+  // az reads a file named by a value that STARTS with `@` (`--title=@~/.ssh/id_rsa` would publish it)
   const noAt = (s: string, pad: string) => (s.startsWith('@') ? pad + s : s)
   const created = await run([az, 'repos', 'pr', 'create', ...scope, '--source-branch', branch, '--target-branch', base, `--title=${noAt(pr.title, ' ')}`, ...(pr.body ? [`--description=${noAt(pr.body, '\n')}`] : []), ...(pr.draft ? ['--draft'] : []), '--output', 'json'])
   const url = adoPrUrl(created.stdout, a)
@@ -274,7 +274,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
           if (refused3) return refused3
           if (wt) takeover = { path: tk.one.path, branch: tk.one.branch, from: tk.one.from }
         } else if (tk.shared) {
-          // 1.0.50: a SHARED worktree is never taken over (the registry stays as it is), but the push needs only the committed sha: it runs from there when its HEAD is the approved sha
+          // 1.0.50: a SHARED worktree is never taken over (the registry stays as it is), but the push needs only the committed sha
           const refusedS = await pick([{ path: tk.shared.path, branch: tk.shared.branch, thread: id }])
           if (refusedS) return refusedS
           if (wt) sharedFrom = tk.shared.path
@@ -326,7 +326,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
   // (a delta review: every link of its chain; a degraded link makes the push degraded)
   let dg: string | null = null
   if (rv?.ok) for (const s of [...(rv.chain ?? []).filter(x => x !== sha), sha]) { const w = await degradedOf(h, t.project, s); if (w) dg = s === sha ? w : `the chain link ${s.slice(0, 8)}: ${w}` }
-  // 1.0.67: no approval of the user, but their approve-all window is on: only a full green, not degraded review of the thread's own branch, with no exception of any kind
+  // 1.0.67: no approval of the user, but their approve-all window is on
   const auto = !facts && rv?.ok && !dg ? await pushAllowed(h, id, sha, pr ? [pr.title, pr.body] : [], { dir, branch, remote }) : null
   const win = auto && 'win' in auto ? auto : null
   let claim = 0
@@ -368,7 +368,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     }
   }
   const gateNote = rv?.ok ? '' : ' (no green review: the user approved the push in spite of it)'
-  // 1.0.31: the PR text follows the repo's guidelines, the diff holds no secret, and a PR without a green test run is proposed as a draft (prchecks.ts; config pr.checks): refused before anything changes
+  // 1.0.31: the PR text follows the repo's guidelines, the diff holds no secret, and a PR without a green test run is proposed as a draft
   let prNotes: string[] = []
   if (pr) {
     const chk = await createChecks(h, { dir, project: t.project, thread: id, sha, remote, base: pr.base || deflt, title: pr.title, body: pr.body, draft: pr.draftSet ? pr.draft : undefined, asis: facts.textAsis })
@@ -445,7 +445,7 @@ export async function deskPush(h: Host, home: string, t: Thread, i: { sha?: stri
     const r = await adoPullRequest(h, dir, ado, pr, rbranch, adoBase)
     const need = 'az repos pr create needs az + az login (extension azure-devops)'
     if (r.kind === 'created') {
-      // 1.0.31: the PR's last steps belong to the mod (workitemflow.ts afterPrOpened): ONE request to link the PR and move the work item to Reviewing, only for the user's own task; the thread asks for nothing
+      // 1.0.31: the PR's last steps belong to the mod (workitemflow.ts afterPrOpened)
       const tj = await readJson<{ workItems?: unknown; briefItems?: unknown }>(h, `${threadsDir(home)}/${id}/thread.json`, {}).catch(() => ({}) as { workItems?: unknown; briefItems?: unknown })
       const ids = rulesPr ? [] : [...new Set([...(Array.isArray(tj.workItems) ? tj.workItems : []), ...(Array.isArray(tj.briefItems) ? tj.briefItems : [])].filter((n): n is number => Number.isInteger(n)))].slice(0, 3)
       const next = ids.length ? `; the mod itself asks the user for the one request that links the PR to work item ${ids.join(', ')} and sets Reviewing, only for the user's own task (do not request it yourself)` : ''

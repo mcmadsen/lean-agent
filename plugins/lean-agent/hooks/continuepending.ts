@@ -84,7 +84,7 @@ export async function continueConfig(h: Host, home: string): Promise<{ auto: boo
   return { auto: t?.autoContinue !== false, seconds: Number.isFinite(s) && s > 0 ? s : CONTINUE_SECONDS, keepGoing: t?.keepGoing !== false }
 }
 // Is the standing order "keep going" in force for this thread? The thread's own `keep-going on|off` (thread.json keepGoing true|false) wins; without one the config
-// threads.keepGoing (default true) decides, for a work thread: a review thread (marker in the mod's store) is never covered by the default.
+// threads.keepGoing (default true) decides, for a work thread: a review thread
 export async function keepGoingOf(h: Host, t: { id: string; keepGoing?: unknown }, cfgKeep: boolean): Promise<boolean> {
   if (t.keepGoing === true) return true
   if (t.keepGoing === false || !cfgKeep) return false
@@ -119,7 +119,7 @@ export function announcedNext(text: unknown): string | null {
     const t = textOf(sent, re)
     if (t) return t
   }
-  // the whole last paragraph: an announcement followed by a sentence or two of detail ("... I'm continuing with the seed data. Both tables are in place.")
+  // the whole last paragraph: an announcement followed by a sentence or two of detail
   const paragraph = text.trim().split(/\n\s*\n/).pop() ?? ''
   const all = sentencesOf(flat(paragraph))
   for (let i = all.length - 1; i >= 0; i--) {
@@ -135,7 +135,7 @@ export function announcedNext(text: unknown): string | null {
 const OPEN = new Set(['pending', 'in_progress', 'in-progress', 'in progress', 'open', 'todo'])
 export const firstOpen = (tasks: SnapTask[]): SnapTask | null => tasks.find(t => OPEN.has(t.status.toLowerCase())) ?? null
 export const tasksSig = (tasks: SnapTask[]): string => tasks.map(t => `${t.status}:${t.text}`).join('|').slice(0, 2_000)
-// the thread's task list at this turn end: the one the mod passes, else the snapshot the same turn end wrote (state.json: this session, not older than the turn)
+// the thread's task list at this turn end: the one the mod passes, else the snapshot the same turn end wrote
 async function tasksOfTurn(h: Host, home: string, id: string, o: TurnEndIn): Promise<SnapTask[]> {
   if (o.tasks !== undefined) return tasksOf(o.tasks)
   const s = await readSnapshot(h, home, id)
@@ -151,7 +151,7 @@ export async function noteTurnEnd(h: Host, id: string, o: TurnEndIn): Promise<Ki
     const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)
     if (!t || t.state !== 'open' || t.finished || !o.sid) return await drop(h, home, id)
     if (await readStop(h, home, id, o.sid)) return await drop(h, home, id) // hard-stopped at the context limit: the restart path's
-    // the turn ended because the login does not work (turnreason.ts auth): a nudge cannot help, the desk gets ONE alert for all such threads (authwatch.ts) and restarts them once the login works
+    // the turn ended because the login does not work (turnreason.ts auth): a nudge cannot help, the desk gets ONE alert for all such threads
     const tr = await readTurn(h, home, id)
     if (tr && tr.sid === o.sid && tr.auth) return await drop(h, home, id)
     if (tr && tr.sid === o.sid && isFlagged(tr)) return await drop(h, home, id) // a safeguard flag stopped it: a nudge is a reword to get past it; the alert says so to the user (turnreason.ts)
@@ -162,7 +162,7 @@ export async function noteTurnEnd(h: Host, id: string, o: TurnEndIn): Promise<Ki
     const cfg = await continueConfig(h, home)
     const announced = typeof o.lastText === 'string' ? announcedNext(o.lastText) : null
     const question = typeof o.lastText === 'string' && isQuestion(o.lastText)
-    // the open-TODO rule (1.0.31): an open item in the task list and a turn that is not done / blocked / waiting / a question / a pending request: the work is not finished
+    // the open-TODO rule (1.0.31): an open item in the task list and a turn that is not done / blocked / waiting / a question / a pending request
     const tasks = await tasksOfTurn(h, home, id, o)
     const open = cfg.auto && !question && !(announced && announcesRestart(announced)) ? firstOpen(tasks) : null
     let kind: Kind | null = null
@@ -293,7 +293,7 @@ async function tickOnce(h: Host, deps: ContinueDeps): Promise<ContinueNotice[]> 
     }
     if (row.waitingFor || liveOf(row) === 'working') continue // an open prompt is the user's; a working session is re-checked
     // a turn that announces a restart ("my context is near its cap, a fresh session continues ...") IS one (1.0.29, checkpoint.ts): the checkpoint restart from
-    // the announced step, never "do the next step now" into the full session. Refused (restarted a moment ago): the thread is told so instead.
+    // the announced step, never "do the next step now" into the full session. Refused (restarted a moment ago)
     if (p.kind === 'next' && announcesRestart(p.text)) {
       const r = await requestCheckpoint(h, id, { sid: t.sid, next: p.text, source: 'announce' })
       await clearPending(h, home, id)
@@ -320,7 +320,7 @@ async function tickOnce(h: Host, deps: ContinueDeps): Promise<ContinueNotice[]> 
       }
       continue
     }
-    // 'todo': the same open list again and again with no tool call between is a loop: at most MAX_TODO_CONSECUTIVE, then ONE notice (a changed list or a tool call lifts it)
+    // 'todo': the same open list again and again with no tool call between is a loop: at most MAX_TODO_CONSECUTIVE, then ONE notice
     const sameList = p.kind === 'todo' && p.sig === cs.todoSig
     const todoRun = p.kind === 'todo' && sameList ? (cs.todoRun ?? 0) : 0
     if (p.kind === 'todo' && !sameList && cs.halted) {
@@ -347,7 +347,7 @@ async function tickOnce(h: Host, deps: ContinueDeps): Promise<ContinueNotice[]> 
       continue
     }
     // ONE shared counter (1.0.33): at most MAX_NUDGES_RUN nudges of any kind (end, keep, next, todo; a reminder has its own cap) with no tool call or report between. At the cap the thread is
-    // "stuck: ended at once N times": no more nudges, ONE alert to the desk with the turn's reason line and what to do. A changed task list ('todo') is progress and lifts the count.
+    // "stuck: ended at once N times": no more nudges, ONE alert to the desk with the turn's reason line and what to do. A changed task list
     const run = p.kind === 'todo' && !sameList ? 0 : cs.nudgeSid === t.sid ? (cs.nudgeRun ?? 0) : 0
     if (p.kind !== 'remind' && run >= MAX_NUDGES_RUN) {
       await clearPending(h, home, id)
@@ -379,7 +379,7 @@ async function tickOnce(h: Host, deps: ContinueDeps): Promise<ContinueNotice[]> 
       continue
     }
     // the desk sees it (1.0.31): a continue by the open-TODO rule or an announcement is one line in the thread's record and one in the count of `lean_thread list`; the FIRST
-    // one of a thread is also said once in the desk, the rest are only counted. (A plain keep-going continue is the standing order's own: not counted.)
+    // one of a thread is also said once in the desk, the rest are only counted
     const counted = p.kind !== 'keep'
     const first = counted && !cs.noticedFirst
     await save({ ...cs, sentAt: now, hour: [...hour, now], ...(p.kind !== 'remind' ? { nudgeRun: run + 1, nudgeSid: t.sid } : {}), ...(p.kind === 'next' ? { consec: (cs.consec ?? 0) + 1 } : {}), ...(p.kind === 'todo' ? { todoRun: todoRun + 1, todoSig: p.sig } : {}), ...(p.kind === 'keep' ? { keepRun: (cs.keepRun ?? 0) + 1 } : {}), ...(p.kind === 'remind' ? { remindN: (cs.remindN ?? 0) + 1 } : {}), ...(counted ? { total: (cs.total ?? 0) + 1, noticedFirst: true } : {}) })

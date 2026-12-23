@@ -290,7 +290,7 @@ const nameWords = (file: string) => file.replace(/\.md$/i, '').replace(/^\d{4}-\
 type State = { at: number; drafts: string[]; core: string[] }
 const emptyState = (): State => ({ at: 0, drafts: [], core: [] })
 
-// a refusal the guard just made (register.tsx): the one writer is feedback.ts logRefusal / logMissingTool (the one file ~/.lean-agent/refusals.jsonl)
+// a refusal the guard just made (register.tsx): the one writer is feedback.ts logRefusal / logMissingTool
 export { logRefusal, logMissingTool } from './feedback'
 
 type Collected = {
@@ -403,7 +403,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
     if (cur) cur.n++
     else ref.set(k, { text: t, agent, n: 1, ...(r.rule ? { rule: r.rule } : {}), ...(r.version ? { version: r.version } : {}) })
   }
-  // one line per job type: how many RUNS used their step budget (n), against how many refused calls, with the calls and brief sizes: a budget too small for the job shows as calls just past the budget with small briefs, a brief too big as large briefs
+  // one line per job type: how many RUNS used their step budget (n), against how many refused calls, with the calls and brief sizes
   const med = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)]! : 0)
   for (const [job, s] of steps) {
     const text = `step budget used by ${s.runs.size} ${job} run(s) (${s.rows} refused calls; budget ${s.budget} tool calls; median ${med(s.calls)} calls made${s.chars.length ? `; brief characters: median ${med(s.chars)}, largest ${Math.max(...s.chars)}` : '; brief size unknown'})`
@@ -413,7 +413,7 @@ async function collect(h: Host, root: string, o: { notes?: string; version: stri
   const blocked = (await readJsonl<{ ts?: number; from?: string; kind?: string; state?: string; text?: string }>(h, `${lean}/desk/inbox.jsonl`))
     .filter(r => r?.kind === 'report' && r.state === 'blocked' && isNew(r, st))
     .map(r => `${r.from ?? '?'}: ${A(String(r.text ?? '').split('\n')[0]!.trim().slice(0, 200))}`)
-  // the mod's own errors (logs/mod-errors.jsonl; the mod writes the home folder as ~ and no file contents): per event, and the three latest messages, anonymised like everything else
+  // the mod's own errors (logs/mod-errors.jsonl; the mod writes the home folder as ~ and no file contents)
   const modRows = (await readJsonl<{ ts?: number; kind?: string; event?: string; message?: string }>(h, `${lean}/logs/mod-errors.jsonl`)).filter(r => r?.kind === 'error' && isNew(r, st))
   const modCounts = new Map<string, number>()
   for (const r of modRows) modCounts.set(A(String(r.event ?? '?')).slice(0, 60), (modCounts.get(A(String(r.event ?? '?')).slice(0, 60)) ?? 0) + 1)
@@ -497,7 +497,7 @@ export async function exportFeedback(h: Host, root: string, o: { notes?: string;
     const written = `Feedback export written: ${path} (${Math.ceil(bytes(body) / 1024)} KB, anonymised).`
     const cfg = await feedbackConfig(h, home)
     if (cfg.dest === 'local' && !cfg.problems.length) return { ok: true, path, text: `${written} Nothing was posted. Paste it to the maintainers, or ask the desk to post it.` }
-    // config.json feedback.destination (feedbackdest.ts): only the text written above (already anonymised and checked) is copied or offered for posting
+    // config.json feedback.destination (feedbackdest.ts): only the text written above
     const parts: string[] = [written]
     let copy: string | undefined
     if (wantsFolder(cfg.dest)) {

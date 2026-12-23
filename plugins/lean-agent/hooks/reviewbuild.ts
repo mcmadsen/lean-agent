@@ -1,6 +1,6 @@
 // 1.0.57: tests transpile without type checking, so a green review could let a compile error through. By script (no model): the type check / build
 // command of each changed package (package.json script, tsconfig, Cargo.toml, go.mod, .sln/.csproj, Makefile target); prepare names it, and a green
-// record needs a passing lean_run of it on the reviewed sha with a clean tree (the mod's own run notes, prchecks.ts). Config review.typeCheck turns it off per project.
+// record needs a passing lean_run of it on the reviewed sha with a clean tree (the mod's own run notes, prchecks.ts)
 import { homeDir } from './state'
 import type { Host } from './state'
 import { readConfig } from './budget'

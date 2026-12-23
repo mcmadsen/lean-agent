@@ -2,7 +2,7 @@
 // and its reviewers read the PR with `git diff` against the merge base; none of them may pull, merge, rebase, reset, commit ... in the checkout, which
 // would put the target's changes into the PR head and make the changed-lines table wrong. Pure command analysis (argv aware): `git -C <dir>`, `-c` options
 // (an alias defined with -c is refused), `sh -c '...'` strings and every segment of a pipeline or && chain. A fetch into a scratch ref stays allowed
-// (reviewext.ts fetches into refs/ext/* of its own bare repository, by the mod itself); `git fetch origin` only moves remote-tracking refs.
+// (reviewext.ts fetches into refs/ext/* of its own bare repository, by the mod itself)
 export const REVIEW_READONLY = "a review never changes the PR's checkout: it is read-only (diff against the merge base)"
 
 const WRITES = new Set(['merge', 'pull', 'rebase', 'reset', 'cherry-pick', 'commit', 'push', 'checkout', 'switch', 'stash', 'apply', 'am', 'revert', 'clean', 'restore', 'update-ref', 'read-tree'])

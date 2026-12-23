@@ -118,7 +118,7 @@ export async function readRelation(read: AzRead, p: Params): Promise<Out> {
   return { params: { ...cut, relRead } }
 }
 
-// At the check (also when a stored request is checked again before it is sent): the validated params, the ops, the headline and the text, or a refusal
+// At the check (also when a stored request is checked again before it is sent)
 export function relationPart(p: Params, org: string): { params: Params; ops: Op[]; headline: string; text: string } | { error: string } {
   const b = basics(p)
   if (typeof b === 'string') return { error: b }

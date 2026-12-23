@@ -1,6 +1,6 @@
 // ONE folder for the full text of every output the mod cut: ~/.lean-agent/output/ (the line-based Bash squeeze of squeeze.ts and the
 // character cap of cap.ts both save there). File names start with the time in ms (`<ms>-...`), so pruning is deterministic from the names
-// alone: files older than KEEP_DAYS go, then the oldest past MAX_FILES go. Pruned at most once an hour per process, when something is saved.
+// alone: files older than KEEP_DAYS go, then the oldest past MAX_FILES go
 import { atomicWrite, homeDir, leanDir, mkdirp } from './state'
 import type { Host } from './state'
 

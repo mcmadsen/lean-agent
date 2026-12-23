@@ -5,7 +5,7 @@
 //   texts name it (DESK_INBOX_HOW) instead of a path to `tail`.
 //   text: empty = the 6 newest rows | a number (1..30) = that many newest | "unread" = the rows the desk has not been handed | "#N" = row N in full
 //         | "notes" = the end of the desk's handoff notes (notes.md, written at each compaction)
-//   tN: only that thread's rows. Rows are listed newest first with their position (#N); a row the desk has not been handed yet carries a *.
+//   tN: only that thread's rows. Rows are listed newest first with their position (#N)
 import { readJson, readJsonl } from './state'
 import type { Host } from './state'
 import { deskState, reportFile } from './delivery'
@@ -17,7 +17,7 @@ export const INBOX_MAX = 30
 export const INBOX_EACH = 200 // characters of one row's text in the list
 export const INBOX_ROW_MAX = 4_000 // one row in full (#N)
 export const NOTES_MAX = 2_000 // the end of notes.md
-// the one sentence the desk's texts use for "where are the reports and the notes" (the spec scans every desk-facing text for a shell read of these files)
+// the one sentence the desk's texts use for "where are the reports and the notes"
 export const DESK_INBOX_HOW = 'lean_thread inbox (newest report rows with a * on the unread ones; text "#N" = one row in full, "notes" = the handoff notes)'
 
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
@@ -65,7 +65,7 @@ export async function inboxText(h: Host, home: string, thread: string, arg: stri
   return { ok: true, text: `${head}; newest first, ${pick.length} shown${rows.length > pick.length && !unread ? ' (inbox text "<n>" shows more, up to 30)' : ''}\n${lines.join('\n')}`, data: { rows: all.length, unread: all.length - read, shown: pick.map(x => x.n) } }
 }
 
-// where the whole text of a row is when its own row was cut: the report file the mod wrote for a long report (read it with the Read tool)
+// where the whole text of a row is when its own row was cut: the report file the mod wrote for a long report
 async function fullPath(h: Host, home: string, r: DeskRec): Promise<string> {
   if (r.kind !== 'report' && r.kind !== 'ask') return 'no other copy'
   const f = reportFile(home, r)

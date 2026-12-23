@@ -1,6 +1,6 @@
 // lean_run "gates" (1.0.35): the project's gates (type check, tests, lint) run by the mod, no model call, so a worker or thread does not spend
 // its turns on them. `gates` runs them; `gates commit <message>` also commits the worker's own files when all are green and gates.commitOnGreen
-// is on. Each gate runs through runSummary (runjob.ts): its refusals and timeouts apply. Argv only for git; never --amend, --no-verify, push.
+// is on. Each gate runs through runSummary (runjob.ts): its refusals and timeouts apply. Argv only for git
 import { leanDir, homeDir, readJson } from './state'
 import type { Host } from './state'
 import { runSummary } from './runjob'

@@ -80,7 +80,7 @@ async function readT(h: Host, thread: string): Promise<TJ | null> {
   return t && typeof t === 'object' ? t : null
 }
 const sameRef = (a: Pick<OwnPr, 'host' | 'org' | 'project' | 'repo' | 'id'>, b: Pick<OwnPr, 'host' | 'org' | 'project' | 'repo' | 'id'>) => a.host === b.host && lc(a.org) === lc(b.org) && lc(a.project) === lc(b.project) && lc(a.repo) === lc(b.repo) && a.id === b.id
-// the PR the thread owns: taking a PR that is not the recorded one starts a new default (a new `since`), the same PR again changes nothing
+// the PR the thread owns: taking a PR that is not the recorded one starts a new default
 async function takePr(h: Host, thread: string, ref: Omit<OwnPr, 'since' | 'url' | 'how'>, url: string, how: string): Promise<{ line: string } | null> {
   const t = await readT(h, thread)
   if (!t || t.state === 'closed') return null
@@ -213,7 +213,7 @@ const ownItems = async (h: Host, thread: string, t: TJ): Promise<number[]> => {
   const tokens = await branchTokens(h, thread)
   return [...new Set([...(Array.isArray(t.workItems) ? t.workItems : []), ...(Array.isArray(t.briefItems) ? t.briefItems : []).filter(n => tokens.has(n))])]
 }
-// what an open thread owns, for the approve-all window (approvealltargets.ts): its PR, its work items, the item it works on and the one it started from
+// what an open thread owns, for the approve-all window (approvealltargets.ts)
 export async function ownRefs(h: Host, thread: string): Promise<{ pr?: OwnPr; items: number[]; workItem?: number; source?: number } | null> {
   const t = (await readT(h, thread)) as (TJ & { workItem?: { id?: number }; source?: { id?: number } }) | null
   return t && t.state !== 'closed' ? { ...(t.pr ? { pr: t.pr } : {}), items: await ownItems(h, thread, t), workItem: t.workItem?.id, source: t.source?.id } : null
@@ -245,7 +245,7 @@ async function counts(h: Host): Promise<Record<string, number>> {
 
 // a request that was just made: when the own-PR default covers EVERY write, the mod sends it at once (the same executor). null: not covered (the user is
 // asked as usual). A covered request that a guard rail stops (the text lint, the day's cap) returns {sent: false, line}: the user is asked, and the line says why.
-// `inline` (1.0.41): the thread's own call waits for it: the outcome rides in the return (`outcome`), no message goes (deskactions.ts approveAction)
+// `inline` (1.0.41): the thread's own call waits for it: the outcome rides in the return (`outcome`), no message goes
 export async function runOwnPr(h: Host, id: string, inline = false): Promise<{ sent: boolean; line: string; outcome?: string } | null> {
   const r = (await rows(h)).find(x => x.id === id)
   if (!r) return null

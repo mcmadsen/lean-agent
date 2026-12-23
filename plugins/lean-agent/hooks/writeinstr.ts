@@ -12,14 +12,14 @@ export const VERBS = ['fix', 'fixes', 'fixing', 'resolve', 'resolves', 'resolvin
 export const OBJECTS = ['comment', 'comments', 'thread', 'threads', 'review', 'reviews', 'feedback', 'pr', 'prs', 'pull request', 'pull requests', 'work item', 'workitem', 'work items', 'ticket', 'task']
 export const EXPLICIT_LEAD = ['approve', 'approved', 'allow', 'allowed', 'go ahead', 'yes', 'ok', 'okay', 'permit']
 export const EXPLICIT_OBJECT = ['write', 'writes', 'reply', 'replies', 'comment', 'comments']
-// the command typed to the DESK's prompt; with the slash or without it (`lean-agent:allow t8 4321`, `allow t8 4321`) it is the command itself
+// the command typed to the DESK's prompt; with the slash or without it
 export const COMMANDS = ['/lean-agent:allow', 'lean-agent:allow', '/allow', 'allow']
-// SOFT: a word that asks for the work when the user pasted the URL of the PR or work item and no verb of the table is there ("please get this done <url>")
+// SOFT: a word that asks for the work when the user pasted the URL of the PR or work item and no verb of the table is there
 export const SOFT_WORDS = ['please', 'pls', 'get this done', 'get it done', 'get that done', 'lets get this done', "let's get this done", 'go ahead', 'go on', 'handle', 'handle it', 'finish', 'finish it', 'finish this', 'take it from here', 'carry on', 'proceed', 'do it', 'sort it']
 const FORGE_URL = /https?:\/\/[^\s<>"']*\/(?:pullrequest|pull|_workitems\/edit)\/\d{1,9}/i
 // A TYPED answer in the desk's dialog ("Other": the user's own words to that exact question, read from the tool result): a clear approval counts as the Approve
 // press for that request id. The text is refused as a whole when it carries any REFUSE word (a negation, a wish to change or wait) or is longer than TYPED_MAX;
-// "always" / "allow" in it is the fourth choice (allow this kind on this PR for 24 h). Anything else is free text: not an approval, and said so to the desk.
+// "always" / "allow" in it is the fourth choice (allow this kind on this PR for 24 h). Anything else is free text
 export const APPROVE_WORDS = ['approve', 'approved', 'yes', 'yep', 'yeah', 'ok', 'okay', 'go ahead', 'do it', 'always approve', 'allow', 'allowed', 'fine', 'sure']
 export const ALWAYS_WORDS = ['always', 'allow']
 export const REFUSE_WORDS = ['not', "don't", 'dont', 'do not', "doesn't", "won't", "can't", 'cannot', 'no', 'never', 'deny', 'denied', 'reject', 'cancel', 'wait', 'stop', 'but', 'however', 'instead', 'except', 'change', 'edit', 'rewrite']
@@ -62,7 +62,7 @@ export function instructionIn(text: string): string | null {
   return null
 }
 
-// the user asks for a NEW work item ("create a bug for the flaky test", "open a task for it"): the words a work item CREATE rests on (no id exists to name)
+// the user asks for a NEW work item ("create a bug for the flaky test", "open a task for it"): the words a work item CREATE rests on
 export const CREATE_VERBS = ['create', 'creating', 'open', 'file', 'raise', 'add', 'make', 'log', 'write up']
 export const CREATE_OBJECTS = ['work item', 'workitem', 'work items', 'ticket', 'bug', 'task', 'user story', 'story', 'issue']
 const CREATE = new RegExp(`(?<![\\w-])(${alt(CREATE_VERBS)})(?![\\w-])[^.!?\\n]{0,${WORK_GAP}}?(?<![\\w-])(${alt(CREATE_OBJECTS)})(?![\\w-])`, 'gi')

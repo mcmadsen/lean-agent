@@ -75,14 +75,20 @@ export function deskSettings(opts: { connectors?: boolean } = {}): ToolsSettings
 // "false" for every other, like the desk (connectors.ts decides). A resume carries nothing (the session keeps its saved options).
 export const THREAD_SPAWN_ENV: Record<string, string> = { [CONNECTORS_ENV]: THREAD_ENV[CONNECTORS_ENV]! } // the default: connectors off
 export const threadSpawnEnv = (connectors = false): Record<string, string> => ({ ...THREAD_SPAWN_ENV, [CONNECTORS_ENV]: connectors ? 'true' : 'false' })
-export const threadSpawnArgv = (connectors = false): string[] => ['--settings', JSON.stringify({ env: threadSpawnEnv(connectors) })]
-// the argv of a thread's session start, none when the user's own settings switch the connectors off (never forced on against that)
+// 1.0.68: unless config threads.remoteControl is on, a user-wide remoteControlAtStartup must not register each thread session as a remote session no close removes
+export const REMOTE_OFF = { remoteControlAtStartup: false } as const
+// ONE merged `--settings`: `connectors` null = the user's own refusal (no env), `remote` true = threads.remoteControl on
+export const threadSpawnArgv = (connectors: boolean | null = false, remote = false): string[] => {
+  const s = { ...(connectors === null ? {} : { env: threadSpawnEnv(connectors) }), ...(remote ? {} : REMOTE_OFF) }
+  return Object.keys(s).length ? ['--settings', JSON.stringify(s)] : []
+}
+// the argv of a thread's session start, without the connectors env when the user's own settings switch the connectors off (never forced on against that)
 // (argv only: the `--settings` layer is the one checked live to beat a process value; whether a spawn `env` merges with or replaces the process
 // environment was not verified, so none is passed)
-export async function threadSpawn(h: Host, home: string, connectors = false): Promise<{ argv: string[] }> {
-  return (await userDisablesConnectors(h, home)) ? { argv: [] } : { argv: threadSpawnArgv(connectors) }
+export async function threadSpawn(h: Host, home: string, connectors = false, remote = false): Promise<{ argv: string[] }> {
+  return { argv: threadSpawnArgv((await userDisablesConnectors(h, home)) ? null : connectors, remote) }
 }
-// the user's own refusal of connectors (~/.claude/settings.json env or disableClaudeAiConnectors): lean-agent never forces them on against it
+// the user's own refusal of connectors (~/.claude/settings.json env or disableClaudeAiConnectors)
 export async function userDisablesConnectors(h: Host, home: string): Promise<boolean> {
   try {
     const s = JSON.parse(String(await h.fs.read(`${home}/.claude/settings.json`)))
@@ -103,7 +109,7 @@ export function threadSettings(opts: { mcp?: string[]; extraDeny?: string[] } = 
   return { permissions: { deny: uniq([...THREAD_NEVER, ...(opts.extraDeny ?? [])]).filter(keep), allow: [...ALLOW_RULES] }, env: { ...THREAD_ENV } }
 }
 
-// the fragment merged into a settings object: deny lists united, allow lists united (only where the fragment has one), env merged (the existing value wins), nothing else touched
+// the fragment merged into a settings object: deny lists united, allow lists united (only where the fragment has one), env merged
 export function mergeSettings(base: any, f: ToolsSettings): any {
   const b = base && typeof base === 'object' && !Array.isArray(base) ? base : {}
   const perm = b.permissions && typeof b.permissions === 'object' && !Array.isArray(b.permissions) ? b.permissions : {}

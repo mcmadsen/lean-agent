@@ -7,7 +7,7 @@
 //   - a lockfile or manifest that can recreate it exists at the worktree root;
 //   - it is no symlink, its real path is exactly the worktree's real path + its name, on the same device (guard());
 //   - nothing in the worktree (outside the dependency folders and .git) was modified in the last depsDays days, and the last commit / reflog entry is older too.
-// The worktree itself, its branch, its source and its untracked files stay. The handover says so: the owner thread's notes.md gets "dependencies were removed on <date>: run the install".
+// The worktree itself, its branch, its source and its untracked files stay. The handover says so
 import { guard, quietDays, touched, DAY, FIND_MS } from './cleanuprules'
 import type { Cand } from './cleanuprules'
 import { GIT_MS, DU_MS } from './heavy'

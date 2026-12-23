@@ -1,5 +1,5 @@
 // The desk asks the user about a request for an expensive model (opus / fable): the same shape as the remote-write question (deskactions.ts questionOf).
-// Pure: the canonical question, the run plan of a review ask ("1 opus and 5 sonnet runs"), and the open-approval notice. The answer is read from the
+// Pure: the canonical question, the run plan of a review ask ("1 opus and 5 sonnet runs"), and the open-approval notice
 import type { ModelRequest } from './expensive'
 import { REVIEW_PER_SESSION } from './reviewplan'
 

@@ -111,7 +111,7 @@ export async function reviewCostLine(h: Host, project: string, thread: string, s
   return `review usage for ${sha.slice(0, 12)}: ${fmtTokens(tokens)} tokens over ${ps.length} pass${ps.length === 1 ? '' : 'es'}, ${reqs} request${reqs === 1 ? '' : 's'}`
 }
 
-// "3 areas x 1 pass ~ 1.5M usage tokens (from your last 5 review runs)": the whole fan-out in one line, numbers from the ledger or the stated default
+// "3 areas x 1 pass ~ 1.5M usage tokens (from your last 5 review runs)"
 export const fanOutText = (e: Expected, areas: number): string =>
   `${areas} area${areas === 1 ? '' : 's'} x ${e.passes} pass${e.passes === 1 ? '' : 'es'} ~ ${fmtTokens(e.tokens * areas)} usage tokens (${e.samples ? `from your last ${e.samples} review run${e.samples === 1 ? '' : 's'}` : `default ${fmtTokens(DEFAULT_PASS_TOKENS)} tokens a pass: no earlier review run in your ledger`})`
 

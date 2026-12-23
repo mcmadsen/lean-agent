@@ -68,7 +68,7 @@ export const COMMENT_TYPES: Record<string, number> = { text: 1, codechange: 2 }
 export const ANCHOR_NOTE = 'anchors checked against the PR diff'
 export const QUESTION_TEXT_MAX = 300
 export const WI_TYPES = ['Bug', 'Task', 'User Story', 'Issue']
-// the review writes of 1.0.30 (vote, update, reviewer, policy queue, work item unlink, label): the REST value of each vote of `az repos pr set-vote`
+// the review writes of 1.0.30 (vote, update, reviewer, policy queue, work item unlink, label)
 export const VOTES: Record<string, number> = { approve: 10, 'approve-with-suggestions': 5, reject: -10, reset: 0, 'wait-for-author': -5 }
 // the line a vote item adds to the card and the question of a comment batch ("then: ...")
 export const VOTE_THEN: Record<string, string> = { 'wait-for-author': 'set the PR to Waiting for author', approve: 'approve the PR', 'approve-with-suggestions': 'approve the PR with suggestions', reject: 'reject the PR', reset: 'reset your vote on the PR', comment: 'submit your comments as a review (no state)', 'request-changes': 'request changes on the PR (GitHub review)' }
@@ -154,7 +154,7 @@ function gatherFields(p: Params, project: string, extra: string[] = []): FieldsO
 }
 
 // what is sent: tool 'azure' = curl with a bearer token, 'github' = gh api
-// `steps` (a batch, or a reply with a status): the writes the mod makes in order, flat, each with its tag ("1", "2 reply", "2 status"); the hash covers all of them
+// `steps` (a batch, or a reply with a status): the writes the mod makes in order, flat, each with its tag ("1", "2 reply", "2 status")
 export type ReviewItem = { n: number; file: string; where: string; text: string }
 // `me`: the write names the identity the token belongs to (PH_ME in the URL): read by a GET of connectionData right before it is sent
 export type Plan = { tool: 'azure' | 'github'; sched?: { key: string; verb: string; hash: string } /* schedule-confirm: applied by the mod (schedule.ts) after the Approve */; setup?: { project: string; script: string; sha: string } /* worktree-setup: the yes for one adopted script version (wtsetup.ts) */; git?: GitBranchAt /* git-branch-at: a local git command the desk runs by argv */; issue?: { repo: string; title: string; body: string } /* gh-issue-create: `gh issue create` by argv, not the REST call */; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; contentType: string; body: string; headline: string; text: string; tag?: string; steps?: Plan[]; link?: { org: string; project: string; repo: string; pr: number; unlink?: number /* the work item the PR's link is REMOVED from */ }; me?: { org: string }; anchor?: Anchor; items?: ReviewItem[]; cont?: boolean; vote?: boolean /* the vote / review item that ends a comment batch: sent only when a comment went out */; ghReview?: { repo: string; pr: number; event: string } /* a GitHub review: the head commit is read right before it is sent, an APPROVE of the user's own PR is refused */; then?: string /* the card / question line for that last item */; create?: { org: string; project: string; type?: string; parent?: number; g?: Record<string, unknown> } /* 1.0.38: a work item create: the id it made is recorded as the thread's own (wilimits.ts) */; one?: Omit<ReviewItem, 'n'> /* 1.0.38: a work item write as ONE line of a batch across work items ("#4210 -> state Active, ...") */ }
@@ -227,7 +227,7 @@ function checkReview(k: ActionKind, p: Params, az: { org: string; project: strin
     if (description !== undefined) (body.description = description), lines.push(`description: ${description}`)
     if (draft !== undefined) (body.isDraft = draft), lines.push(`draft: ${draft}`)
     if (status !== undefined) (body.status = status), lines.push(`status: ${status}`)
-    // 1.0.51 (adotarget.ts): the new target branch; `targetFrom` is the target the desk READ when the request was made (a thread's own is overwritten), shown as "old -> new"
+    // 1.0.51 (adotarget.ts): the new target branch; `targetFrom` is the target the desk READ when the request was made
     const target = p.target === undefined ? undefined : targetOk(p.target) ? p.target : null
     const from = p.targetFrom
     if (target === null) return bad('target must be a plain branch name (no leading dash, no .., no refs/ prefix, no spaces)')
@@ -282,7 +282,7 @@ function checkReview(k: ActionKind, p: Params, az: { org: string; project: strin
 
 // the table's one door: a kind, exactly its params (no others), every value checked; the plan is what the mod will send
 export type CheckOpts = { severity?: boolean; batchWorkItems?: number; extraFields?: string[] /* config ado.extraFields: custom field reference names (or Namespace.* prefixes) a work item write may set */ } // batchWorkItems: the cap of a batch of work item writes (config actions.batchWorkItems)
-// 1.0.31: a review comment may name its severity (blocker | major | minor | nit | question): the text then starts with that word, added here by script when it is missing
+// 1.0.31: a review comment may name its severity (blocker | major | minor | nit | question)
 const severed = (k: string, p: Params, on: boolean): Params | string => {
   if (!COMMENT_KINDS.includes(k) || p.severity === undefined) return p
   const { severity, ...rest } = p
@@ -456,7 +456,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
     return { ok: true, kind: k, params, plan: linkPlan(az.base, az.org, az.project, repo, pr, String(wi)) }
   }
   if (k === 'ado-workitem-relation') {
-    // 1.0.56 (adorelation.ts): a Related / parent / child link between two work items, read by the desk when the request was made; ONE json patch
+    // 1.0.56 (adorelation.ts): a Related / parent / child link between two work items, read by the desk when the request was made
     const rel = relationPart(p, az.org)
     if ('error' in rel) return bad(rel.error)
     Object.assign(params, rel.params)
@@ -516,10 +516,10 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
       params.body = body
       return { ok: true, kind: k, params, plan: { tool: 'azure', method: 'POST', url: `${az.base}/_apis/wit/workItems/${id}/comments?api-version=7.1-preview.4`, contentType: 'application/json', body: json({ text: body }), headline: `comment on work item ${id} (${az.org}/${az.project})`, text: body, one: { file: `WI ${id}`, where: 'comment', text: JSON.stringify(body) } } }
     }
-    // 1.0.38: state, assignedTo, tags, title, description, acceptanceCriteria, iteration, area, priority, severity and the allow-listed reference names: ONE patch, in the table's order
+    // 1.0.38: state, assignedTo, tags, title, description, acceptanceCriteria, iteration, area, priority, severity and the allow-listed reference names
     const f = gatherFields(p, az.project, opts.extraFields)
     if ('error' in f) return refuse(`action ${k}: ${f.error}`)
-    // 1.0.52 (adoparent.ts): a new parent, read by the desk when the request was made: test rev, remove the old link(s), add the new one, then the fields
+    // 1.0.52 (adoparent.ts): a new parent, read by the desk when the request was made
     const par = parentPart(p, az.org)
     if (par && 'error' in par) return bad(par.error)
     if (!f.ops.length && !par) return bad(`fields must name at least one field: ${fieldList()} (or parent: a work item id)`)
@@ -559,7 +559,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
   const empty = tooEmpty(body)
   if (empty) return refuse(empty)
   params.body = body
-  // the thread's own fields (Azure DevOps 7.1): status at creation (1..6), the comment type (1 text, 2 codeChange), the parent comment (0 = a new comment)
+  // the thread's own fields (Azure DevOps 7.1): status at creation (1..6), the comment type (1 text, 2 codeChange), the parent comment
   const statusRaw = p.status === undefined ? undefined : typeof p.status === 'string' ? p.status.trim().toLowerCase() : null
   const statusName = statusRaw ? THREAD_STATUS[statusRaw] : undefined
   const typeRaw = p.commentType === undefined ? undefined : typeof p.commentType === 'string' ? COMMENT_TYPES[p.commentType.trim().toLowerCase()] : p.commentType === 1 || p.commentType === 2 ? p.commentType : undefined
@@ -581,7 +581,7 @@ export function checkAction(a: unknown, opts: CheckOpts = {}): Checked {
   const comments = [{ parentCommentId: parent ?? 0, content: body, commentType: typeRaw ?? 1 }]
   const statusNum = statusName ? STATUS_CODES[statusName]! : 1
   if (place) {
-    // an inline comment: a NEW thread whose threadContext names the file and the line (the old version's with side left), and whose pullRequestThreadContext names the
+    // an inline comment: a NEW thread whose threadContext names the file and the line
     const at = { line: place.line, offset: offset ?? 1 }
     const end = { line: place.endLine ?? place.line, offset: offsetEnd ?? 1 }
     const threadContext = { filePath: `/${place.file}`, ...(place.side === 'left' ? { leftFileStart: at, leftFileEnd: end } : { rightFileStart: at, rightFileEnd: end }) }
@@ -605,17 +605,17 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   // a batch of ONLY PR comments (one PR, checked below) is a review: up to COMMENT_BATCH_MAX
   const kindOf = (it: unknown): string => (it && typeof it === 'object' && typeof (it as { kind?: unknown }).kind === 'string' ? ((it as { kind: string }).kind).trim() : '')
   const isComment = (it: unknown): boolean => COMMENT_KINDS.includes(kindOf(it))
-  // 1.0.31: PR comments may end with exactly ONE vote / review item for the same PR (comments first, then the vote): up to COMMENT_BATCH_MAX + 1 items
+  // 1.0.31: PR comments may end with exactly ONE vote / review item for the same PR (comments first, then the vote)
   const withVote = items.length > 1 && VOTE_KINDS.includes(kindOf(items[items.length - 1])) && items.slice(0, -1).every(isComment)
   const commentsOnly = withVote || items.every(isComment)
-  // 1.0.38: a batch of ONLY work item writes (update / comment / create) may span several work items of ONE org and project: up to opts.batchWorkItems (default 30)
+  // 1.0.38: a batch of ONLY work item writes (update / comment / create) may span several work items of ONE org and project
   const wiOnly = !commentsOnly && items.every(it => WI_BATCH_KINDS.includes(kindOf(it)))
   const limit = withVote ? COMMENT_BATCH_MAX + 1 : commentsOnly ? COMMENT_BATCH_MAX : wiOnly ? Math.min(WI_BATCH_CAP, Math.max(1, opts.batchWorkItems ?? WI_BATCH_DEFAULT)) : BATCH_MAX
   if (wiOnly && items.length > limit) return refuse(`action batch holds at most ${limit} work item writes (got ${items.length}; config actions.batchWorkItems): split it in two requests of the same kind, in order`)
   if (items.length > limit) return refuse(`action batch holds at most ${limit} items (got ${items.length}${commentsOnly ? '' : `; only a batch of PR comments for one PR may hold up to ${COMMENT_BATCH_MAX}`})${!commentsOnly ? ` (work item writes: a batch of ONLY ado-workitem-update, -comment or -create items of one org and project holds up to ${WI_BATCH_DEFAULT})` : ''}${!commentsOnly && items.some(it => VOTE_KINDS.includes(kindOf(it))) ? ` (such a batch may end with ONE vote item, ${VOTE_KINDS.join(' or ')}, as the LAST item)` : ''}: split it in two requests`)
   const co = x.continueOnError ?? p?.continueOnError
   if (co !== undefined && typeof co !== 'boolean') return refuse('action batch: continueOnError must be true or false')
-  // a state change may depend on an assignment earlier in the same batch (owntask.ts checks them in order, once): so a batch with a state change always stops at the first failure
+  // a state change may depend on an assignment earlier in the same batch (owntask.ts checks them in order, once)
   if (wiOnly && co === true && items.some(it => { const q = (it as { params?: { fields?: unknown; state?: unknown } } | null)?.params; const f = q?.fields; return q?.state !== undefined || (!!f && typeof f === 'object' && Object.keys(f).some(k => /^(state|system\.state)$/i.test(k))) })) return refuse('action batch: continueOnError is not allowed in a batch that changes a state (a state change may depend on the assignment before it, and must not run when that failed): leave it out, the batch stops at the first failure')
   const cont = co ?? commentsOnly
   const checked: Extract<Checked, { ok: true }>[] = []
@@ -650,7 +650,7 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
   const review = commentsOnly && (withVote || n > BATCH_MAX || checked.some(c => c.plan.anchor))
   const then = withVote ? checked[n - 1]!.plan.then : undefined
   const nc = withVote ? n - 1 : n
-  // work item writes (1.0.38): one numbered line per item, grouped by work item ("WI 4210 (2)": "1. update: state Active, assignedTo alice@acme.example"); the question cuts each line, the card and action-list show all of it
+  // work item writes (1.0.38): one numbered line per item, grouped by work item
   const wiList: ReviewItem[] = wiOnly ? checked.map((c, i) => ({ n: i + 1, ...(c.plan.one ?? { file: targetOf(c.kind, c.params), where: c.kind, text: c.plan.text }) })) : []
   const list: ReviewItem[] = wiOnly ? wiList : review ? checked.slice(0, nc).map((c, i) => ({ n: i + 1, file: c.plan.anchor?.file ?? '', where: c.plan.anchor ? whereOf(c.plan.anchor) : 'PR comment', text: String(c.params.body) })) : []
   const text = wiOnly ? reviewListing(wiList) : review ? `${reviewListing(list)}${then ? `\nthen: ${then}` : ''}` : checked.map((c, i) => `${i + 1}/${n} ${c.plan.headline}\n${c.plan.text}\n→ ${(c.plan.steps ?? [c.plan]).map(s => `${s.method} ${s.url}`).join(' ; ')}`).join('\n\n')
@@ -661,7 +661,7 @@ function checkBatch(x: Record<string, unknown>, opts: CheckOpts = {}): Checked {
     plan: { ...steps[0]!, url: review ? [...new Set(steps.map(s => s.url))].join(' ; ') : steps.map(s => s.url).join(' ; '), headline: `${review ? `post ${nc} review comment${nc === 1 ? '' : 's'}${then ? `, then ${then}` : ''}` : `do ${n} write${n === 1 ? '' : 's'}`} on ${target}, in this order`, text, tag: undefined, steps, cont, ...(review || wiOnly ? { items: list } : {}), ...(then ? { then } : {}), anchor: undefined, create: undefined, one: undefined },
   }
 }
-// the numbered list of a review batch, grouped by file (first appearance), `cutAt` shortens each text for the question (the card shows all of it)
+// the numbered list of a review batch, grouped by file (first appearance), `cutAt` shortens each text for the question
 export function reviewListing(items: ReviewItem[], cutAt?: number): string {
   const groups = new Map<string, ReviewItem[]>()
   for (const it of items) groups.set(it.file, [...(groups.get(it.file) ?? []), it])
@@ -680,11 +680,11 @@ export type ActionState = 'pending' | 'approved' | 'denied' | 'edit' | 'used' | 
 export type ActionView = { lead?: string[] /* 1.0.52: the decision header (approvalview.ts) */; shown?: string /* the text as DISPLAYED (only the changed parts of an update); the signed and sent text is `text` */; partial?: boolean; file?: string /* absolute path of the full exact text */; notes?: string[] /* Azure DevOps text findings (adotext.ts) */; id: string; thread: string; kind: ActionKind; why: string; headline: string; text: string; target: string; hash: string; ts: number; exp: number; state: ActionState; writes?: number /* a batch or a reply with a status: how many writes one Approve covers */; standing?: boolean /* a status change that may carry the third choice (standing approval for this PR) */; anchors?: number /* inline comments whose line was checked against the PR diff */; items?: ReviewItem[] /* a review batch: its comments */; cont?: boolean /* a failing item does not stop the rest */; then?: string /* a review batch ending with a vote: what it does after the comments */; fallback?: string /* this kind failed twice: a command for the user's own shell and why the thread cannot run it (actionfallback.ts) */ }
 
 // ---- standing approval: ONLY a status change carries it (never text)
-// The kinds and statuses that can be covered: a thread status to fixed / closed / active, a GitHub review thread resolved. Never a reply, a comment, a
+// The kinds and statuses that can be covered: a thread status to fixed / closed / active, a GitHub review thread resolved
 export const STANDING_KINDS: ActionKind[] = ['ado-pr-thread-status']
 export const STANDING_STATUSES = ['fixed', 'closed', 'active']
 export const STANDING_TTL_MS = 24 * 60 * 60 * 1000
-// 1.0.28 (the dialog's fourth choice): the same choice for every kind of the own-PR default's table (reply, GitHub comment, link of a PR, state of a work item) and for
+// 1.0.28 (the dialog's fourth choice): the same choice for every kind of the own-PR default's table
 export const STANDING_LABEL = 'Approve, and allow this kind on this PR for 24 h'
 export const STANDING_LABEL_WI = 'Approve, and allow this kind on this work item for 24 h'
 export const standingLabelOf = (kind: string): string => (kind.startsWith('ado-workitem') ? STANDING_LABEL_WI : STANDING_LABEL)
@@ -705,7 +705,7 @@ export const standingEligible = (kind: ActionKind, p: Params): boolean => {
   const items = Array.isArray(p.items) ? (p.items as { kind?: unknown; params?: Params }[]) : []
   return items.length > 0 && items.every(it => itemEligible(it?.kind, it?.params ?? {}))
 }
-// where a standing choice came from, written into the grant's own record (1.0.31): the pane's button, the dialog's fourth option, or the user's typed words
+// where a standing choice came from, written into the grant's own record (1.0.31)
 export type Via = { how: 'pane' | 'dialog' | 'typed'; words?: string }
 let humanGrant: null | ((h: Host, r: ActionRequest, now: number, via: Via) => Promise<boolean>) = null
 export const setHumanGrantWriter = (f: typeof humanGrant): void => {
@@ -777,7 +777,7 @@ async function announceExit(h: Host, r: ActionRequest, tell?: Tell, toThread = t
   const e = r.exit!
   await logHistory(h, r.thread, { kind: 'action-exit', id: r.id, action: r.kind, exit: e.kind, reason: e.reason.slice(0, 200) })
   if (e.kind === 'executed') return
-  // 1.0.48: a request replaced by a later one of the same thread that WAS sent is the normal outcome, not an error: no red notice line, and the thread is not told to send it again
+  // 1.0.48: a request replaced by a later one of the same thread that WAS sent is the normal outcome, not an error
   if (successor) {
     await setNotice(h, `request-exit.${r.id}`, null)
     if (toThread && tell) await tell(r.thread, `Your request ${r.id} was replaced by ${successor}, which was sent: nothing more to do for it.`).catch(() => undefined)
@@ -795,7 +795,7 @@ export async function pendingMsOf(h: Host): Promise<number> {
   const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN
   return (Number.isFinite(n) && n >= 0.05 && n <= 720 ? n : 24) * 3_600_000
 }
-// the config keys actions.maxPending (default 10, 1 to 30: requests one thread may have waiting for the user) and actions.batchWorkItems (default 30, 1 to 60: work item writes in one batch)
+// the config keys actions.maxPending (default 10, 1 to 30: requests one thread may have waiting for the user) and actions.batchWorkItems
 async function cfgInt(h: Host, key: string, def: number, min: number, max: number): Promise<number> {
   const cfg = await readJson<any>(h, `${leanDir(await homeDir(h))}/config.json`, null).catch(() => null)
   const raw = cfg && typeof cfg === 'object' ? (cfg.actions?.[key] ?? cfg[`actions.${key}`]) : undefined
@@ -816,7 +816,7 @@ export async function openCount(h: Host, thread: string): Promise<number> {
   for (const r of await rows(h)) if (r.thread === thread && now <= r.exp && ['pending', 'approved'].includes(await stateOf(h, r, now))) open++
   return open
 }
-// 1.0.38: what counts against which limit, said in every Azure DevOps write reply and in the action list (empty for a GitHub write): "create budget: 12 of 40 writes used (only create kinds
+// 1.0.38: what counts against which limit, said in every Azure DevOps write reply and in the action list (empty for a GitHub write)
 export async function limitNote(h: Host, thread: string, kind: string, params: Params, pending?: number): Promise<string> {
   const ado = (kind.startsWith('ado-') && kind !== 'ado-pipeline-run') || (kind === 'batch' && (Array.isArray(params.items) ? (params.items as { kind?: unknown }[]) : []).some(i => typeof i?.kind === 'string' && i.kind.startsWith('ado-')))
   if (!ado || thread === DESK_THREAD) return ''
@@ -841,7 +841,7 @@ export async function sweepExpired(h: Host, tell?: Tell): Promise<string[]> {
 }
 const ANSWER_AT = 'desk.answer.at'
 export const STATUS_ASK = /^\s*(?:(?:show|what(?:'s| is)|status of|check)\s+)?(?:(?:the\s+)?jobs?(?:\s+j\d+)?|j\d+|(?:lean_)?doctor(?:\s+check)?|(?:lean_thread\s+)?pr-check(?:\s+t\d+)?|status|overview)(?:\s+(?:status|progress|now))?[\s?.!]*$/i
-// withdraw a request that is still waiting (the desk's withdraw-action, or the user's typed words): it leaves unsent, with the reason, and the thread is told
+// withdraw a request that is still waiting (the desk's withdraw-action, or the user's typed words)
 export async function withdrawAction(h: Host, id: string, reason: string, tell?: Tell): Promise<{ ok: boolean; text: string }> {
   const why = reason.replace(/\s+/g, ' ').trim().slice(0, 200)
   if (!idOk(id)) return { ok: false, text: 'withdraw-action needs the request id (like a1700000000000-1, from lean_thread action-list)' }
@@ -870,7 +870,7 @@ export async function withdrawAction(h: Host, id: string, reason: string, tell?:
   await announceExit(h, res.r, tell, true, res.successor)
   return { ok: true, text: `withdrew ${id} (${res.r.kind}) unsent: ${why}; ${res.r.thread} was told` }
 }
-// the user's own typed words ("withdraw a1700000000000-1 ..."), from a recorded human prompt only: the named request that is still waiting is withdrawn, the words are the reason
+// the user's own typed words ("withdraw a1700000000000-1 ..."), from a recorded human prompt only
 export async function withdrawByWords(h: Host, text: string, tell?: Tell): Promise<number> {
   if (!/(?<![\w-])(withdraw|withdrawn|retract)(?![\w-])/i.test(text)) return 0
   let n = 0
@@ -926,7 +926,7 @@ const cut = (s: string, n: number): string => (s.length <= n ? s : `${s.slice(0,
 export async function viewOf(h: Host, r: ActionRequest, now: number): Promise<ActionView | null> {
   const plan = await sound(h, r)
   if (!plan) return null
-  // an inline comment's line was read against the PR's diff before this request existed (addActionRequest): the card and the question say so
+  // an inline comment's line was read against the PR's diff before this request existed (addActionRequest)
   const anchors = (plan.steps ?? [plan]).filter(s => s.anchor).length
   const dv = await displayOf(h, r, plan.text, plan.url)
   return { ...dv, ...(r.ado?.length ? { notes: r.ado } : {}), id: r.id, thread: r.thread, kind: r.kind, why: r.why, headline: plan.headline, text: anchors ? `${plan.text}\n(${ANCHOR_NOTE})` : plan.text, target: plan.url, hash: r.hash, ts: r.ts, exp: r.exp, state: await stateOf(h, r, now), ...(plan.steps ? { writes: plan.steps.length } : {}), ...(standingEligible(r.kind, r.params) ? { standing: true } : {}), ...(anchors ? { anchors } : {}), ...(plan.items ? { items: plan.items } : {}), ...(plan.then ? { then: plan.then } : {}), ...(plan.cont ? { cont: true } : {}), ...(await fallbackOf(h, r).then(f => (f ? { fallback: f } : {}), () => ({}))) }
@@ -1061,7 +1061,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   // 1.0.60 (widefaults.ts): config workitems.defaults are added to a create here (the request's own fields win)
   const dflt = thread !== DESK_THREAD && !mod && /^(ado-workitem|batch)/.test(kind0)
   const t0 = dflt ? await readJson<any>(h, `${threadsDir(await homeDir(h))}/${thread}/thread.json`, null).catch(() => null) : null
-  // parent "source": the thread's source, else its stored item only when Azure DevOps says it is a Story / Feature / Epic (its type is read when not stored)
+  // parent "source": the thread's source, else its stored item only when Azure DevOps says it is a Story / Feature / Epic
   const w0 = t0?.workItem
   const src = t0?.source?.id ?? (w0?.id && w0.org && w0.project && /"source"/i.test(JSON.stringify(wiCfg(cfg, 'defaults') ?? '')) && isBroadType(w0.type ?? (await azItemReader(h)(w0.org, w0.project, w0.id).catch(() => null))?.type) ? w0.id : undefined)
   const a1 = dflt ? { ...a0, params: withDefaults(kind0, a0.params, cfg, src) } : a0
@@ -1087,7 +1087,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   if (rel && 'noop' in rel) return { ok: false, text: rel.noop }
   let c = checkAction({ ...a1, params: piped ? piped.params : tgt ? tgt.params : par ? par.params : rel ? rel.params : params1 }, { severity: checkOn(cfg, 'review', 'severity'), batchWorkItems: await batchWorkItemsOf(h), extraFields: extraOf(cfg?.ado?.extraFields ?? cfg?.['ado.extraFields']) })
   if (!c.ok) return { ok: false, text: /"defaulted"/.test(JSON.stringify(a1.params ?? null)) ? `${c.text} (a field may come from config workitems.defaults)` : c.text }
-  // 1.0.52 (gitlocal.ts): the local branch action is checked against the machine now (a worktree of THIS thread, a new branch, a commit that exists); the request is rewritten to the FULL sha,
+  // 1.0.52 (gitlocal.ts): the local branch action is checked against the machine now
   if (c.plan.git) {
     const st = await gitBranchAtState(h, thread, c.plan.git).catch(() => ({ error: 'action git-branch-at: could not check the worktree: nothing was shown to the user' }))
     if ('error' in st) return { ok: false, text: st.error }
@@ -1104,7 +1104,7 @@ export async function addActionRequest(h: Host, thread: string, a: { kind?: unkn
   if (anchored.length) {
     const seen = await verifyAnchors(readerOf(h), thread, anchored.map(s => s.anchor!))
     const bad = anchored.map((s, i) => ({ tag: s.tag, text: seen.refusals[i], ...findingOf(c.plan, s) })).filter(b => b.text)
-    // 1.0.58: never dropped in silence: the desk is told which findings could not be posted (reviewfollow.ts), and the thread how to post them anyway
+    // 1.0.58: never dropped in silence: the desk is told which findings could not be posted
     if (bad.length) await noteUnposted(h, thread, bad.map(b => ({ where: b.where, text: b.body, why: whyUnposted(b.text!, b.file) })))
     const fix = (b: (typeof bad)[number]) => `${b.text}${b.text === CANNOT_VERIFY ? ` (the forge gave no diff for ${b.file}: post it as a general PR comment that names ${b.where}, or leave it; the desk names it to the user either way)` : ''}`
     if (bad.length) return { ok: false, text: c.plan.steps ? `${bad.map(b => `batch item ${b.tag} (${b.where} "${excerpt(b.body, 60)}"): ${fix(b)}`).join('\n')}\nnothing was sent and nothing was shown to the user: drop or fix ${bad.length === 1 ? 'this item' : `these ${bad.length} items`}, then send the batch again` : fix(bad[0]!) }
@@ -1250,7 +1250,7 @@ export async function bindAnswers(h: Host, questions: unknown, answers: unknown,
     let answer = Object.prototype.hasOwnProperty.call(LABEL, a) ? LABEL[a] : undefined
     let typed = false
     if (!answer && a) {
-      // free text is never dropped silently (1.0.28): a clear approval by the script table counts as the Approve press for exactly THIS request (the user's own words to
+      // free text is never dropped silently (1.0.28): a clear approval by the script table counts as the Approve press for exactly THIS request
       const t = typedApproval(a)
       if (t.approve) {
         answer = t.always ? 'approve-standing' : 'approve'
@@ -1281,7 +1281,7 @@ export async function bindAnswers(h: Host, questions: unknown, answers: unknown,
 }
 
 // ---- standing approval: the grant and the user's own rule
-// A GRANT is signed (the mod's key) and written by writeGrant, which only answerAction calls: the pane's third press, or the third choice of the
+// A GRANT is signed (the mod's key) and written by writeGrant, which only answerAction calls
 type Grant = { id: string; thread: string; scope: string; kinds: ActionKind[]; statuses: string[]; ts: number; exp: number; sig: string; req?: string; src?: string }
 type SentRec = { ts: number; thread: string; text: string; grant?: string }
 const GRANTS = 'action.grants'
@@ -1390,7 +1390,7 @@ export async function runStanding(h: Host, id: string, inline = false): Promise<
   return { sent: true, line, ...(out.outcome ? { outcome: out.outcome } : {}) }
 }
 
-// the user's WRITTEN instruction covers this request (deskwrites.ts decided): the mod records its own signed answer (by 'standing') and sends it through
+// the user's WRITTEN instruction covers this request (deskwrites.ts decided): the mod records its own signed answer
 export async function claimAndSend(h: Host, id: string, label: string, before?: (r: ActionRequest, plan: Plan) => Promise<boolean>, inline = false, o: { by?: 'approve-all'; since?: number } = {}): Promise<{ sent: boolean; text: string; plan: Plan; r: ActionRequest; held?: { sent: boolean; line: string }; outcome?: string; result?: string } | null> {
   const r = (await rows(h)).find(x => x.id === id)
   if (!r) return null
@@ -1415,7 +1415,7 @@ export async function claimAndSend(h: Host, id: string, label: string, before?: 
   return { sent: out.ok, text: out.text, plan, r, ...(out.outcome ? { outcome: out.outcome } : {}), ...(out.result ? { result: out.result } : {}) }
 }
 
-// what the pane and `action-list` show: the active grants, and the recent standing sends (each with its grant while that is still active)
+// what the pane and `action-list` show: the active grants, and the recent standing sends
 export type StandingView = { grants: { id: string; thread: string; scope: string; statuses: string[]; exp: number; src?: string }[]; sent: { ts: number; thread: string; text: string; grant?: string }[]; rules: number }
 export async function standingView(h: Host): Promise<StandingView> {
   const now = await h.clock.now()
@@ -1512,7 +1512,7 @@ export function httpFailure(stderr: string, stdout: string): { status: number; s
   return { status: Number(m[1]), short: oneLine(msg, 160) }
 }
 export const httpText = (f: { status: number; short: string }): string => `HTTP ${f.status}${f.short ? `: ${f.short}` : ''}`
-// a client error (4xx: the service refused THIS request: bad field, no right, a conflict) is final: the request is closed as failed and the thread asks again with a NEW one. A server
+// a client error (4xx: the service refused THIS request: bad field, no right, a conflict) is final
 export const httpFinal = (f: { status: number } | undefined): boolean => !!f && f.status >= 400 && f.status < 500 && f.status !== 408 && f.status !== 429
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const idIn = (out: string): string | undefined => {
@@ -1524,7 +1524,7 @@ const idIn = (out: string): string | undefined => {
   }
 }
 
-// a GitHub review (1.0.31): the head commit is read now (commit_id), and an APPROVE is refused on a PR the user wrote (or when that cannot be told): the mod never approves the user's own work.
+// a GitHub review (1.0.31): the head commit is read now (commit_id), and an APPROVE is refused on a PR the user wrote
 async function reviewBody(h: Host, plan: Plan): Promise<{ body: string } | { text: string; refused?: boolean }> {
   const { repo, pr, event } = plan.ghReview!
   const rd = readerOf(h)
@@ -1591,7 +1591,7 @@ async function send(h: Host, plan: Plan): Promise<Sent> {
   let body = plan.body
   let url = plan.url
   if (plan.me) {
-    // a vote names the reviewer by id: the identity the token belongs to, read by a GET of connectionData (nothing is written yet, so a failure is a plain refusal)
+    // a vote names the reviewer by id: the identity the token belongs to, read by a GET of connectionData
     const g = await call('GET', `https://dev.azure.com/${enc(plan.me.org)}/_apis/connectionData?api-version=7.1-preview.1`, '', null)
     let me = ''
     try {
@@ -1617,7 +1617,7 @@ async function send(h: Host, plan: Plan): Promise<Sent> {
     if (typeof rid === 'string') return { ok: false, text: rid }
     body = body.split(PH_PROJECT).join(pid.id).split(PH_REPO).join(rid.id)
     if (plan.link.unlink !== undefined) {
-      // an unlink: the work item's relations are read now, the PR's link is found by its url and removed by position (the test op in the body fails the whole patch if it moved)
+      // an unlink: the work item's relations are read now, the PR's link is found by its url and removed by position
       const wi = plan.link.unlink
       const w = await call('GET', `https://dev.azure.com/${enc(org)}/_apis/wit/workitems/${wi}?$expand=relations&api-version=7.1`, '', null)
       let rels: { rel?: unknown; url?: unknown }[] | null = null
@@ -1664,7 +1664,7 @@ async function send(h: Host, plan: Plan): Promise<Sent> {
   } catch {}
   return { ok: true, text: scrub(resultOf(r.stdout, 'url')), id: idIn(r.stdout), ...(wf ? { wf } : {}) }
 }
-// a READ of Azure DevOps (a GET, the token on curl's stdin like every write): the JSON object it answered, or null (no token, no network, an error status)
+// a READ of Azure DevOps (a GET, the token on curl's stdin like every write): the JSON object it answered, or null
 export async function azureGet(h: Host, url: string): Promise<Record<string, unknown> | null> {
   const tok = await azureToken(h)
   if ('error' in tok) return null
@@ -1706,7 +1706,7 @@ export function readerOf(h: Host): Reader {
     },
   }
 }
-// `lean_run {pr-changes: {forge, org, project, repo, pr, iteration?}}`: a READ for a thread (script, no model, no checkout, no git ref): the changed files of the PR with the
+// `lean_run {pr-changes: {forge, org, project, repo, pr, iteration?}}`: a READ for a thread (script, no model, no checkout, no git ref)
 export const PR_CHANGES_MAX = 6000
 export async function runPrChanges(h: Host, thread: string, req: unknown): Promise<string> {
   const g = req && typeof req === 'object' && !Array.isArray(req) ? (req as Record<string, unknown>) : null
@@ -1848,7 +1848,7 @@ const resultOf = (out: string, urlField: string): string => {
 }
 
 // `lean_thread approve-action <id>` (desk only). Every refusal says what is missing.
-// 1.0.41 (remote-write-outcome-to-thread): the thread is told the OUTCOME of every request that is sent, once. `tell` (the pane, approve-action) or the desk's default teller
+// 1.0.41 (remote-write-outcome-to-thread): the thread is told the OUTCOME of every request that is sent, once. `tell`
 let outcomeTeller: Tell | null = null
 export const setOutcomeTeller = (f: Tell | null): void => {
   outcomeTeller = f
@@ -1986,7 +1986,7 @@ export async function approveAction(h: Host, id: string, tell?: Tell, opts: { in
   }
   if (sent.ok && r.thread === DESK_THREAD) return { ok: true, text: `posted: ${sent.text}` }
   if (sent.ok) return { ok: true, outcome, result, text: `sent ${r.kind} for ${r.thread}: ${sent.text}${gen ? `; ${gen}` : ''}; ${r.thread} was told${lim}` }
-  // a send that did not go out and may be tried again (no token, no network, a 5xx): the thread is told too, so it neither waits for nothing nor asks again
+  // a send that did not go out and may be tried again (no token, no network, a 5xx)
   const toldKey = `action.told.notsent.${id}` // (told once per request: a second failed attempt does not send a second message)
   if (!sent.unknown && r.thread !== DESK_THREAD && !(await h.store.get(toldKey).catch(() => null)) && (await h.store.set(toldKey, now2).then(() => true, () => true))) await say(r.thread, `Your request ${id} (${r.kind}) was approved but NOT sent yet, nothing was written: ${sent.text}. ${by ? 'The user is asked now: do not send the same request again.' : `It stays approved until it expires and the desk can send it again: do not send the same request again; if you need it, ask the desk with lean_report question, naming ${id}.`}`)
   return { ok: false, outcome, text: sent.unknown ? `${sent.text}. The request is marked used (never sent twice); ${r.thread} was told` : by ? `not sent: ${sent.text}. The request waits for the user's Approve` : `not sent: ${sent.text}. The request stays approved and unused until it expires (${hoursOf(r)} h after it was made): try again, or tell ${r.thread}${lim}${fb ? `\n${fb}` : ''}` }
@@ -2035,7 +2035,7 @@ async function genericCheck(h: Host, r: ActionRequest, made: Made[], wfs: WF[]):
   return Object.values(out).filter(Boolean).join('; ')
 }
 
-// 1.0.41 (revokeall.ts): a request a standing approval had approved but that was never sent (a transient failure leaves it approved and unused) goes back to "waiting for your Approve" when
+// 1.0.41 (revokeall.ts): a request a standing approval had approved but that was never sent
 export async function backToWaiting(h: Host, threads: string[], keep?: (r: ActionRequest) => Promise<boolean>): Promise<{ id: string; thread: string }[]> {
   const out: { id: string; thread: string }[] = []
   await exclusive(async () => {
@@ -2053,7 +2053,7 @@ export async function backToWaiting(h: Host, threads: string[], keep?: (r: Actio
   return out
 }
 
-// a thread that closed keeps no open request: each one that was still waiting leaves as withdrawn (the thread is gone: the desk is told, in a notice); its record stays
+// a thread that closed keeps no open request: each one that was still waiting leaves as withdrawn
 export async function dropActions(h: Host, thread: string): Promise<void> {
   const gone: ActionRequest[] = []
   await exclusive(async () => {
@@ -2067,7 +2067,7 @@ export async function dropActions(h: Host, thread: string): Promise<void> {
   for (const r of gone) await announceExit(h, r, undefined, false)
 }
 
-// A request that an OLDER version (1.0.32 and before) left "approved, unused" after a send that failed with an HTTP error: its thread's history says "action-failed" with the
+// A request that an OLDER version (1.0.32 and before) left "approved, unused" after a send that failed with an HTTP error
 export async function reconcileFailed(h: Host): Promise<string[]> {
   const done: string[] = []
   try {
@@ -2093,7 +2093,7 @@ export async function reconcileFailed(h: Host): Promise<string[]> {
   }
   return done
 }
-// the desk's `action-list`: what waits, each with the question to ask the user, word for word (and the expired ones, told to their thread)
+// the desk's `action-list`: what waits, each with the question to ask the user, word for word
 export async function actionListText(h: Host, tell?: Tell): Promise<string> {
   await reconcileFailed(h)
   const now = await h.clock.now()

@@ -6,7 +6,7 @@
 // The show-rule (script, so the table costs tokens only when there is news):
 //   a table is handed over when it differs from the one handed over last AND (a thread finished, closed or delivered since then, or a thread waits for the user, or a delivered file is
 //   NOT found), or when the user asked for the list. An unchanged table never repeats; a reply that adds no news adds no table.
-// Cost: light (desknever.ts): at most 16 live + 10 closed thread folders are looked at (never a listing of the folders), the desk's report file when it is under 512 KB, at most 8 fs.stat.
+// Cost: light (desknever.ts): at most 16 live + 10 closed thread folders are looked at
 import { homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { liveNames, readIndex } from './threadidx'
@@ -127,7 +127,7 @@ export async function buildTable(h: Host, home?: string): Promise<Built> {
     if (!isClosed && !waiting && t.state === 'open') {
       if (Number(t.finished) > 0 || (rec?.state === 'done' && recTs > (Number(t.lastWake) || 0))) word = 'done'
     }
-    // a deliver the brief asked for that has not happened: only when the report says a file waits in scratch/ for the desk's deliver (the ledger has none after it)
+    // a deliver the brief asked for that has not happened: only when the report says a file waits in scratch/ for the desk's deliver
     const pending = word === 'done' && !isClosed && pendingDeliver(String(rec?.text ?? ''), recTs, ledger)
     const news = Math.max(d?.at ?? 0, isClosed ? Number(t.closedAt) : 0, word === 'done' ? recTs || Number(t.finished) || 0 : 0, waiting ? Number(needs.get(id)?.ts) || 0 : 0)
     const rank = waiting ? 0 : isClosed ? 4 : word === 'done' ? 1 : t.state === 'parked' ? 5 : 2
@@ -150,7 +150,7 @@ export async function buildTable(h: Host, home?: string): Promise<Built> {
     shown.push(r)
   }
   if (idx) cut += Math.max(0, Object.keys(idx.ids).length - LIVE_LOOK) // live threads past the look cap
-  // the delivered files of the shown rows: ONE fs.stat each (the newest delivery), at most MAX_STATS: the desk cannot Read under Downloads, so the mod looks
+  // the delivered files of the shown rows: ONE fs.stat each (the newest delivery), at most MAX_STATS
   let stats = 0
   let attention = false
   for (const r of shown) {
@@ -186,7 +186,7 @@ export async function forgetSeen(h: Host): Promise<void> {
   await writeJson(h, seenFile(await homeDir(h)), { at: 0, sig: '' }).catch(() => undefined)
 }
 
-// the show-rule. Returns the block for the desk (null: no news, no block) and remembers what it handed over, for THIS desk session (`sid`): a new session starts without a table seen.
+// the show-rule. Returns the block for the desk (null: no news, no block) and remembers what it handed over, for THIS desk session
 export async function tableBlock(h: Host, o: { asked?: boolean; sid?: string } = {}): Promise<string | null> {
   const home = await homeDir(h)
   const t0 = Number(await h.clock.now()) // (the time of the look, not of the write: news that lands while the files are read is news at the next look)

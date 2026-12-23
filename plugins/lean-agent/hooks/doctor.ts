@@ -123,7 +123,7 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
     await mkdirp(h, `${leanDir(home)}/desk`)
     await writeJson(h, `${leanDir(home)}/desk/pinned.json`, { at: await h.clock.now(), model: want.model, effort: want.effort })
   }
-  // an older setup's pin (the opus pin 1.0.10 and 1.0.11 wrote) is replaced by today's (sonnet / high, or the user's config.json `desk`): the row says so
+  // an older setup's pin (the opus pin 1.0.10 and 1.0.11 wrote) is replaced by today's (sonnet / high, or the user's config.json `desk`)
   const was = pinned && typeof before?.model === 'string' && before.model && before.model !== want.model ? ` (was ${before.model} / ${typeof before.effort === 'string' ? before.effort : 'no effort'}: updated${await pinCause(h, home, before)})` : ''
   lines.push(pinned ? `desk pinned to ${want.model} / effort ${want.effort}${was}` : 'desk .claude/settings.json does not parse: model not pinned, fix the file by hand')
   const opened = await mergeAdditionalDirectory(h, `${deskDir(home)}/.claude/settings.json`, leanDir(home))
@@ -134,7 +134,7 @@ export async function fix(h: Host, root: string): Promise<FixOut> {
   const trusted = await trustFolder(h, deskDir(home))
   lines.push(trusted ? 'desk folder trusted (real path)' : '~/.claude.json does not parse: desk folder not trusted, accept the dialog once')
   lines.push(...(await guardParents(h).catch(() => [] as string[])))
-  // 1.0.43 (threadallow.ts): the narrow read-only allow rules into the settings.json of every live thread folder (a thread started before this version has none): merged, a user's own
+  // 1.0.43 (threadallow.ts): the narrow read-only allow rules into the settings.json of every live thread folder
   try {
     let wrote = 0
     let same = 0
@@ -173,7 +173,7 @@ export function checkReply(rows: string[], verbose: boolean): string {
   return [...fix, `${rest} other row(s) ${fix.length ? 'not shown' : 'ok: nothing to fix'}; verbose: true lists them`].join('\n')
 }
 
-// The worktree rows of a check, from the LAST background worktree analysis (jobwork.ts keeps them in the job's result): the check never runs git or du over the worktrees
+// The worktree rows of a check, from the LAST background worktree analysis (jobwork.ts keeps them in the job's result)
 async function worktreeRows(h: Host, heavy: boolean): Promise<string[]> {
   try {
     const j = await lastJob(h, 'worktrees')
@@ -242,7 +242,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   row(access, access ? 'desk can open files in ~/.lean-agent' : 'desk cannot open files in ~/.lean-agent (the app says "outside this session\'s folders"): ~/.lean-agent is missing from the desk settings permissions.additionalDirectories')
   const base = await deskBaselineRow(h).catch(() => null)
   if (base) row(base.ok, base.text)
-  // the desk's restart limit (1.0.33): the configured one, and what the model's real window makes of it (never more than 90% of the window)
+  // the desk's restart limit (1.0.33): the configured one, and what the model's real window makes of it
   row(true, await deskLimitText(h))
   // the desk's last compaction (deskcompact.ts): a veto or a failure is shown with its reason
   const cmp = await lastCompaction(h).catch(() => null)
@@ -269,7 +269,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   if (os && os.total > 0 && os.pct > OPUS_SHARE_FIX && os.now.length) row(false, `opus is ${Math.round(os.pct)}% of usage tokens: threads ${os.now.join(', ')} run on opus now (last 7 days, ${fmtTokens(os.tokens)} of ${fmtTokens(os.total)}; opus needs your approval at the desk, so start new work on sonnet)`)
   else if (os && os.total > 0 && os.pct > OPUS_SHARE_FIX) out.push(`note opus was ${Math.round(os.pct)}% of the last 7 days' usage tokens (${fmtTokens(os.tokens)} of ${fmtTokens(os.total)}); no thread runs on opus now (the desk or a worker used it, or a thread that is closed): nothing to fix`)
   else if (os && os.total > 0) out.push(`ok   opus is ${Math.round(os.pct)}% of the last 7 days' spend`)
-  // stale worktree registry entries, worktrees safe to prune, worktrees of closed threads: git per worktree, so only when asked for (o.heavy: lean_doctor check,
+  // stale worktree registry entries, worktrees safe to prune, worktrees of closed threads: git per worktree, so only when asked for
   if (sf ? sf.jobLine : jobHealth()) out.push(`note ${sf ? sf.jobLine : jobHealth()}`)
   out.push(...(await worktreeRows(h, o.heavy === true)), ...(await spaceRows(h)))
   out.push(...(await cleanupRows(h)))
@@ -293,7 +293,7 @@ export async function check(h: Host, root: string, o: { heavy?: boolean; session
   const wtp = await worktreeProjects(h).catch(() => [])
   if (wtp.length) for (const w of wtp) out.push(`FIX  project ${w.name} (${w.path}) is a git worktree${w.of ? ` of ${w.of}` : ''} (${w.why}), not a project: unregister it with lean_thread project-remove ${w.name} (no file is deleted)`)
   else out.push('ok   no project entry is a git worktree')
-  // the learned review checklist: 0.45 lessons not imported (FIX), else the store's size, last import and dropped lines (projects that have any)
+  // the learned review checklist: 0.45 lessons not imported (FIX), else the store's size, last import and dropped lines
   for (const name of Object.keys(asObj(await readJson<unknown>(h, `${leanDir(home)}/projects.json`, {}))).sort()) {
     for (const l of await lessonLines(h, name).catch(() => [] as string[])) {
       if (l.startsWith('WARN: ')) row(false, l.slice(6))
@@ -376,7 +376,7 @@ export async function guardParents(h: Host): Promise<string[]> {
   }
   const guard = `${threadsDir(home)}/CLAUDE.md`
   const have = await text(h, guard)
-  // written when absent (and the threads folder exists, or a stale file just left it), or when it is 1.0's own older text; a user's own file stays
+  // written when absent (and the threads folder exists, or a stale file just left it), or when it is 1.0's own older text
   if (have === null ? moved.length > 0 || (await h.fs.exists(threadsDir(home)).catch(() => false)) : have !== GUARD_TEXT && GENERATED.test(have.split('\n').slice(0, 3).join('\n'))) await atomicWrite(h, guard, GUARD_TEXT)
   return lines
 }
@@ -487,7 +487,7 @@ export async function tidyLegacy(h: Host, force = false): Promise<string[]> {
     lines.push(`0.45 leftovers moved to ${LEGACY}: ${moved.join(', ')}`)
     await writeJson(h, `${lean}/tidy.json`, { v: TIDY_VERSION, moved: [...(Array.isArray(done.moved) ? done.moved : []), ...moved] })
   }
-  // 0.45's review lessons (library/<project>/cards.json, review-learned.json): copied to legacy-0.45/lessons-<project>/ (originals stay) and
+  // 0.45's review lessons (library/<project>/cards.json, review-learned.json): copied to legacy-0.45/lessons-<project>/
   const les = await importLegacyLessons(h).catch(() => ({ lines: [] as string[], retry: true }))
   lines.push(...les.lines)
   const idx = await legacyIndex(h).catch(() => '')

@@ -331,7 +331,7 @@ function existsIn(h: Host, repo: Repo, dirs: Set<string>): Exists {
     let res: boolean | null = null
     if (k.kind === 'path') {
       const t = k.text.replace(/\/+$/, '')
-      // found at the repo root, beside the file that names it, or beside any folder above that file (a relative path as the folder's own docs write it)
+      // found at the repo root, beside the file that names it, or beside any folder above that file
       const near = (p: string) => { for (let d = dir; ; d = ownerDirOf(d)) { const q = d ? `${d}/${p}` : p; if (repo.set.has(q) || dirs.has(q)) return true; if (!d) return false } }
       if (GENERATED.test(t)) res = null
       else if (/[*?[{]/.test(t)) {
@@ -446,7 +446,7 @@ function dropEmptyHeadings(lines: string[]): string[] {
 // ---- the map of the repo's setup
 type Sec = { file: string; title: string; words: Set<string>; low: string }
 type Mapped = { entries: MapEntry[]; texts: Map<string, string>; lines: (Content & { file: string })[]; sections: Sec[] }
-// every CLAUDE.md, AGENTS.md and .claude/{rules,skills,agents,commands} file at any depth, the docs they link, docs/*.md and READMEs; the
+// every CLAUDE.md, AGENTS.md and .claude/{rules,skills,agents,commands} file at any depth, the docs they link, docs/*.md and READMEs
 async function readMap(h: Host, repo: Repo, claude: { path: string; text: string; paths: string[] }[], notes: string[]): Promise<Mapped> {
   const texts = new Map<string, string>(claude.map(c => [c.path, c.text]))
   const entries = new Map<string, MapEntry>()
@@ -482,7 +482,7 @@ async function readMap(h: Host, repo: Repo, claude: { path: string; text: string
   }
   return { entries: list, texts, lines, sections }
 }
-// is the line said in one SECTION of a doc or setup file, in other words? A pre-filter: all its names and numbers and most of its words are there
+// is the line said in one SECTION of a doc or setup file, in other words? A pre-filter
 function sectionCover(text: string, sections: Sec[]): Sec | null {
   const w = new Set(wordsOf(text))
   if (w.size < 4) return null
@@ -625,7 +625,7 @@ export async function buildPlan(h: Host, project: string, i: PlanIn = {}): Promi
   const stale = await staleOf(exists, team.map(t => ({ path: t.path, text: t.text })))
   const staleRemoved = new Set(stale.filter(s => s.action === 'remove').map(s => `${s.file}:${s.line}`))
 
-  // 6. repo lines said twice. `team` is ordered widest first, so the later file never loads in more sessions than the earlier one: the later
+  // 6. repo lines said twice. `team` is ordered widest first, so the later file never loads in more sessions than the earlier one
   const repoDups: RepoDup[] = []
   const contents = team.map(t => contentOf(t.text))
   const pools = contents.map(poolOf)
@@ -790,7 +790,7 @@ export async function prPlanTool(h: Host, project: string, i: PlanIn): Promise<{
   let stem = `${dir}/plan-${r.plan.date}`
   for (let n = 2; n < 1000 && (await h.fs.exists(`${stem}.json`)); n++) stem = `${dir}/plan-${r.plan.date}-${n}`
   const md = renderPlan(r.plan)
-  // 1.0.56: a plan made in a worktree on a `rules/<date>-<slug>` branch carries the signed rules-PR marker (rulesbranch.ts): that PR is a draft with no work item
+  // 1.0.56: a plan made in a worktree on a `rules/<date>-<slug>` branch carries the signed rules-PR marker (rulesbranch.ts)
   const wtBranch = i.repo ? await h.process.run(['git', '-C', i.repo, 'symbolic-ref', '--quiet', '--short', 'HEAD'], { timeoutMs: 15_000 }).then(x => (x.exitCode === 0 ? x.stdout.trim() : ''), () => '') : ''
   const marker = wtBranch ? await rulesMarker(h, project, wtBranch).catch(() => null) : null
   await atomicWrite(h, `${stem}.json`, JSON.stringify(marker ? { ...r.plan, rulesPr: marker } : r.plan, null, 2) + '\n')

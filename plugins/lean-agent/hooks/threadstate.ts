@@ -5,6 +5,8 @@ import { readJson, realPath, leanDir, threadsDir, appendJsonl, writeJson } from 
 import type { Host } from './state'
 import { syncRollup } from './ledger'
 import type { AgentRow } from './threads'
+import { keepRemotes, remoteNote } from './remotesessions'
+import type { Remote } from './remotesessions'
 
 // ---- the live word
 // working: the process is alive and the turn is going; idle: the process may be alive but the turn ended; gone: the session
@@ -41,7 +43,7 @@ export async function threadsConfig(h: Host, home: string): Promise<ThreadsConfi
 export const STALL_MINUTES = 10 // (1.0.28: was 20; a thread at 80% of its context limit is restarted at once instead, stall.ts)
 export const KEEPGOING_STALL_MINUTES = 5 // a thread under the keep-going standing order (continuepending.ts) is flagged this early
 export const stallFor = (minutes: number, t: { keepGoing?: unknown } | null | undefined): number => (t?.keepGoing === true ? Math.min(minutes, KEEPGOING_STALL_MINUTES) : minutes)
-// threads.idleAlertMinutes (1.0.31, default 10; 0 = off): a thread whose turn ended and that has reported nothing raises ONE desk notice after this long (stall.ts)
+// threads.idleAlertMinutes (1.0.31, default 10; 0 = off): a thread whose turn ended and that has reported nothing raises ONE desk notice after this long
 export const IDLE_ALERT_MINUTES = 10
 export async function stallConfig(h: Host, home: string): Promise<{ minutes: number; restart: boolean; idleAlertMinutes: number }> {
   const cfg = await readJson<{ threads?: { stallMinutes?: unknown; stallRestart?: unknown; idleAlertMinutes?: unknown } } | null>(h, `${leanDir(home)}/config.json`, null)
@@ -50,7 +52,7 @@ export async function stallConfig(h: Host, home: string): Promise<{ minutes: num
   return { minutes: Number.isFinite(m) && m > 0 ? m : STALL_MINUTES, restart: cfg?.threads?.stallRestart === true, idleAlertMinutes: typeof ia === 'number' && Number.isFinite(ia) && ia >= 0 ? ia : IDLE_ALERT_MINUTES }
 }
 // Idle with no report: the session's turn ended (word idle), it is not a keep-going thread (continuepending.ts has its own rule), and the desk inbox holds no report of
-// THIS session since its start, or its last word was a [working] progress report (nothing says it finished or is blocked). `lastAt`: its last activity.
+// THIS session since its start, or its last word was a [working] progress report (nothing says it finished or is blocked). `lastAt`
 export function idleNoReport(o: { word: Word | string | undefined; keepGoing?: boolean; lastAt: number | null | undefined; now: number; minutes: number; since: number; lastRec?: { ts: number; kind: string; state?: string } }): { ms: number; since: number } | null {
   if (o.word !== 'idle' || o.keepGoing === true || !(o.minutes > 0) || !o.lastAt || o.lastAt <= 0) return null
   const ms = o.now - o.lastAt
@@ -117,7 +119,7 @@ export const isStuck = (w: Word | string | undefined): boolean => w === 'stuck' 
 export type Truth = { word: Word; unread: number; oldestMs: number; text: string; stalledMs?: number; lastAt?: number }
 const hhmm = (ts: number) => new Date(ts).toTimeString().slice(0, 5)
 // waitingSince: the `since` of the thread's waiting.json (the question it asked); `waiting` is the word while no activity followed it (see above).
-// A session that waits on a PERMISSION prompt (waitingFor / blocked) stays `running`: that one is the user's to answer in the session itself.
+// A session that waits on a PERMISSION prompt (waitingFor / blocked) stays `running`
 export function truthOf(o: { threadState: string; finished?: boolean; row: AgentRow | undefined; queued: { ts: number }[]; now: number; stuckMinutes?: number; stallMinutes?: number; activityAt?: number | null; waitingSince?: number | null }): Truth {
   const unread = o.queued.length
   const oldestMs = unread ? Math.max(0, o.now - Math.min(...o.queued.map(m => Number(m.ts) || o.now))) : 0
@@ -216,7 +218,8 @@ export const wtsOf = (t: { wt?: string; oldWts?: string[] }): string[] => [t.wt 
 // 1.0.63: `claude rm` takes a session out of `claude agents` only; the app's sidebar is a list of its own (field 1.0.62)
 export const SIDEBAR = "The Claude app's sidebar may keep showing it; archive it there by hand"
 export const SIDEBARS = "The Claude app's sidebar may keep showing them; archive them there by hand"
-export const rmText = (n: number): string => n > 1 ? `${n} old sessions were removed from the background session list (\`claude agents\`); their conversations are kept. ${SIDEBARS}` : `the old session was removed from the background session list (\`claude agents\`); its conversation is kept. ${SIDEBAR}`
+// `side`: what is said about the sidebar (the recorded remote sessions, '' when the caller says it)
+export const rmText = (n: number, side = n > 1 ? SIDEBARS : SIDEBAR): string => `${n > 1 ? `${n} old sessions were removed from the background session list (\`claude agents\`); their conversations are kept.` : 'the old session was removed from the background session list (`claude agents`); its conversation is kept.'}${side ? ` ${side}` : ''}`
 export type RemoveOut = { removed: boolean; skipped?: string; refused?: string; gone?: boolean }
 // `current: ''` (close) removes the thread's own session on purpose
 export async function removeSession(h: Host, home: string, o: { id: string; sid: string; current: string; row: AgentRow | undefined; wts?: string[] }): Promise<RemoveOut> {
@@ -238,10 +241,12 @@ export async function removeSession(h: Host, home: string, o: { id: string; sid:
   await appendJsonl(h, `${threadsDir(home)}/${o.id}/history.jsonl`, { ts: await h.clock.now(), kind: 'rm-old', ok: out.removed, sid: o.sid, ...(out.removed ? {} : { why: out.refused ?? out.skipped }) }).catch(() => undefined)
   return out
 }
-// every superseded session still listed (not another thread's current one: `skip`): removed, or a line "<name> stays in the app's list: <why>"
-export async function cleanOld(h: Host, home: string, t: { id: string; sid: string; sids?: string[]; wt?: string; oldWts?: string[] }, rows: AgentRow[], skip?: Set<string>): Promise<{ removed: number; left: string[] }> {
+// every superseded session still listed (not another thread's current one: `skip`)
+export async function cleanOld(h: Host, home: string, t: { id: string; title?: string; sid: string; sids?: string[]; wt?: string; oldWts?: string[]; remotes?: Remote[] }, rows: AgentRow[], skip?: Set<string>): Promise<{ removed: number; left: string[]; side?: string }> {
   let removed = 0
   const left: string[] = []
+  // the remote ids first, while transcripts and job files are there (t is the caller's record: it saves it)
+  if (rows.some(a => a.sid && a.sid !== t.sid && t.sids?.includes(a.sid))) await keepRemotes(h, home, t)
   for (const sid of new Set(t.sids ?? [])) {
     if (typeof sid !== 'string' || !sid || sid === t.sid || skip?.has(sid)) continue
     const row = rows.find(a => a.sid === sid)
@@ -249,5 +254,5 @@ export async function cleanOld(h: Host, home: string, t: { id: string; sid: stri
     if (r.removed) removed++
     else if (!r.gone) left.push(`${(row?.name || sid.slice(0, 8)).slice(0, 40)} stays in the app's list: ${r.refused ? `claude rm refused: ${r.refused}` : r.skipped}`)
   }
-  return { removed, left }
+  return { removed, left, side: remoteNote(t.remotes?.filter(r => r.sid !== t.sid)) || undefined }
 }

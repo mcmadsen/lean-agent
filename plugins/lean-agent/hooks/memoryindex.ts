@@ -4,7 +4,7 @@
 //             compaction) and in the restart handover. Facts and decisions are NOT in it: they are found by words or reminded by relevance.
 //   relevant  on each prompt / task brief: a word match (token overlap) picks at most 3 items that are not in the index, at most config memory.relevantTokens (300),
 //             one "memory: ..." line; an item is reminded once per session; nothing when nothing matches.
-//   triggers  a rule with a trigger gets one line at that event (a commit, a finished step, a push, a PR opened) with its output path; at most one line per turn.
+//   triggers  a rule with a trigger gets one line at that event (a commit, a finished step, a push, a PR opened) with its output path
 import { homeDir, leanDir, readJson, writeJson } from './state'
 import type { Host } from './state'
 import type { Role } from './role'

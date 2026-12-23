@@ -12,7 +12,7 @@ export const OLD_DESK_EFFORT = 'high'
 export const DESK_EFFORT_CHANGED = `the desk's default effort is medium since 1.0.47 (it was high); \`lean_config set desk.effort high\` goes back`
 export const DESK_EFFORT_RUNNING = 'a running desk keeps its effort until the desk is restarted' // true for a settings file that still says high, not for an effort just set live
 export const THREAD_DEFAULT: Choice = { model: 'sonnet', effort: 'high' }
-// 1.0.48: a REVIEW thread only coordinates (prepare, the reviewer passes, merge): the reviewers it starts do the reading and keep their own effort (review.effort, reviewer.md), so the
+// 1.0.48: a REVIEW thread only coordinates (prepare, the reviewer passes, merge)
 export const REVIEW_THREAD_EFFORT = 'medium'
 export async function reviewThreadEffort(h: Host, home: string): Promise<string> {
   const c = await cfg(h, home, 'threads')

@@ -7,7 +7,7 @@ import { sha256 } from './sha'
 import { modelFamily } from './models'
 
 // level / mode / verdicts / counts are display data for the evidence a review thread's report carries (reviewevidence.ts); only project, sha
-// and green are signed. mode 'external': a review of someone else's branch or PR (reviewext.ts): never green, never counts for the push gate.
+// and green are signed. mode 'external': a review of someone else's branch or PR (reviewext.ts)
 export type ReviewEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' // 1.0.52: a review the user asked for can run above high (reviewask.ts)
 const efforts: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max']
 const AT_LEAST_HIGH: readonly string[] = ['high', 'xhigh', 'max']
@@ -126,11 +126,11 @@ export async function lightEffort(h: Host, project: string, sha: string): Promis
 export const lightText = (effort: string): string => `${LIGHT_TEXT} (reviewed at ${effort.replace(' on haiku', '')} effort${effort.endsWith(' on haiku') ? ' on haiku' : ''})`
 
 // The push gate's own question (1.0.47): a green record is not enough, the review must have run at HIGH effort (1.0.52: or xhigh / max) on sonnet or better (fable and opus count). null = no
-// green record (the gate says what it said before); ok = opens the gate; else the refusal text. A record without an effort (made before 1.0.47, …
+// green record (the gate says what it said before); ok = opens the gate; else the refusal text. A record without an effort
 export type PushReview = { ok: true; covers?: string; chain?: string[] /* a delta chain's shas, oldest first (push.ts checks each for a degraded mark) */ } | { ok: false; text: string }
 export const pushGateText = (ran: string, why = ''): string => `the push gate needs a review at high effort (sonnet or better); this one ran at ${ran}: run lean_review again with effort high${why}`
 // 1.0.50, the chain: a green record that starts at a sha (`from`, signed) is a DELTA review. The gate takes it only when the sha it starts at is itself covered, walking back
-// to a green WHOLE-range record (no `from`) of the same merge base, with no gap: every link's `from` is an ancestor of its sha, the merge base is an ancestor of every link, …
+// to a green WHOLE-range record (no `from`) of the same merge base, with no gap
 const MAX_CHAIN = 12
 async function linkOk(h: Host, project: string, sha: string): Promise<{ rec?: Review & { sig: string }; text?: string }> {
   if (!(await greenReview(h, project, sha))) return { text: `${sha.slice(0, 8)} has no green review record` }
@@ -138,7 +138,7 @@ async function linkOk(h: Host, project: string, sha: string): Promise<{ rec?: Re
   const key = await secret(h, false)
   if (!raw || !key) return { text: `${sha.slice(0, 8)} has no readable review record` }
   const sig = await signedEffort(key, project, sha, raw as Review & { sig: string })
-  // the signature covers the sha it was checked for, not the record's own `sha` field: the walk uses the argument, and a record that names another sha is no link
+  // the signature covers the sha it was checked for, not the record's own `sha` field
   if (raw.sha !== undefined && raw.sha !== sha) return { text: `${sha.slice(0, 8)} has a review record that names another commit (${String(raw.sha).slice(0, 8)})` }
   const rec = { ...raw, sha, effort: sig.effort, mb: sig.mb, from: sig.from } as Review & { sig: string } // an effort, range or start the signature does not cover is dropped (= unknown)
   const model = String(rec.model ?? '').toLowerCase()
@@ -180,7 +180,7 @@ export async function pushReview(h: Host, project: string, sha: string, dir?: st
 
 // ---- push approval: the user's yes for ONE sha, given in the desk (a thread has no tool that writes it) ----------------
 export const APPROVAL_TTL_MS = 2 * 60 * 60 * 1000
-// `branch`: the remote branch the user saw in the question; `override`: the user also said yes to a push without a green review; `asis` (1.0.54): the user chose "push as is" for a branch name that breaks the project's rule; `textAsis`: the same for the PR text (all signed)
+// `branch`: the remote branch the user saw in the question; `override`: the user also said yes to a push without a green review; `asis`
 export type Approval = { project: string; sha: string; thread: string; reason?: string; branch?: string; override?: boolean; asis?: boolean; textAsis?: boolean; degraded?: boolean /* 1.0.57: the user chose push in spite of a degraded review (reviewbrief.ts) */; ts: number; exp: number; sig: string }
 export const approvalFile = (home: string, project: string, sha: string) => `${leanDir(home)}/${project}/approvals/${sha}.json`
 const signApproval = async (key: string, project: string, sha: string, thread: string, exp: number, branch?: string, override?: boolean, asis?: boolean, textAsis?: boolean, degraded?: boolean): Promise<string> => {

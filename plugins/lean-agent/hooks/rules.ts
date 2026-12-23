@@ -32,7 +32,7 @@ export type Learn = { sha: string; areas: Record<string, Area> }
 
 export const projectDir = (home: string, project: string) => `${leanDir(home)}/${project}`
 const learnFile = (home: string, project: string) => `${projectDir(home, project)}/learn.json`
-// the adopted scripts whose rule line the size caps dropped at the last rebuild (rulelines.ts writes it, never silent: sync, check and doctor say it)
+// the adopted scripts whose rule line the size caps dropped at the last rebuild
 export const droppedFile = (home: string, project: string) => `${projectDir(home, project)}/scripts-dropped.json`
 // what the last rebuild recorded about the cap (rulelines.ts): the _project rule's size and its maximum, the config keys, the retire suggestion
 export type DropInfo = { chars: number; max: number; lines: number; maxLines: number; reserve: number; retire?: { name: string; uses: number; idleDays: number | null }[] }
@@ -716,7 +716,7 @@ export const looksMechanical = (text: string) => MECHANICAL.test(text)
 
 // What `stats` and `compare` may say about rule loading (rulesStats): `events` = loads recorded for this project; with none, loading is
 // UNVERIFIED (the log is absent or empty) and "never loaded" proves nothing; `never` lists the rules with no load, `neverConfirmed` only
-// those a recorded load came after (the log has an event from after the rule was written): the only ones `learn --trim` may be told about.
+// those a recorded load came after (the log has an event from after the rule was written)
 export type RulesStats = { loaded: Record<string, number>; never: string[]; neverConfirmed: string[]; events: number; verified: boolean; logRows: number; scriptCandidates: string[]; overCap: string[] }
 export const unverifiedLine = (project: string, s: Pick<RulesStats, 'logRows'>) => `no rule load has ever been recorded${s.logRows ? ` for ${project}` : ' (log absent)'}: loading unverified`
 

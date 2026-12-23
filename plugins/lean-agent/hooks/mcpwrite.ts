@@ -87,7 +87,7 @@ const openThread = async (h: Host, thread: string): Promise<boolean> => {
 }
 
 // ---- what the GUARD reads
-// The user's signed grant that covers this MCP write tool for this thread, else null. Verified (signature, expiry, thread still open) at every call.
+// The user's signed grant that covers this MCP write tool for this thread, else null. Verified
 export async function mcpUserWrite(h: Host, thread: string, tool: string): Promise<UserMcpWrite | null> {
   if (!threadOk(thread) || !isWriteTool(tool)) return null
   const raw = await h.store.get(GRANTS).catch(() => null)
@@ -155,7 +155,7 @@ export async function askMcpWrite(h: Host, thread: string, target: unknown, kind
 
 // ---- the answer
 type Q = { question?: unknown; options?: unknown; multiSelect?: unknown }
-// The desk's AskUserQuestion after the user answered it (the tool's own RESULT): an Allow for the CANONICAL question of one live offer signs the grant.
+// The desk's AskUserQuestion after the user answered it (the tool's own RESULT)
 export async function bindMcpAnswers(h: Host, questions: unknown, answers: unknown, tell?: (thread: string, text: string) => Promise<void>): Promise<string[]> {
   const qs: Q[] = Array.isArray(questions) ? (questions as Q[]) : []
   const given = answers && typeof answers === 'object' && !Array.isArray(answers) ? (answers as Record<string, unknown>) : null
@@ -239,7 +239,7 @@ export const dropMcpWriteGrants = async (h: Host, thread: string): Promise<unkno
   await clearGuardRefusal(h, thread)
   return revokeMcpWrite(h, { thread }, 'thread closed').catch(() => undefined)
 }
-// the user typed "stop writes" / "revoke" (or /lean-agent:revoke): a thread named (tN) loses its MCP grants, else all of them (a PR number only names a PR: not these). Recorded HUMAN prompts only.
+// the user typed "stop writes" / "revoke" (or /lean-agent:revoke): a thread named (tN) loses its MCP grants, else all of them
 export async function revokeMcpByWords(h: Host, text: string): Promise<number> {
   if (!revokeIn(text)) return 0
   const threads = [...new Set([...text.matchAll(/(?<![\w-])t\d{1,9}(?![\w-])/gi)].map(m => m[0].toLowerCase()))]

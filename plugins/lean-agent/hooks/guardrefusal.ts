@@ -34,7 +34,7 @@ export async function clearGuardRefusal(h: Host, thread: string): Promise<void> 
   if (idOk(thread)) await h.store.set(KEY(thread), null).catch(() => undefined)
 }
 
-// the guard's wording inside a report text (the worker and the thread quote it): the tool it names, so the server and tool can be read back
+// the guard's wording inside a report text (the worker and the thread quote it)
 const IN_TEXT = /lean-agent: (mcp__[^\s:;,()]+?__[^\s:;,()]+) (?:writes, and allow-mcp-write is not honoured|looks like a write tool)/
 export function guardRefusalIn(text: string): { server: string; tools: string[] } | null {
   const m = IN_TEXT.exec(text)

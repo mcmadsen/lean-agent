@@ -1,7 +1,7 @@
 // DUPLICATE-CREATE GUARD (1.0.41, remote-write-outcome-to-thread): a thread that did not get the outcome of its create asks for it again and makes a duplicate. A request of
 // `ado-workitem-create` / `gh-issue-create` whose title (normalised) is the title of a work item / issue the SAME thread created successfully in the last 24 h is refused BEFORE it
 // is shown or sent, with the id of the one that exists. The user's own typed words ("create another", "create a second one") lift it ONCE (the prompt is marked used).
-// Reads the request records (the executed ones carry their result line: deskactions.ts RequestExit.result); writes only the "used" mark of the typed words.
+// Reads the request records (the executed ones carry their result line: deskactions.ts RequestExit.result)
 import { recentPrompts } from './humanprompts'
 import type { Host } from './state'
 

@@ -89,7 +89,7 @@ const INTERP = /^(?:python[0-9.]*|node|nodejs|bash|sh|zsh|ruby|perl|deno|bun|tsx
 // the only flags allowed before {script} in a run line, by interpreter family (inline code and modules are never among them)
 const okFlag = (base: string, a: string) => (/^(?:ba|z)?sh$/.test(base) ? /^-[exu]+$/.test(a) : /^python/.test(base) ? /^-(?:u|B|O|OO|s|S|E|I|q)$/.test(a) : a === '--no-warnings')
 
-// the run line shows the command with {script} where the script's path goes: an interpreter first, plain words, <placeholders> for arguments
+// the run line shows the command with {script} where the script's path goes
 export function runProblem(run: string): string | null {
   if (!run) return 'run is required: the command with {script} where the script goes, e.g. `python3 {script} <input.jsonl>`'
   if (run.length > 300) return 'run is over 300 characters'
@@ -296,7 +296,7 @@ const verdictFor = (m: Meta): Audit | undefined => (m.status === 'adopted' && m.
 // started (an auditor call or an audit thread was seen for THIS text) and no verdict stored for it
 export const waitingForVerdict = (m: Meta): boolean => !!m.auditing && m.auditing.sha === subjectSha(m) && verdictFor(m)?.sha !== subjectSha(m)
 
-// An auditor Agent call just started (the thread's own call, seen by the mod) with the exact brief of a script: the mod now knows that an
+// An auditor Agent call just started (the thread's own call, seen by the mod) with the exact brief of a script
 export async function markAuditStarted(h: Host, by: string, prompt: string): Promise<boolean> {
   const want = String(prompt ?? '').trim()
   if (!want) return false
@@ -429,7 +429,7 @@ async function recordAudit(h: Host, by: string, reply: Reply, prompt: string, re
   const ev = await evaluate(h, f, pend, r, by, relay ? 'record-audit' : undefined)
   if ('out' in ev) return ev.out
   const { audit, j, now, changes, ts } = ev
-  // A verdict passed on by a tool call is the relaying model's word, not the engine's reply of a real auditor call: it is recorded, and even
+  // A verdict passed on by a tool call is the relaying model's word, not the engine's reply of a real auditor call
   const held = relay && j.verdict === 'adopt'
   const waits = ev.waits || held || ev.carried
   if (waits) audit.waits = true
@@ -532,7 +532,7 @@ export async function auditFromReply(h: Host, by: string, text: string, prompt: 
   }
 }
 
-// record-audit (a tool call by the audit thread, the thread that started the auditor, or the desk): the fields of a LEAN-AUDIT line from an
+// record-audit (a tool call by the audit thread, the thread that started the auditor, or the desk)
 async function recordAuditTool(h: Host, who: Who, i: any): Promise<Out> {
   const bool = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null)
   const verdict: Verdict | null = i?.verdict === 'adopt' || i?.verdict === 'adapt' || i?.verdict === 'reject' ? i.verdict : null
@@ -572,7 +572,7 @@ async function decide(h: Host, who: Who, i: any): Promise<Out> {
   let audit = pend ? pend.audit : f.meta.audit
   let fallback = ''
   if (!audit) {
-    // no verdict in the store (a background auditor's hand-back was never recorded): the audit thread's last report for this text may carry it
+    // no verdict in the store (a background auditor's hand-back was never recorded)
     const fb = await auditFromThreadReport(h, f, pend)
     if (fb) {
       const ev = await evaluate(h, f, pend, fb.reply, fb.thread, 'thread-report')
@@ -660,7 +660,7 @@ export function updateBrief(meta: Meta, dir: string, pend: Version): string {
   ].join('\n')
 }
 
-// The new text: a file the thread wrote (`path`) or exact `edits` [{find, replace}] on the current version (each `find` must occur once).
+// The new text: a file the thread wrote (`path`) or exact `edits` [{find, replace}] on the current version
 async function newText(h: Host, i: any, base: string): Promise<string | Out> {
   if (str(i.path)) {
     const path = str(i.path)
@@ -1052,7 +1052,7 @@ export async function takeNudges(h: Host): Promise<string | null> {
   return out.length ? out.join('\n') : null
 }
 
-// ONE line, once per thread and session, at its first prompt: the adopted scripts it may run (the thread's folder is not a checkout, so the
+// ONE line, once per thread and session, at its first prompt: the adopted scripts it may run
 const told = new Set<string>()
 const nothing = new Set<string>()
 export async function scriptsLine(h: Host, thread: string): Promise<string | null> {
@@ -1148,7 +1148,7 @@ export async function noteUse(h: Host, cmd: string, thread: string, failed = fal
   return notes.length ? notes.join('\n') : null
 }
 
-// lean_run ran `cmd` (the thread's normal path: its own Bash refuses test and build commands): an adopted script in it counts exactly as a
+// lean_run ran `cmd` (the thread's normal path: its own Bash refuses test and build commands)
 export function runFailure(h: Host, cmd: string, exit: number): Promise<boolean> {
   return (async () => {
     const segs = cmd.split(SEG).map(s => s.trim()).filter(Boolean)

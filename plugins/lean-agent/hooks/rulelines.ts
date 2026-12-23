@@ -7,7 +7,7 @@
 // "N more scripts" pointer. `_project` also carries, once,
 // the line that says to prefer scripts over model work.
 // 1.0.59: the lines are RANKED before the caps cut: pinned (config scripts.pinned) first, then the most used, the most recently used, the
-// name; the reserve above _project's soft cap is config scripts.ruleChars; what is dropped is recorded with the cap and a retire suggestion.
+// name; the reserve above _project's soft cap is config scripts.ruleChars
 import { atomicWrite, homeDir, leanDir, readJson, readJsonl } from './state'
 import type { Host } from './state'
 import { cfgRaw } from './budgetcfg'

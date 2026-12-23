@@ -1,6 +1,6 @@
 // 1.0.67: a Check PR / Check / Check PRs PRESS reports to the DESK (docs/pane.md): ONE text per press, built here by script in the job (jobwork.ts), queued in the mod
 // store by the desk's job timer (bgjob.ts jobTick) and submitted as a prompt once the desk is idle, or added to its next prompt. A check the button did not start sends none.
-// Forge text (titles, check names, reasons) is quoted as data: q(). No comment body and no log line is ever in it. harnesstext.ts knows the first words as mod text.
+// Forge text (titles, check names, reasons) is quoted as data: q(). No comment body and no log line is ever in it
 import type { Host } from './state'
 import type { PrSnap } from './prcheck'
 import type { MyPr } from './myprs'

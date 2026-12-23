@@ -2,7 +2,7 @@
 // passes and their findings into its own context and passed its cap. Now `lean_review prepare` on a diff of more than 300 changed files (generated
 // files excluded) or 20000 changed lines returns COUNTS ONLY and a script-built partition into at most 6 areas (by folder, balanced by changed
 // lines); the thread reviews one area per pass (`scope: "area-N"` on prepare and record), each area's record is a record that is never green, and its
-// final report lists the area verdicts. The partition is a pure function of the diff, so record rebuilds the same one. Data and scripts only.
+// final report lists the area verdicts. The partition is a pure function of the diff, so record rebuilds the same one
 import { perFileStats } from './reviewprep'
 import type { Prep } from './reviewprep'
 import { isTestPath } from './reviewprep'
@@ -13,7 +13,7 @@ export const BIG_FILES = 300
 export const BIG_LINES = 20_000
 export const MAX_AREAS = 6
 // What one reviewer pass can READ (1.0.33). Field: a review of an 875 KB diff read about a tenth of it within the reviewer's 16 tool calls, then the tool refused green. About 5.5 KB a call
-// (the chunks a reviewer reads, with the lists and the checks it makes in between) is that measure. The areas are split FURTHER by script when the diff is bigger than MAX_AREAS passes can read.
+// (the chunks a reviewer reads, with the lists and the checks it makes in between) is that measure
 export const BYTES_PER_CALL = 5_500
 export const MAX_AREAS_HARD = 24
 export const passBytes = (steps = REVIEWER_STEPS): number => steps * BYTES_PER_CALL
@@ -106,7 +106,7 @@ export function keepSections(diff: string, keep: (path: string) => boolean): str
   const parts = diff.split(/^(?=diff --git )/m)
   return parts.filter(p => { const m = /^diff --git a\/.+? b\/(.+)$/m.exec(p); return !m || keep(m[1]!) }).join('')
 }
-// what the thread is told about each area's size against one pass (1.0.33): the areas are balanced by changed lines, so an area full of long lines can still be over a pass
+// what the thread is told about each area's size against one pass (1.0.33)
 export function areasCoverage(diff: string, areas: Area[]): string {
   const sizes = areas.map(a => ({ name: a.name, bytes: keepSections(diff, p => inArea(p, a, areas)).length }))
   const over = sizes.filter(s => s.bytes > passBytes())

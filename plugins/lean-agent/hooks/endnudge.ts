@@ -116,7 +116,7 @@ export async function endedCount(h: Host, days = 7): Promise<number> {
   }
   return n
 }
-// (1.0.33) open threads whose last turns ended with no tool call twice or more in a row, each with its reason line (turnreason.ts): a FIX row, the doctor says why
+// (1.0.33) open threads whose last turns ended with no tool call twice or more in a row, each with its reason line (turnreason.ts)
 export async function endedAtOnceRows(h: Host): Promise<string[]> {
   const home = await homeDir(h)
   const out: string[] = []
@@ -135,7 +135,7 @@ export const doctorRow = async (h: Host): Promise<string> => {
 }
 
 // ---- desk side: is the alert due?
-// idle for `minutes` since the turn end, still no final report since the first unreported end, waits for nothing (waitevent.ts), same session, open thread
+// idle for `minutes` since the turn end, still no final report since the first unreported end, waits for nothing
 export async function endDue(h: Host, home: string, t: { id: string; state?: string; sid?: string; finished?: unknown }, o: { word: string | undefined; now: number; minutes: number; recs: DeskRec[] }): Promise<{ ms: number; rec: EndRec } | null> {
   if (o.word !== 'idle' || !(o.minutes > 0) || t.state !== 'open' || !t.sid || t.finished || !(await endNudgeOn(h, home))) return null
   const rec = await readEnd(h, home, t.id)
@@ -146,7 +146,7 @@ export async function endDue(h: Host, home: string, t: { id: string; state?: str
 }
 // the pane chip (1.0.32): "idle, no report 12 min"
 export const noReportChip = (ms: number): string => `idle, no report ${mins(ms)} min`
-// the 1.0.31 idle alert's condition as ms (threadstate.ts idleNoReport), for the pane: a thread that waits for something (waitevent.ts) is not flagged
+// the 1.0.31 idle alert's condition as ms (threadstate.ts idleNoReport), for the pane: a thread that waits for something
 export async function idleNoReportMs(h: Host, home: string, t: { id: string; keepGoing?: unknown; lastWake?: unknown; created?: unknown }, o: { word: string | undefined; lastAt: number | null; now: number; minutes: number; lastRec?: { ts: number; kind: string; state?: string } }): Promise<number | null> {
   const idle = idleNoReport({ word: o.word, keepGoing: t.keepGoing === true, lastAt: o.lastAt, now: o.now, minutes: o.minutes, since: Math.max(Number(t.lastWake) || 0, Number(t.created) || 0), lastRec: o.lastRec })
   return idle && !(await waitingOn(h, home, t.id)) ? idle.ms : null
@@ -156,7 +156,7 @@ export async function markAlerted(h: Host, home: string, id: string, rec: EndRec
   const cur = await readEnd(h, home, id)
   if (cur && cur.first === rec.first && cur.sid === rec.sid) await writeJson(h, endFile(home, id), { ...cur, alerted: now }).catch(() => undefined)
 }
-// the stuck alert of continuepending.ts is the spell's one alert: the end record (if any) is marked alerted so stall.ts says nothing more
+// the stuck alert of continuepending.ts is the spell's one alert: the end record
 export async function markEndAlerted(h: Host, home: string, id: string, now: number): Promise<void> {
   const cur = await readEnd(h, home, id)
   if (cur) await markAlerted(h, home, id, cur, now)

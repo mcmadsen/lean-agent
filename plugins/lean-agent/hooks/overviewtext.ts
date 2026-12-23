@@ -1,5 +1,5 @@
 // 1.0.48 overview-command (capability overview-command). `lean_thread overview` / /lean-agent:overview: what the desk pane displays, as plain markdown tables in chat.
-// The text is BUILT BY THE MOD, never by a model turn: a pure function of the SAME view model the pane reads (view.ts loadViewCached) plus the two things the pane reads beside it
+// The text is BUILT BY THE MOD, never by a model turn: a pure function of the SAME view model the pane reads
 import { LIGHT_TEXT, OVER_PCT, stateOf } from './view'
 import type { ClosedRow, NeedRow, NoticeRow, ThreadRow, View } from './view'
 import { fmtTokens, headerText } from './formatusage'
@@ -36,7 +36,7 @@ const section = (title: string, body: string): string => `### ${title}\n${body |
 const utc = (ms: number): string => `${new Date(ms).toISOString().slice(11, 16)} UTC`
 const stripHost = (scope: string): string => scope.replace(/^(Azure DevOps|GitHub) /, '')
 
-// a thread's row: every column is one function of the pane's ThreadRow, so a field added to the row (a PR link, a check) is one more entry here
+// a thread's row: every column is one function of the pane's ThreadRow, so a field added to the row
 export const THREAD_COLS: { head: string; max?: number; cell: (t: ThreadRow, needs: NeedRow[]) => string }[] = [
   { head: 'id', cell: t => t.id },
   { head: 'title', cell: t => t.title },

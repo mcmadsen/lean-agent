@@ -11,13 +11,14 @@
 //    only after the handover was saved and only from a different (the new) session; a row that is working is never stopped (the next desk
 //    turn tries again, 3 tries in all, then the reminder stays); a failure is logged, never thrown, and the reminder stays. closedAt / how
 //    are recorded so it happens once. A stopped or removed desk is not mentioned again; one that is stopped but still listed gets one quiet line.
-// Never --discard-unpushed / --force-remove-worktree, never the new desk, never a thread. The mod never kills the Claude app and never restarts a service.
+// Never --discard-unpushed / --force-remove-worktree, never the new desk, never a thread
 import { homeDir, leanDir, readJson, realPath, writeJson, deskDir } from './state'
 import type { Host } from './state'
 import { deskState } from './delivery'
 import { setNotice } from './notices'
 import { isWorking, listAgents } from './threads'
 import type { AgentRow } from './threads'
+import { remotesOf } from './remotesessions'
 
 export const NOTICE_KEY = 'old-desk'
 export const UNLISTED_MS = 24 * 3_600_000 // an old desk the listing never shows: the reminder ends this long after the restart
@@ -28,6 +29,7 @@ const LOG_MAX = 10
 export type OldDesk = {
   sid: string
   title: string
+  remote?: boolean // Remote Control registered it: the app keeps its row whatever claude stop / rm do
   restartedAt: number
   newSid?: string // the desk session that took over (the one the reminders are for)
   seen?: number // ms the listing last showed the old id as an active row
@@ -96,6 +98,7 @@ export async function recordOldDesk(h: Host, sid: string, title = ''): Promise<b
   if (!SID.test(sid)) return false
   try {
     const rec: OldDesk = { sid, title: flat(title, 80), restartedAt: await h.clock.now(), handover: true } // (only called once the handover was written)
+    if ((await remotesOf(h, await homeDir(h), [sid]).catch(() => [])).length) rec.remote = true
     await logLine(h, rec, 'restart desk: this desk session is recorded as the old desk')
     await writeJson(h, file(await homeDir(h)), rec)
     await setNotice(h, NOTICE_KEY, null) // a notice about an earlier restart ends with the new record
@@ -107,11 +110,11 @@ export async function recordOldDesk(h: Host, sid: string, title = ''): Promise<b
 
 const shortId = (sid: string) => sid.slice(0, 8)
 const who = (r: OldDesk) => `${r.title ? `'${r.title}' ` : ''}(${shortId(r.sid)})`
-const HOW = 'archive it in the Claude app (right-click it in the session list, Archive)'
+const how = (r: OldDesk) => `archive it in the Claude app (right-click it in the session list, Archive)${r.remote ? '; it is a Remote Control session too, the likely reason the app keeps showing it' : ''}`
 export const reminder = (r: OldDesk, listed: boolean): string =>
   listed
-    ? `the old desk session ${who(r)} is still open in the Claude app: ${HOW}`
-    : `the old desk session ${who(r)} is not in \`claude agents\` (a desktop session usually is not), so the mod cannot tell whether it is archived: ${HOW}, if you have not. This reminder stops 24 h after the restart, or when dismissed (lean_doctor dismiss-old-desk)`
+    ? `the old desk session ${who(r)} is still open in the Claude app: ${how(r)}`
+    : `the old desk session ${who(r)} is not in \`claude agents\` (a desktop session usually is not), so the mod cannot tell whether it is archived: ${how(r)}, if you have not. This reminder stops 24 h after the restart, or when dismissed (lean_doctor dismiss-old-desk)`
 
 // ---- desk.closeOld: stop (and remove) the old desk when it is a background session
 // the exact recorded id as a background row that runs in the desk folder (rm also removes a worktree the session was started in): a desktop
@@ -239,7 +242,7 @@ export async function oldDeskStep(h: Host, sid: string, phase: 'start' | 'turn')
       }
     }
     if (rec.quiet) {
-      const line = `the old desk session ${who(rec)} is ${QUIET}`
+      const line = `the old desk session ${who(rec)} is ${QUIET}${rec.remote ? ' (Remote Control registered it, the likely reason its row stays)' : ''}`
       await save(h, rec)
       await setNotice(h, NOTICE_KEY, `lean-agent: ${line}`)
       if (phase === 'start') skipTurn = true
@@ -252,7 +255,7 @@ export async function oldDeskStep(h: Host, sid: string, phase: 'start' | 'turn')
     }
     rec.said = (rec.said ?? 0) + 1
     await save(h, rec)
-    await setNotice(h, NOTICE_KEY, `lean-agent: the old desk session ${who(rec)} is not archived: ${HOW}${rec.seen ? '' : '; the mod cannot see whether you did (dismiss: lean_doctor)'}`)
+    await setNotice(h, NOTICE_KEY, `lean-agent: the old desk session ${who(rec)} is not archived: ${how(rec)}${rec.seen ? '' : '; the mod cannot see whether you did (dismiss: lean_doctor)'}`)
     if (phase === 'start') skipTurn = true
     return text
   } catch {
@@ -283,7 +286,7 @@ export async function oldDeskRows(h: Host): Promise<string[]> {
   const out: string[] = []
   // what desk.closeOld did (info rows, never an error): the user sees why there is no reminder
   if (rec.closedAt && rec.how) out.push(`note old desk: ${rec.how === 'remove' ? 'removed' : 'stopped'} (desk.closeOld ${rec.how})`)
-  if (!rec.done && !rec.dismissed && !rec.closedAt) out.push(`note old desk session ${who(rec)}, replaced at ${at} UTC, is not known to be archived: ${HOW}; ${rec.seen ? 'the last listing showed it as an active row' : 'it never appeared in `claude agents --json --all`, so the mod cannot tell: the reminder ends 24 h after the restart, or run lean_doctor dismiss-old-desk'}`)
+  if (!rec.done && !rec.dismissed && !rec.closedAt) out.push(`note old desk session ${who(rec)}, replaced at ${at} UTC, is not known to be archived: ${how(rec)}; ${rec.seen ? 'the last listing showed it as an active row' : 'it never appeared in `claude agents --json --all`, so the mod cannot tell: the reminder ends 24 h after the restart, or run lean_doctor dismiss-old-desk'}`)
   // never in the listing: a desktop session the mod can neither see nor close (the row above is today's reminder text)
   if (!rec.closedAt && !rec.done && !rec.dismissed && !rec.seen && rec.handover) out.push('note old desk: desktop session, archive it in the app')
   if (rec.rm && !(rec.rm.ok && rec.how === 'remove')) out.push(`note claude rm of the old desk at ${new Date(rec.rm.at).toISOString().slice(0, 16).replace('T', ' ')} UTC: ${rec.rm.ok ? 'removed from the list' : `failed: ${rec.rm.text}`}`)

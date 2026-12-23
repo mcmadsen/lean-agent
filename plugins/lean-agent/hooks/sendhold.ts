@@ -7,7 +7,7 @@
 //   (b) HOLD WINDOW: a covered request that carries TEXT (a reply, a comment: params.body) waits `actions.holdSeconds` (default 30; 0 = at once). The exact text is shown
 //       to the desk (a line in its next context) and in the pane with Send now / Cancel and the countdown; `lean_thread action-cancel <id>` cancels. When the window
 //       ends (holdsTick, the desk's timer) the request goes through the same covered path as before (the hook then lets it pass). Status-only kinds (no text) are not held.
-// A held send is never sent for a thread that is no longer open when the window ends. Nothing here sends: the executor stays approveAction.
+// A held send is never sent for a thread that is no longer open when the window ends. Nothing here sends
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { recentPrompts } from './humanprompts'
@@ -48,7 +48,7 @@ async function note(h: Host, text: string): Promise<void> {
   await h.store.set(NOTES, [...(Array.isArray(v) ? v : []).filter((x: unknown) => typeof x === 'string'), text].slice(-5))
 }
 
-// when the desk last delivered anything to the thread: its direct sends and inbox reads (delivered-at.json), its last wake or start, its creation
+// when the desk last delivered anything to the thread: its direct sends and inbox reads
 export const deliveredFile = (home: string, id: string) => `${threadsDir(home)}/${id}/delivered-at.json`
 export async function lastDelivered(h: Host, home: string, t: { id: string; lastWake?: number; created?: number }): Promise<number> {
   const d = await readJson<{ at?: number } | null>(h, deliveredFile(home, t.id), null)
@@ -100,7 +100,7 @@ async function newer(h: Host, home: string, thread: string, now: number, floor: 
 }
 
 // ---- the desk's timer: a window that ended
-// `sent` (1.0.50): the request already went out (the user's Approve, approve-action): its hold is dropped silently, never reported as "not sent"
+// `sent` (1.0.50): the request already went out (the user's Approve, approve-action)
 export type HoldDeps = { run: (id: string) => Promise<HoldResult | null>; tell: (thread: string, text: string) => Promise<void>; sent?: (id: string) => Promise<boolean> }
 export type HoldNotice = { id: string; text: string }
 let ticking = false
@@ -166,7 +166,7 @@ export async function cancelHeld(h: Host, id: string, tell?: (thread: string, te
   if (tell) await tell(x.thread, cancelNotice(id, x.kind, by)).catch(() => undefined)
   return { ok: true, text: `cancelled ${id}: nothing was sent${tell ? `; ${x.thread} was told (${by.who === 'desk' ? 'by the desk' : 'by the user'})` : ''}; the request stays pending for the user's own answer` }
 }
-// `lean_thread action-cancel <id> on: true`: the desk needs longer to check a batch: the window grows by one hold length, ONCE per request (never past 600 s from now)
+// `lean_thread action-cancel <id> on: true`: the desk needs longer to check a batch
 export async function extendHeld(h: Host, id: string): Promise<{ ok: boolean; text: string }> {
   const all = await holds(h)
   const x = all.find(v => v.id === id)

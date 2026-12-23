@@ -65,7 +65,7 @@ export async function gitBranchAtState(h: Host, thread: string, g: GitBranchAt):
     if (common.code !== 0 || (await realPath(h, common.out)) !== (await realPath(h, `${mine.repo.replace(/\/+$/, '')}/.git`))) return { error: `action git-branch-at: ${g.dir} is not a worktree of the repository it was registered for (${mine.repo}): nothing was shown to the user` }
   }
   if (g.checkout) {
-    // a checkout runs git's clean / smudge filters: a configured filter is code the thread could have set up, so the desk does not switch then (checkout: false still works)
+    // a checkout runs git's clean / smudge filters: a configured filter is code the thread could have set up, so the desk does not switch then
     const f = await git(h, g.dir, 'config', '--get-regexp', '^filter\\..*\\.(smudge|clean|process)$')
     if (f.code !== 1) return { error: `action git-branch-at: ${f.code === 0 ? 'this repository configures a git filter (smudge / clean)' : 'git config could not be read'}: the desk does not switch the checkout then; ask with checkout: false, or nothing was shown to the user` }
   }

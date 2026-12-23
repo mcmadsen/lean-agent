@@ -1,4 +1,4 @@
-// Sends what the approve-all window covers (approveall.ts), through the SAME executor as a user's Approve (deskactions.ts claimAndSend -> approveAction). No model turn.
+// Sends what the approve-all window covers (approveall.ts), through the SAME executor as a user's Approve
 import { homeDir, leanDir, readJson, readJsonl, threadsDir } from './state'
 import type { Host } from './state'
 import { DESK_THREAD, claimAndSend, logHistory, rows, runStanding, sound } from './deskactions'
@@ -10,7 +10,7 @@ import { newerPrompt } from './sendhold'
 import { setWindowRunner } from './workitemflow'
 
 type Ran = { sent: boolean; line: string; outcome?: string; final?: boolean /* tried or held: no other approval is looked at */ }
-// a request that was just made. null = the window does not reach it; {sent: false} = reached, but a guard rail stops it (the line says why)
+// a request that was just made. null = the window does not reach it; {sent: false} = reached, but a guard rail stops it
 export async function runApproveAll(h: Host, id: string, inline = false): Promise<Ran | null> {
   const w = await liveWindow(h)
   if (!w) return null
@@ -40,7 +40,7 @@ export async function runApproveAll(h: Host, id: string, inline = false): Promis
 }
 setWindowRunner(runApproveAll) // the requests the mod itself builds (workitemflow.ts)
 
-// every approval that may send a request without a question, in order. A refusal of the window ends nothing: its reason is said only when none of them sends
+// every approval that may send a request without a question, in order. A refusal of the window ends nothing
 export async function runCovered(h: Host, id: string, inline = false): Promise<Ran | null> {
   const win = await runApproveAll(h, id, inline).catch(() => null)
   if (win?.sent || win?.final) return win

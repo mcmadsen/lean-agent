@@ -71,7 +71,7 @@ const ownThreadsOf = async (h: Host, nums: string[]): Promise<string[]> => (awai
 // and after a newer PR of the thread; a revoke takes the thread's lines away with the default (a revoke of a thread that owns nothing now still clears its stale lines: the count of "Revoke all
 // approvals" (revokeall.ts) lists each of those lines, so a line that stays would be an approval that cannot be revoked)
 export const ownLinePrefix = (thread?: string): string => (thread ? `ownpr_${thread}_` : 'ownpr_')
-// 1.0.47: ONE write for many threads (revokeall.ts: the lines of 33 threads are 33 entries): the default of each is taken back and their lines go
+// 1.0.47: ONE write for many threads (revokeall.ts: the lines of 33 threads are 33 entries)
 export async function revokeOwnThreads(h: Host, threads: string[]): Promise<void> {
   const ok = [...new Set(threads.filter(threadOk))]
   if (!ok.length) return
@@ -136,7 +136,7 @@ const num = (v: unknown): number | null => {
   return typeof n === 'number' && Number.isInteger(n) && n > 0 && n < 1e9 ? n : null
 }
 // a URL of a PR or a work item: the number at its end names the target, the rest identifies the forge, org, project and repository (an Azure DevOps URL may
-// carry the GUIDs of the project and the repository instead of their names: resolveRef reads them against the thread's own project remote)
+// carry the GUIDs of the project and the repository instead of their names
 export type ForgeRef = { host: 'github' | 'azure'; org: string; project: string; repo: string; type: 'pr' | 'workitem'; n: number }
 export function parseForgeUrl(u: string): ForgeRef | null {
   const s = u.trim().replace(/[)>.,;]+$/, '')
@@ -247,13 +247,13 @@ export async function resolveTarget(h: Host, thread: string, t: unknown): Promis
 const URLS = /https?:\/\/[^\s<>"']+/g
 const tokenRe = (n: number) => new RegExp(`(?<!\\d)(?<!\\d[.,])${n}(?!\\d)(?![.,]\\d)`, 'g')
 const OWN: Record<Target['type'], RegExp> = { pr: /(?:\bpr|\bpull(?:\s*request)?|!)\s*#?\s*$/i, workitem: /(?:work\s*item|\bwi|\bticket|\btask|\bbug|\bstory)\s*#?\s*$/i }
-// `scopes`: the URLs of the text, each already resolved against the thread's remote (a GUID URL names the project by name only after that)
+// `scopes`: the URLs of the text, each already resolved against the thread's remote
 export function namesTarget(text: string, target: Target, remoteScope: string | null, scopes?: Map<string, string>): boolean {
   for (const u of text.match(URLS) ?? []) {
     const sc = scopes?.get(u) ?? scopeOfUrl(u)?.scope
     if (sc && lc(sc) === lc(target.scope)) return true
   }
-  // a number alone names the target only when the target is the one of the thread's own project remote (a URL to another repo needs its own URL in the words)
+  // a number alone names the target only when the target is the one of the thread's own project remote
   if (target.url && !(remoteScope && lc(remoteScope) === lc(target.scope))) return false
   const other = OWN[target.type === 'pr' ? 'workitem' : 'pr']
   const own = OWN[target.type]
@@ -289,7 +289,7 @@ export function sessionRequest(s: string): boolean {
 }
 // The named-PR path (the words name the PR): instructionIn's table stays as it was for what the USER asks, but quoted or pasted text and a sentence whose actor is somebody else
 // ("Maria said she will update the description of PR 42 later", "the reviewer asked: please add a comment on PR 42", "Reviewer: please ...") are taken out first, and
-// the session-request form (sessionRequest) counts as a request as well. A sentence that opens with a verb, please, can you, I / we / you is the user's own.
+// the session-request form (sessionRequest) counts as a request as well
 const LEAD_WORDS = new Set(['i', 'we', 'you', 'let', "let's", 'lets', 'please', 'pls', 'can', 'could', 'would', 'will', 'ok', 'okay', 'so', 'now', 'then', 'and', 'also', 'next', 'well', 'yes', 'go', 'thanks', 'thank', 'hey', 'hi', 'allow', 'approve', 'approved', 'permit', ...VERBS.map(v => v.split(' ')[0]!)])
 const REPORTED = /(?<![\w'-])(will|would|'ll|said|says|asked|asks|wants?|wanted|plans?|planned|going\s+to|suggested|suggests|wrote|requested|mentioned|thinks?|thought|promised|should|might)(?![\w-])|'ll\b/i
 const LABELLED = /^(?!pr\b|pull\b|work\b|wi\b|ticket\b|task\b|#|https?)[\w .'-]{1,30}:\s/i
@@ -321,7 +321,7 @@ export async function allowWrites(h: Host, thread: string, target: unknown, kind
   const res = await resolveTarget(h, thread, target)
   if (!res.ok) return { ok: false, text: res.text }
   const { target: tg } = res
-  // 1.0.50: the PR the thread owns (it was started for it, opened it, or the user allowed it before): its scope text, the same text targetOf makes
+  // 1.0.50: the PR the thread owns (it was started for it, opened it, or the user allowed it before)
   const op = t.pr
   const ownScope = op && typeof op === 'object' && op.how !== 'you started a review for it' && Number.isInteger(op.id) ? (op.host === 'azure' ? `Azure DevOps PR ${op.org}/${op.project}/${op.repo}#${op.id}` : op.host === 'github' ? `GitHub PR ${op.org}/${op.repo}#${op.id}` : '') : ''
   const isOwn = tg.type === 'pr' && !tg.create && !!ownScope && lc(ownScope) === lc(tg.scope)
@@ -337,7 +337,7 @@ export async function allowWrites(h: Host, thread: string, target: unknown, kind
   const label = tg.scope.replace(/^(Azure DevOps|GitHub) /, '')
   const remoteScope = res.viaRemote ? tg.scope : await remoteScopeOf(h, thread, tg)
   const prompts = await recentPrompts(h)
-  // the URLs the user wrote that carry the number of this target: each resolved against the thread's remote (a GUID URL names its project by name only after that)
+  // the URLs the user wrote that carry the number of this target: each resolved against the thread's remote
   const scopes = new Map<string, string>()
   for (const p of prompts.slice(-8)) {
     for (const u of (p.text.match(URLS) ?? []).slice(0, 4)) {
@@ -404,7 +404,7 @@ async function refusalText(h: Host, thread: string, tg: Target, label: string, p
 // `lean_thread allow-ask` (or a refused allow-writes) stores a SIGNED pending offer with the exact scope and kinds and returns its canonical question. The user's
 // answer is read by the mod from the dialog result (bindOfferAnswers, only the desk's AskUserQuestion hook calls it), exactly like an action approval: the
 // question text and option labels must be the canonical ones, and the typed-approval table (writeinstr.ts typedApproval) applies. An Allow creates the same
-// grant as the user's words (same scope, 24 h, cap, Revoke), with the history line "by the user in a dialog". Nothing a model sends creates one.
+// grant as the user's words (same scope, 24 h, cap, Revoke), with the history line "by the user in a dialog"
 const OFFERS = 'action.writes.offers'
 export const OFFER_TTL_MS = 2 * 60 * 60 * 1000
 export const OFFER_LABELS = ['Allow', 'Not now'] as const
@@ -611,7 +611,7 @@ function statusCovered(g: WGrant, it: Item): boolean {
   return true
 }
 
-// The words a human-choice grant rests on, with WHERE the choice was made (1.0.31): the audit below tells the three apart and checks each against the answer record
+// The words a human-choice grant rests on, with WHERE the choice was made (1.0.31)
 const humanQuote = (label: string, req: string, via: Via): string =>
   `${via.how === 'pane' ? `you pressed "${label}" in the pane` : via.how === 'dialog' ? `you chose "${label}" in the desk's dialog` : `you typed "${(via.words ?? '').slice(0, 60)}" in the desk's dialog`} on request ${req}`
 // The dialog's fourth choice for every kind but a thread status (deskactions.ts answerAction calls this through setHumanGrantWriter, only after the human pressed it):
@@ -646,7 +646,7 @@ setBudgetReader(async (h, thread) => {
 })
 
 // a request that was just made: when the user's written instruction covers it, the mod sends it at once (the same executor). null: the user is asked
-// `inline` (1.0.41): the thread's own call waits for it: the outcome rides in the return (`outcome`), no message goes (deskactions.ts approveAction)
+// `inline` (1.0.41): the thread's own call waits for it: the outcome rides in the return (`outcome`), no message goes
 export async function runGranted(h: Host, id: string, inline = false): Promise<{ sent: boolean; line: string; outcome?: string } | null> {
   const r = (await rows(h)).find(x => x.id === id)
   if (!r) return null
@@ -735,7 +735,7 @@ export async function revokeWrites(h: Host, by: { id?: string; thread?: string; 
 export const revokeButton = (h: Host, id: string) => revokeWrites(h, { id })
 // 1.0.31: a written approval of the dialog's / pane's 24 h choice must rest on that press: the request it names must have a signed Approve of yours on record that came from the
 // place the quote says. One that does not is flagged ("recorded without your choice"), revoked and kept as evidence (flagGrant: the FIX row). Approvals of your own written
-// words or of an Allow offer are not judged here; a quote of the old form (no place named) is judged only on there being an Approve on record.
+// words or of an Allow offer are not judged here; a quote of the old form
 const HUMAN_QUOTE = /^you (pressed|chose|typed) .* on request (a\d{1,16}-\d{1,9})$/
 export async function auditStanding(h: Host): Promise<FlaggedGrant[]> {
   const out: FlaggedGrant[] = []

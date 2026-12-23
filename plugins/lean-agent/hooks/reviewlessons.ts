@@ -6,7 +6,7 @@
 //     learned-threads list) are copied to legacy-0.45/lessons-<project>/ and their live lines imported once (idempotent, originals stay);
 //   - selection (scripts over models): reviewLessons() picks, deterministically and without a model, the lines whose paths/globs match the
 //     changed files, whose helper symbol occurs in the diff, or whose keywords occur in the diff / goal, grouped by topic and capped;
-//   - learning: learnLessons / removeLesson / undoLessons / verifyLessons keep the store (the 25-line rule cap does not apply: its own cap).
+//   - learning: learnLessons / removeLesson / undoLessons / verifyLessons keep the store
 import { appendJsonl, atomicWrite, homeDir, leanDir, mkdirp, readJson, readJsonl } from './state'
 import type { Host } from './state'
 import { globProblem, globRe, projectDir, slugOk } from './rules'
@@ -261,7 +261,7 @@ export function settlePaths(l: Lesson, files: string[] | null, ex: PathExtra = {
 }
 
 // ---- learning: add (near-duplicates skipped, a helper's name updates its line), replace, remove, undo, list -----------------
-// `files`: the repo's file list (git ls-files) the paths are checked against; null = no repo, syntax only; undefined = not checked at all
+// `files`: the repo's file list (git ls-files) the paths are checked against; null = no repo, syntax only
 export type LearnIn = { checklist?: unknown[]; helpers?: unknown[]; replace?: unknown[]; source?: string; files?: string[] | null }
 export type LearnOut = { added: string[]; updated: string[]; skipped: string[]; refused: string[]; unpathed: string[]; notes: string[] }
 const helperLine = (h: any): string => (typeof h === 'string' ? lineOf(h) : h && typeof h === 'object' && String(h.name ?? '').trim() ? lineOf(`${String(h.name).trim()} (${String(h.where ?? '?').trim() || '?'}): ${String(h.what ?? '').trim()}`.replace(/: $/, '')) : '')
@@ -336,7 +336,7 @@ export async function learnLessons(h: Host, project: string, inp: LearnIn): Prom
       const ex: PathExtra = typeof c === 'string' ? {} : { file: typeof o.file === 'string' ? o.file : undefined, paths: Array.isArray(o.paths) ? o.paths.filter((x: unknown): x is string => typeof x === 'string') : undefined, broad: o.broad === true }
       // an explicit scope = broad: true or a non-empty paths array
       const scoped = ex.broad === true || !!ex.paths?.length
-      // a scope is changed (or a removed line revived) only for the SAME text (lower case, whitespace collapsed, trailing punctuation off): a merely similar line is another finding
+      // a scope is changed (or a removed line revived) only for the SAME text (lower case, whitespace collapsed, trailing punctuation off)
       const same = (a: string) => sameText(a, t)
       const there = live(all).find(l => same(l.text)) ?? live(all).find(l => similar(l.text, t))
       if (there) {
@@ -663,7 +663,7 @@ export async function noteOffered(h: Host, project: string, sha: string, scope: 
   } catch { /* the note is evidence, never a reason to fail a prepare */ }
 }
 // "lessons offered: #590, #594 (2 of 597)" (per area: "[area-1] ..."), "lessons: none offered (why)", or "lessons: not offered" (a visible WARNING)
-// when no prepare brief of that sha carried the block (the thread skipped prepare's brief). sha '' = the newest prepare of the project (merge names none).
+// when no prepare brief of that sha carried the block (the thread skipped prepare's brief). sha '' = the newest prepare of the project
 export async function offeredLine(h: Host, project: string, sha = '', scope = ''): Promise<string> {
   const all = await offers(h, project)
   const key = sha && all[sha] ? sha : sha ? '' : Object.keys(all).sort((a, b) => (all[b]?.ts ?? 0) - (all[a]?.ts ?? 0))[0] ?? ''
@@ -738,7 +738,7 @@ async function learnTool(h: Host, project: string, i: any): Promise<{ ok: boolea
 }
 
 // ---- audit and repair of a store whose lines were learned before paths were validated
-// lessons-check is read-only; lessons-repair writes the derived globs into the project's own local store file (a .bak copy first; never remote).
+// lessons-check is read-only; lessons-repair writes the derived globs into the project's own local store file
 const GENERIC_WORDS = new Set(['logger', 'loggers', 'logging', 'logged', 'log', 'logs', 'metric', 'metrics', 'comment', 'comments', 'mock', 'mocks', 'mocking', 'candidate', 'candidates', 'test', 'tests', 'value', 'values', 'field', 'fields', 'name', 'names', 'code', 'function', 'functions', 'file', 'files', 'check', 'checks', 'add', 'change', 'changes'].flatMap(w => [w, stem(w)]))
 type AuditRow = { l: Lesson; junk: string; generic: boolean; suggest: string[]; how: string }
 async function auditRows(h: Host, project: string, repo: string): Promise<{ rows: AuditRow[]; files: string[] | null; liveN: number; total: number }> {
@@ -943,7 +943,7 @@ export async function lessonStatus(h: Host, project: string): Promise<Status> {
   const m = await readJson<Meta>(h, metaFile(home, project), {})
   return { exists: all.length > 0, live: lv.length, dropped: all.length - lv.length, byFamily: Object.fromEntries(FAMILIES.map(f => [f, lv.filter(l => l.family === f).length])), lastImport: m.lastImport, pending: await pendingLegacy(h, project).catch(() => 0), max: (await lessonCap(h)).max }
 }
-// 1.0.57: the path patterns of lessons (local and repo) that match no file of the repo at `ref`: such a lesson is never offered by its path
+// 1.0.57: the path patterns of lessons (local and repo) that match no file of the repo at `ref`
 export function deadPaths(ls: Lesson[], files: string[]): { id: number; path: string }[] {
   const low = lowFiles(files)
   const memo = new Map<string, boolean>()

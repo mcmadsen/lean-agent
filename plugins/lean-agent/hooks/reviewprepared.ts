@@ -26,7 +26,7 @@ async function load(h: Host, thread: string): Promise<Record<string, Slot>> {
 const save = (h: Host, thread: string, all: Record<string, Slot>) => h.store.set(key(thread), all).catch(() => undefined)
 
 // the area records of a head that an earlier prepare listed move out of the record into `superseded` (history): the next prepare's areas
-// (named area-1.. again, but a different partition) start without records. The record's verdicts are cleared with them: it is no review of the new range.
+// (named area-1.. again, but a different partition) start without records. The record's verdicts are cleared with them
 async function supersedeRecords(h: Host, project: string, head: string, prepare: string): Promise<void> {
   const rec = await readReview(h, project, head).catch(() => null)
   if (!rec?.areas || !Object.keys(rec.areas).length) return

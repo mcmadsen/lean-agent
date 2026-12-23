@@ -58,7 +58,7 @@ export type Dim = Record<string, Agg>
 // A day folded before 1.0.50 has no `ame` (its runners show a total only, never a guessed split).
 export type Day = { t: Agg; model: Dim; agent: Dim; role: Dim; tN: Dim; rm: Dim; rmm: Dim; tme?: Dim; tk?: Dim; ame?: Dim }
 export const familyKey = (m: string): string => (/haiku/i.test(m) ? 'haiku' : /sonnet/i.test(m) ? 'sonnet' : /opus/i.test(m) ? 'opus' : m || '?')
-// the kinds the doctor and the pane split by: the session itself, reviewers, workers, readers (explorer / auditor are readers: read-only)
+// the kinds the doctor and the pane split by: the session itself, reviewers, workers, readers
 export type Kind = 'main' | 'reviewers' | 'workers' | 'readers' | 'other'
 export const KINDS: readonly Kind[] = ['main', 'reviewers', 'workers', 'readers', 'other']
 export function kindOf(agent: string): Kind {
@@ -70,7 +70,7 @@ export function kindOf(agent: string): Kind {
   return 'other'
 }
 // files: bytes folded per ledger file; ids: the start of each file's first line (a file is the same file only while its start is)
-// old: the totals of the days pruned past KEEP_DAYS (first day, last day, the sums): the all-time usage tokens (usage.ts) still count them
+// old: the totals of the days pruned past KEEP_DAYS (first day, last day, the sums): the all-time usage tokens
 export type Rollup = { v: 2; files: Record<string, number>; ids: Record<string, string>; days: Record<string, Day>; rows: number; legacy: number; bad: number; old?: { from: string; to: string; t: Agg } }
 const ID_LEN = 256
 const idOf = (text: string) => text.split('\n')[0]!.slice(0, ID_LEN) // the first line (a 1.0 row is one line of about 150 bytes)

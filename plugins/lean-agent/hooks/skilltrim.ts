@@ -9,7 +9,7 @@ const OWN = 'lean-agent:'
 
 // Where each lean-agent skill and command is offered to the model (the `roles:` field of its SKILL.md; commands are the desk's). The
 // listing of a role holds the entries offered to it, nothing else of lean-agent's: a skill still runs by `/lean-agent:<name>` whatever the
-// listing says. skills-contract.mjs checks this table against the front matter. A name not in the table is kept (a new skill is never hidden).
+// listing says. skills-contract.mjs checks this table against the front matter. A name not in the table is kept
 export type Role = 'desk' | 'thread'
 export const SKILL_ROLES: Record<string, Role[]> = {
   allow: ['desk'], 'approve-all': ['desk'], 'allow-edit': ['desk'], list: ['desk'], overview: ['desk'], new: ['desk'], revoke: ['desk'], 'revoke-edit': ['desk'], threads: ['desk'], // commands/*.md

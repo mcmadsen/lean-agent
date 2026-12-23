@@ -1,5 +1,5 @@
 // WHOSE target a write under the approve-all window has, and what its text could make a bot do (approveallrun.ts asks here at every send).
-// Everything is read now, from the forge and the thread's record; what cannot be read is asked. null = covered, else why the user is asked.
+// Everything is read now, from the forge and the thread's record; what cannot be read is asked
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { readerOf } from './deskactions'
@@ -19,7 +19,7 @@ const lc = (v: unknown): string => String(v ?? '').trim().toLowerCase()
 const enc = encodeURIComponent
 const TEXT_LIMIT = 10_000 // (the kind's own size limit was checked before)
 
-// ---- the text: a bot reads comments and descriptions as orders. Tags count as line breaks; a written-out entity is not decoded but asked
+// ---- the text: a bot reads comments and descriptions as orders. Tags count as line breaks
 const BOTS = /\b(?:bors|homu|mergify|dependabot|renovate|azp|azure-pipelines|prow|rultor|kodiak|bulldozer|jenkins|coderabbit(?:ai)?)\b/i
 const ORDER = /^\W*(?:r[+-](?!\w)|(?:try|lgtm|approved?|merge|automerge|squash|rebase|retry|retest|re-?run|recheck|rebuild|run|deploy|ship\s?it|ok to test|test this|build this|trigger|cancel|close|reopen|land)\b)/i
 export function textWhy(text: string): string | null {

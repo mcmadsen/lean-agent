@@ -1,5 +1,5 @@
 // The two flows around a work item that a thread must not get wrong (1.0.31):
-//   createCheck      an `ado-workitem-create` request: (a) the requesting thread already has a work item -> REFUSED (link it instead); (b) else the task's other threads' references
+//   createCheck      an `ado-workitem-create` request: (a) the requesting thread already has a work item -> REFUSED (link it instead)
 import { homeDir, leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { setNotice } from './notices'
@@ -122,7 +122,7 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
   }
   const mv = await moveAllowed(h, home, { workItem: { org, project, id: wi.id }, pr })
   if (!mv.ok) return say(`${thread}: ${mv.why}`)
-  // 1.0.56: only the thread's OWN Task or Bug is linked to the PR (never a User Story, Feature or Epic), and it is moved only to a state its own TYPE has (never "Reviewing" for a type without it)
+  // 1.0.56: only the thread's OWN Task or Bug is linked to the PR (never a User Story, Feature or Epic), and it is moved only to a state its own TYPE has
   const info = (await (rd.item ?? azItemReader(h))(org, project, wi.id).catch(() => null)) ?? {}
   const type = wi.type ?? info.type
   if (isBroadType(type)) return say(`${thread}: WI ${wi.id} is a ${type}: a PR is linked only to its own Task or Bug, so PR ${pr.number} is not linked to it and no state move is offered (have ${thread} create its Task or Bug first)`)
@@ -143,7 +143,7 @@ export async function afterPrOpened(h: Host, thread: string, pr: PrRefFull, rd: 
 // 1.0.60 (widefaults.ts): the thread's own PR merged (its PR check read it completed): ONE ado-workitem-update of its own Task or Bug, asked at the desk like any request
 // (never sent without the user's Approve or their approve-all window; workitems.afterMerge off: never). Only for a PR the signed-in user created, an open thread, a work item the user may move (workitems.onlyOwn).
 // The item is read first: the state (workitems.mergedState) only when it differs; area / iteration (workitems.defaults) only where the item still has the project root;
-// the assignee only when it has none. Once per PR (thread.json afterMerge); every refusal that may pass later takes the mark back (only a wrong type, no state, nothing to do keep it).
+// the assignee only when it has none. Once per PR (thread.json afterMerge); every refusal that may pass later takes the mark back
 const merging = new Set<string>()
 export async function afterPrMerged(h: Host, thread: string, pr: number, rd: { item?: ItemReader; states?: StatesReader; mine?: boolean } = {}): Promise<string | null> {
   const key = `${thread}:${pr}`

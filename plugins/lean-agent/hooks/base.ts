@@ -15,7 +15,7 @@ const seen = new Set<string>() // sessions whose first request was measured
 
 export const baseOf = (u: any): number => (Number(u?.input_tokens) || 0) + (Number(u?.cache_read_input_tokens) || 0) + (Number(u?.cache_creation_input_tokens) || 0)
 
-// the first main-loop request of a session; `tools`: the built-in tool list it was started with ('' = the full default set). Never throws.
+// the first main-loop request of a session; `tools`: the built-in tool list it was started with ('' = the full default set)
 export async function noteBase(h: Host, thread: string, sid: string, usage: unknown, tools: string): Promise<boolean> {
   try {
     const key = `${thread}:${sid}`

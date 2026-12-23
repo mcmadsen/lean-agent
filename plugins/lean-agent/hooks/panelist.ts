@@ -11,7 +11,7 @@ export type SortKey = (typeof SORTS)[number]
 export const SORT_LABEL: Record<SortKey, string> = { thread: 'thread', active: 'last active', needs: 'waiting first', usage: 'usage', name: 'name' }
 // the key the sort was called before 1.0.33 ("cost", in dollars) still reads as "usage" (usage tokens)
 export const sortAlias = (x: unknown): unknown => (x === 'cost' ? 'usage' : x)
-// every sort has a direction (1.0.33): the default of each key is the order people expect (the highest thread number, the newest, the most usage first; names A to Z)
+// every sort has a direction (1.0.33): the default of each key is the order people expect
 export type SortDir = 'asc' | 'desc'
 export const SORT_DIRS = ['auto', 'asc', 'desc'] as const
 export const DEFAULT_DIR: Record<SortKey, SortDir> = { thread: 'desc', active: 'desc', needs: 'desc', usage: 'desc', name: 'asc' }

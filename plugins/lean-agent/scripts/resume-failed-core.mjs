@@ -38,6 +38,14 @@ export function collect(io) {
   return { threads, running, cap: c.cap, lean }
 }
 
+// 1.0.68 (threads.ts remoteInFile): a resume takes no flag, so config threads.remoteControl goes into the thread's settings file
+function remoteInFile(io, file, lean) {
+  const cfg = io.json(`${lean}/config.json`, {})
+  const s = io.json(file, null)
+  if ((cfg?.threads?.remoteControl ?? cfg?.['threads.remoteControl']) === 'on' || !s || typeof s !== 'object' || s.remoteControlAtStartup === false) return
+  try { io.write(file, JSON.stringify({ ...s, remoteControlAtStartup: false }, null, 2) + '\n') } catch { /* the resume goes on */ }
+}
+
 export function run(io, dry) {
   if (!io.agents()) return { text: 'claude agents failed: nothing decided', code: 1 }
   const { threads, running, cap, lean } = collect(io)
@@ -47,6 +55,7 @@ export function run(io, dry) {
     for (const p of plan.filter(x => x.act === 'resume')) {
       const t = threads.find(x => x.id === p.id)
       try {
+        remoteInFile(io, `${lean}/threads/${t.id}/.claude/settings.json`, lean)
         const o = io.exec(['--bg', '--resume', t.sid, '--', BOOT_PROMPT], `${lean}/threads/${t.id}`)
         p.why = backgrounded(o) ? 'resumed (backgrounded)' : `claude printed no "backgrounded" line: ${String(o).slice(0, 120)}`
         io.append(`${lean}/bootresume-manual.jsonl`, JSON.stringify({ id: t.id, at: io.now }) + '\n')

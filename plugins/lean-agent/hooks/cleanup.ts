@@ -6,7 +6,7 @@
 //                   nothing modified in the last 24 h, no open / parked thread names it, no running session's cwd in it. Each deletion is one row of
 //                   logs/cleanup.jsonl (what, size, rule, undo, ts) BEFORE the next one starts; a log that cannot be written stops the pass.
 //   cleanupTick()   the desk's timer: at most one pass per 24 h (cleanup.json), and the FIRST pass only lists (a notice) and deletes nothing.
-// Worktrees go only through `git worktree remove` (never --force: a refusal = KEEP), orphan folders only through worktreespace.removeOrphan; a branch is never deleted.
+// Worktrees go only through `git worktree remove` (never --force: a refusal = KEEP), orphan folders only through worktreespace.removeOrphan
 import { analyseWorktrees, fmtKb } from './worktreeprune'
 import { gb, removeOrphan, scanFolder } from './worktreespace'
 import type { Orphan } from './worktreespace'
@@ -290,7 +290,7 @@ export async function executePlan(h: Host, plan: Plan, o: { mode: 'auto' | 'now'
     if (bad) { fail(bad); continue }
     if (cwdIn(ss, ...reals, ...(c.kind === 'deps' ? [String((c.extra as any)?.worktree ?? '')] : []).filter(Boolean))) { fail('the cwd of a running session'); continue }
     if (c.kind !== 'deps' && refers(corpus, home, c.path)) { fail('an open or parked thread names it'); continue }
-    // nothing modified in the last 24 h, asked again right before the removal (every path of a dependency candidate too: a build that ran an hour ago keeps its output)
+    // nothing modified in the last 24 h, asked again right before the removal
     let lately = false
     for (const r of reals) if (!lately) lately = await touched(h, r, !isFile, 1, isWt || c.kind === 'orphan' ? WORKTREE_MS : undefined)
     if (lately) { fail('modified in the last 24 h (or the check did not answer)'); continue }
@@ -368,7 +368,7 @@ async function rotateLog(h: Host, real: string, c: Cand): Promise<{ ok: boolean;
   const r = await h.process.run(['tail', '-c', String(keep), real], { timeoutMs: 60_000 }).catch(() => null)
   if (!r || r.exitCode !== 0 || !r.stdout) return { ok: false, why: 'tail did not answer' }
   const text = String(r.stdout)
-  // a host that caps or re-decodes the output would give a shorter or damaged text: then the log is left alone (never overwritten with less than the newest half)
+  // a host that caps or re-decodes the output would give a shorter or damaged text: then the log is left alone
   if (text.length < keep * 0.95 || text.includes('�')) return { ok: false, why: 'the output of tail is not the whole newest half (capped or not plain text)' }
   const cut = text.indexOf('\n')
   const body = cut >= 0 ? text.slice(cut + 1) : ''

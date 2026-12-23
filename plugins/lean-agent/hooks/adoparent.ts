@@ -29,7 +29,7 @@ const itemOf = (o: unknown): Item | null => {
   return { rev: o.rev as number, type: String(o.fields['System.WorkItemType'] ?? ''), parents }
 }
 
-// Before the request is made: the params with parentFrom / parentAt / parentRev (/ parentNote) set to what was READ, or the refusal, or the no-op text
+// Before the request is made: the params with parentFrom / parentAt / parentRev
 export async function readParent(read: AzRead, p: Params): Promise<Out> {
   if (p.parent === undefined) return { params: p }
   const parent = idOf(p.parent)
@@ -65,7 +65,7 @@ export async function readParent(read: AzRead, p: Params): Promise<Out> {
 }
 
 type Op = { op: string; path: string; value?: unknown }
-// At the check (also when a stored request is checked again before it is sent): the validated params, the ops and the text line, or a refusal
+// At the check (also when a stored request is checked again before it is sent)
 export function parentPart(p: Params, org: string): { params: Params; ops: Op[]; line: string } | { error: string } | null {
   if (p.parent === undefined) return PARENT_KEYS.slice(1).some(k => p[k] !== undefined) ? { error: 'parentFrom, parentAt, parentRev and parentNote are not params: the desk reads the work item itself, give parent' } : null
   const parent = idOf(p.parent)

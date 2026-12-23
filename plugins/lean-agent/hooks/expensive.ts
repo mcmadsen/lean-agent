@@ -139,7 +139,7 @@ export async function listRequests(h: Host): Promise<ModelRequest[]> {
 }
 const saveRequests = (h: Host, rows: ModelRequest[]) => h.store.set(REQUESTS, rows.slice(-REQUESTS_MAX))
 
-// one request per thread, family and origin. The very same request again (a tick that wakes the thread again, a thread that retries) is the
+// one request per thread, family and origin. The very same request again
 export async function addRequest(h: Host, r: Omit<ModelRequest, 'id' | 'ts' | 'state' | 'family'>): Promise<ModelRequest> {
   return exclusive(async () => {
     const family = familyOf(r.model)

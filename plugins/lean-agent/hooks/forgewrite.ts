@@ -11,7 +11,7 @@ export const kindsLine = (): string => Object.entries(ACTION_KINDS).map(([k, p])
 export const forgeRefusal = (): string => `forge writes go through the desk: lean_report with action {kind: ${kindsLine().split(' | ').join('|')}}; the user approves, the mod sends it. Reads: lean_run ci, or a reader.`
 export const briefLintLine = (): string => `this brief asks for a forge write by script; a thread cannot: it must request an action kind (${kindsLine()})`
 export const RETIRED_NOTE = '(retired: forge writes go through action kinds)'
-// a remembered item (memory, handover) that describes a forge write by script is not passed on as it is: it becomes the retired note, counted
+// a remembered item (memory, handover) that describes a forge write by script is not passed on as it is
 let retiredSeen = 0
 export const retiredAtLoad = (): number => retiredSeen
 export function retireText(text: string): string {
@@ -19,7 +19,7 @@ export function retireText(text: string): string {
   retiredSeen++
   return RETIRED_NOTE
 }
-// the store (memory/notes.jsonl): how many items describe a forge write by script, and `lean_doctor fix` retiring them in place (a backup file is kept)
+// the store (memory/notes.jsonl): how many items describe a forge write by script, and `lean_doctor fix` retiring them in place
 const notesFile = async (h: Host): Promise<string> => `${leanDir(await homeDir(h))}/memory/notes.jsonl`
 const readNotes = async (h: Host): Promise<string> => {
   const r = await h.fs.read(await notesFile(h)).catch(() => '')
@@ -57,7 +57,7 @@ export async function retireMemory(h: Host): Promise<string> {
 export const FORGE_RULE = 'forge-write'
 export const forgeRefusalHead = /^forge writes go through the desk/
 
-// curl / wget at a forge host with a method that is not GET or a body (text based: the host and the flags may be anywhere in the command)
+// curl / wget at a forge host with a method that is not GET or a body
 function fetchWrite(t: string): string | null {
   const fetch = /(?:^|[^\w.-])(?:[\w.~-]*\/)*(curl|wget)(?![\w-])/.exec(t)
   return fetch && HOST.test(t) && (METHOD.test(t) || DATA.test(t)) ? fetch[1]! : null

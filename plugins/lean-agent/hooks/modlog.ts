@@ -12,7 +12,7 @@ export const PER_MINUTE = 20
 export const SLOW_MS = 2_000 // a hook over this is recorded
 export const VERY_SLOW_MS = 10_000 // over this the desk is told once per session
 
-// `what`: a short human name of what ran (at most 60 chars): 'lean_doctor worktrees' for a tool call (the action word only), 'timer 10s #10 = stall watch' for a timer, the event for a hook
+// `what`: a short human name of what ran (at most 60 chars): 'lean_doctor worktrees' for a tool call
 export type ModRecord = { ts: number; kind: 'error' | 'slow'; sid: string; event: string; what?: string; message?: string; stack?: string[]; ms?: number; tool?: string; version: string; dropped?: number; phase?: string; budget?: number }
 
 export const WHAT_NAMES = 20 // the session keeps the slow time of this many names

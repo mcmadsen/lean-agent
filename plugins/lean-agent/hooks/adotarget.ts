@@ -4,7 +4,7 @@
 //   - the name is a plain branch name (push.ts nameOk: no leading dash, no .., no refspec syntax, no refs/ prefix); nothing is stripped or rewritten, a name with spaces around is refused
 //   - the PR must be active; a target equal to the current one is a plain no-op message (nothing is shown)
 //   - the branch must exist (GET refs?filter=heads/<name>): a missing one is refused; when that read fails, Azure DevOps reports it on the write instead
-//   - `targetFrom` is the target as the desk READ it (a thread's own value is never believed): the plan text and the question show "targetFrom -> target"
+//   - `targetFrom` is the target as the desk READ it (a thread's own value is never believed)
 import type { Params } from './deskactions'
 
 // the rule of push.ts nameOk (kept in step with it; not imported: push.ts reaches deskactions.ts again, a cycle)

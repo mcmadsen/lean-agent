@@ -267,7 +267,7 @@ async function judge(c: Ctx, repo: string, w: { path: string; head: string; bran
   }
   if (keep.length) return { verdict: 'keep', why: keep.join('; ') }
   if (unknown.length) return { verdict: 'review', why: unknown.join('; ') }
-  // `git worktree remove` (without --force) refuses modified and untracked files but deletes IGNORED ones (.env, node_modules, build output): the line says so
+  // `git worktree remove` (without --force) refuses modified and untracked files but deletes IGNORED ones
   const ig = await git(h, w.path, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory')
   const ignored = ig.code === 0 ? ig.out.split('\n').filter(Boolean) : []
   const note = ignored.length ? `, ${ignored.length} ignored ${ignored.length === 1 ? 'entry' : 'entries'} go with it (${ignored.slice(0, 3).join(' ')}${ignored.length > 3 ? ' ...' : ''})` : ''
@@ -334,7 +334,7 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
     for (const w of parseLinked(l.out)) listed.add(await realPath(h, w.path)) // (for the orphan folders: what git knows, cached or not)
     listedN += Math.max(0, parseLinked(l.out).length - 1) // (the main checkout is not a candidate)
     await tell()
-    // what this repository's answer rests on: its worktree list, the registry, the rules of the run (the thread / session states age out with the 5 minutes)
+    // what this repository's answer rests on: its worktree list, the registry, the rules of the run
     const key = `prune:${rrepo}`
     const sig = JSON.stringify([l.out, regSig, unreg, c.minDays, c.forge, c.self, [...projectDirs].sort()])
     const hit = o.fresh ? undefined : await fromCache<RepoRows>(h, key, sig)
@@ -372,7 +372,7 @@ export async function analyseWorktrees(h: Host, o: PruneOpts = {}): Promise<Anal
     rows.push(...mine)
     more += mineMore
   }
-  // folders under ~/.lean-agent/worktrees that no repository lists and no registry entry names (worktreespace.ts): listed apart, removed only by the confirm form
+  // folders under ~/.lean-agent/worktrees that no repository lists and no registry entry names (worktreespace.ts)
   const registered = new Set(owners.keys())
   const scan = await findOrphans(h, { home, project: o.project, listed, registered, minDays: c.minDays, now, sessions: async () => await c.sessions(), cap: o.cap, fresh: o.fresh }).catch(() => ({ orphans: [], more: 0, folders: 0, linked: 0 }) as OrphanScan)
   return finish(h, home, rows, undefined, more, { scan, listed, registered })
@@ -423,7 +423,7 @@ export async function pruneConfirm(h: Host, o: PruneOpts = {}): Promise<{ ok: bo
     else failed.push(x.text)
   }
   if (!only) for (const repo of [...new Set(safe.map(r => r.repo))]) for (const x of await resumeRemovals(h, repo)) if (x.state !== 'removed') unfinished.push(x.text)
-  // orphan folders (no repository knows them): only the SAFE-ORPHAN ones, one `rm -rf` of that exact folder each after its own checks (worktreespace.ts removeOrphan)
+  // orphan folders (no repository knows them): only the SAFE-ORPHAN ones, one `rm -rf` of that exact folder each after its own checks
   const orphGone: string[] = []
   const orphFail: string[] = []
   const minDays = o.minDays ?? (await pruneConfig(h, home)).minDays

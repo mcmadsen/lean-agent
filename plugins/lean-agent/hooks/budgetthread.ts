@@ -1,5 +1,5 @@
 // Per-thread context limit and soft budget (1.0.31), by script; the budget is in usage tokens since 1.0.33 (usage.ts). `lean_thread limit tN <tokens>` / `lean_thread budget tN <tokens>`
-// carry the number in `text` (no new field in the tool schema); "off" removes the override. The values live on the thread (thread.json tokenLimit, budgetTokens) and survive every restart.
+// carry the number in `text` (no new field in the tool schema); "off" removes the override. The values live on the thread
 import { kTokens, limitsOf, OVERRIDE_MAX, OVERRIDE_MIN, overrideOk } from './threadcontext'
 import { homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
@@ -39,7 +39,7 @@ export function parseBudget(text: unknown): number | null | string {
 // The thread's usage is ITS OWN lifetime total in usage tokens (usage.ts threadTotals: the rows of its own sessions, restarts and subagents, from its creation on; never the desk's,
 // never another thread's, never a shared counter). At 80% the thread gets ONE nudge and the desk ONE notice; at 100% the DESK gets one notice (raise / park / continue) and the thread
 // goes on: the soft budget never stops a thread by itself. A real stop is the separate hard cap (config threads.hardTokens, none by default): at it the thread is told to report and
-// stop, and the guard refuses its NEW Agent calls (never an edit in progress: no tool of its own is cut). The state is <thread>/budget.json, written by the desk tick.
+// stop, and the guard refuses its NEW Agent calls (never an edit in progress: no tool of its own is cut)
 export type BLevel = 'ok' | 'near' | 'over'
 export const budgetLevel = (spent: number, budget: number): BLevel => (spent >= budget ? 'over' : spent >= budget * 0.8 ? 'near' : 'ok')
 // "6.4k/8k tokens"

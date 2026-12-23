@@ -78,7 +78,7 @@ function flatMap(k: string, what: string, v: unknown, nameRe: RegExp, kinds: ('s
 const show = (v: string | number | boolean): string => (typeof v === 'string' ? JSON.stringify(v) : String(v)) // exactly what is sent
 
 // ---- ado-pipeline-run
-// a ref as the pipeline run takes it: a short branch name becomes refs/heads/<name>; refs/heads, refs/tags and refs/pull/N/(merge|head) are kept
+// a ref as the pipeline run takes it: a short branch name becomes refs/heads/<name>
 export function refOf(v: unknown): string | null {
   if (typeof v !== 'string') return null
   const s = v.trim()
@@ -177,7 +177,7 @@ export function closest(want: string, pipes: Pipe[], n = 5): Pipe[] {
 }
 
 // Before the request is made: the pipeline (an id or a name) as the project knows it. Returns the params with `pipeline` = the id and `pipelineName` = its name as read
-// (a thread's own pipelineName is never believed), or the refusal. A param that is not valid is left to checkPipelineRun (its own words).
+// (a thread's own pipelineName is never believed), or the refusal. A param that is not valid is left to checkPipelineRun
 export async function resolvePipeline(read: AzRead, p: Params): Promise<Out<{ params: Params }>> {
   const org = typeof p.org === 'string' ? p.org.trim() : ''
   const project = typeof p.project === 'string' ? p.project.trim() : ''

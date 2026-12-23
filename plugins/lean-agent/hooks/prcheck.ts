@@ -3,7 +3,7 @@
 //   - runPrCheck: reads the PR (state, merge conflicts, comments and unresolved threads, the pipeline / CI with its failed jobs) with GETs only (`gh api`; Azure DevOps REST with the
 //     bearer token on curl's stdin) and writes ONE snapshot, <thread folder>/pr-check.json: the time, the result lines and a hash that tells "new since the last check".
 //   - It is JOB work (jobwork.ts `prcheck`, started by the card's button or `lean_thread pr-check tN`): never on the render path, never polled by a timer (nothing here is called by one).
-// A forge call that fails is ONE line (not logged in, no network, rate limit, ...), never a throw. Nothing here writes to a forge, and no token is ever printed.
+// A forge call that fails is ONE line (not logged in, no network, rate limit, ...), never a throw
 import { atomicWrite, homeDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { azureToken, joinPages, oneLine } from './prhost'
@@ -294,7 +294,7 @@ export async function markTold(h: Host, threads: string[]): Promise<void> {
   }
 }
 
-// The check of ONE thread's PR. Reads thread.json, refuses a PR of another project (one line), reads the forge, writes pr-check.json. Never throws.
+// The check of ONE thread's PR. Reads thread.json, refuses a PR of another project (one line), reads the forge, writes pr-check.json
 export async function runPrCheck(h: Host, thread: string, deps: { get?: Getter; mine?: () => Promise<boolean | undefined>; card?: boolean } = {}): Promise<{ ok: boolean; snap: PrSnap | null; text: string }> {
   const done = (snap: PrSnap | null, text: string) => ({ ok: !!snap?.ok, snap, text })
   try {

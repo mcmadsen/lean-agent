@@ -1,5 +1,5 @@
 // The thread's own pane (1.0.33: cards only, everything folded): one pane per thread (`lean-agent-thread-<tN>`, titled "tN · <title>"), opened from the desk pane's buttons through
-// openThreadPane. Several may be open at once; each draw reads its own thread's data (threaddetail.ts, threadcards.ts and the desk's view for the decisions), so they never share a view.
+// openThreadPane. Several may be open at once; each draw reads its own thread's data
 import { BRIEF_MAX, loadThreadDetail, resetThreadCache, threadTitle } from './threaddetail'
 import type { ThreadDetail } from './threaddetail'
 import { loadThreadExtra, openTasks } from './threadcards'
@@ -344,7 +344,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     body: statusBody,
   })
 
-  // ---- 2. REPORT ---- the last report (or question) with its state, "synthesised" when the last line is script-made, and WHY there is none ("ended at once", "no report N min")
+  // ---- 2. REPORT ---- the last report (or question) with its state, "synthesised" when the last line is script-made, and WHY there is none
   const last = d.reports[0]
   const lastText = last?.text ?? t?.lastReport ?? ''
   const parts = d.liveNote.split(' · ').filter(Boolean)
@@ -382,7 +382,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     ),
   })
 
-  // ---- 3. TO DECIDE ---- everything that waits for the user on THIS thread: its requests (a remote write, a model), a denial, a question, a held send, the session's own prompt
+  // ---- 3. TO DECIDE ---- everything that waits for the user on THIS thread: its requests
   const myNeeds = (v?.needs ?? []).filter(n => n.thread === id)
   const held = (v?.holds ?? []).filter(h => h.thread === id)
   const hasKind = (k: string) => myNeeds.some(n => n.kind === k)
@@ -415,7 +415,7 @@ async function paint($: any, e: any, id: string, roleOf: () => Role, decide?: ty
     )
   }
   const decideNodes: any[] = myNeeds.map(needNode)
-  // the facts the thread's own data holds that the desk's view did not turn into a card (the view failed, or the state changed between the two reads)
+  // the facts the thread's own data holds that the desk's view did not turn into a card
   if (d.approval && !hasKind('approval'))
     decideNodes.push(
       <Box key="need-approval" {...cardProps({ color: 'warning' })}>

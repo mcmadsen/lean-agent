@@ -165,7 +165,7 @@ export async function metaOf(h: Host, ids: string[]): Promise<Record<string, Met
   return out
 }
 
-// threads that share a PR (same project) or a work item are one task: a thread that continues another inherits both (workitems.ts), so the chain is found by the references
+// threads that share a PR (same project) or a work item are one task: a thread that continues another inherits both
 export type Group = { label: string; ids: string[]; tokens: number; days: number }
 export function groupsOf(rows: Consumer[], meta: Record<string, Meta>): Group[] {
   const parent = new Map<string, string>()
@@ -216,7 +216,7 @@ export function consumerLine(c: Consumer, pct: number, meta?: Meta): string {
   return `  ${head}: ${fmtTokens(c.tokens)} (${pct}%) = ${kindsText(c)}${c.unsplit > 0 ? ` (+${fmtTokens(c.unsplit)} not split)` : ''}; ${c.ctx === null ? 'no own session' : `avg context ${kTok(c.ctx)}`}; ${n0(c.req)} requests; ${perReq(c)}${grew}`
 }
 
-// "t5 18M, t9 6M, other 2.7M, unattributed 0.4M": the reviewers' tokens by the thread whose session spawned them (their ledger rows carry that thread's id; the desk's have none)
+// "t5 18M, t9 6M, other 2.7M, unattributed 0.4M": the reviewers' tokens by the thread whose session spawned them
 export function reviewerLine(s: Span, w: Weights, total: number): string {
   const unsplit = s.unsplitDays > 0 ? ` (at least: ${s.unsplitDays} day(s) were recorded before the split by kind)` : ''
   const by: [string, number][] = []

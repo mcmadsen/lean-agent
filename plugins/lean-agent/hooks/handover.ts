@@ -100,7 +100,7 @@ export const instrBlock = (msgs: Inbox[]): string => {
 export const CORRECTIONS_HEAD = 'These came after the brief and win where they differ:'
 export const CORRECTIONS_MAX = 30 // newest messages kept; older ones are a count
 export const FOREIGN_NOTE = "(another thread's folder: use your own scratch/ or ask the desk to copy it)"
-// A path in the brief that points into ANOTHER thread's folder (threads/tM/..., M != N) is flagged: the thread cannot count on reading it.
+// A path in the brief that points into ANOTHER thread's folder (threads/tM/..., M != N) is flagged
 export function flagForeignPaths(brief: string, id: string): string {
   return brief.replace(/[^\s()'"`,;[\]]*\bthreads\/t(\d+)(?:\/[^\s()'"`,;[\]]*)?/g, (m, n: string) => (`t${n}` === id ? m : `${m} ${FOREIGN_NOTE}`))
 }
@@ -125,7 +125,7 @@ export function corrections(rows: Inbox[], queued: Inbox[], created: number): { 
 // Not an FYI / status check, and not the text given to THIS start (it is at the END of the prompt).
 export const UNANSWERED_MAX = 5
 export const UNANSWERED_EACH = 240
-// A text already printed under "Corrections since the brief" (`shown`: those lines) is NOT printed a second time (that section holds every message once): the row points at it.
+// A text already printed under "Corrections since the brief" (`shown`: those lines) is NOT printed a second time
 export async function unansweredBlock(h: Host, home: string, id: string, recs: DeskRec[], queuedAll: Inbox[], shown: string[]): Promise<string> {
   const here = new Set(queuedAll.filter(m => m.instr).map(m => `${m.ts}|${m.text}`))
   const lastReport = Math.max(0, ...recs.map(r => Number(r.ts) || 0))
@@ -191,13 +191,13 @@ export async function buildHandover(h: Host, home: string, t: Thread, why: strin
   // everything the desk sent this thread after its start (queued, delivered, to a session that has ended, the text of a restart / wake / resume, the
   // results of the actions the desk made for it), newest last, right after the brief: it is newer than the brief and wins where they differ.
   const corr = corrections(await readJsonl<Inbox>(h, `${dir}/inbox.jsonl`), queuedAll, Number.isFinite(t.created) ? t.created : 0)
-  // 1.0.31: the corrections no report answered come first, and what the replaced session recorded is distrusted until this one reports (flag: unverified.json, cleared by its report)
+  // 1.0.31: the corrections no report answered come first, and what the replaced session recorded is distrusted until this one reports
   const unans = await unansweredBlock(h, home, t.id, recs, queuedAll, mode === 'core' ? corr.lines.slice(-CORE_CORRECTIONS) : corr.lines)
   const unv = t.sid && recs.length ? unverifiedLine(now) : ''
   if (unv && !preview) await markUnverified(h, home, t.id, { at: now, sid: t.sid })
-  // the replaced session's running background workers cannot report to the new one (oldworkers.ts): said in every restart prompt, not only the checkpoint's
+  // the replaced session's running background workers cannot report to the new one (oldworkers.ts)
   const oldWorkers = oldWorkersNote(await readWorkers(h, home, t.id, [t.sid, ...(t.sids ?? []).slice(-2)]), dir)
-  // 1.0.36: the one-shot steps the mod knows were finished (a delivered file with its sha, a saved draft, the last pushed commit, a created PR): a restarted session does not repeat them (deliverledger.ts)
+  // 1.0.36: the one-shot steps the mod knows were finished (a delivered file with its sha, a saved draft, the last pushed commit, a created PR)
   const stepsBody = (await stepLines(h, home, t.id).catch(() => [] as string[])).join('\n')
   if (mode === 'core') {
     // only what changes behaviour; every other source is one line in the pull list, with its size

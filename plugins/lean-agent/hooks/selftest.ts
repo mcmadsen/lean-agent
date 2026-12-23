@@ -39,16 +39,16 @@ const BEAT_FRESH_MS = 3 * 60_000
 const SERVERS_MAX = 4
 const START_MS = 20_000
 
-// connectors: the claude.ai connectors among the probe's servers (what its start asked for); connectorsOn: whether its start carried ENABLE_CLAUDEAI_MCP_SERVERS=true (1.0.43)
+// connectors: the claude.ai connectors among the probe's servers (what its start asked for); connectorsOn
 export type ProbeState = { state: 'running' | 'done'; version: string; id?: string; startedAt?: number; servers?: string[]; connectors?: string[]; connectorsOn?: boolean; tokens?: number | null; at?: number; pingFrom?: number }
-// the probe thread's session, kept for the user when the probe did not pass (cost cap, blocked, refused, silent): the thread itself is closed and removed, its conversation stays in the app's list
+// the probe thread's session, kept for the user when the probe did not pass (cost cap, blocked, refused, silent)
 export type ProbeSession = { thread: string; sid: string; transcript: string; why: 'cost' | 'blocked' | 'refused' | 'silent' }
 export type Result = { version: string; ts: number; items: Item[]; summary: string; probe?: ProbeState; probeSession?: ProbeSession }
 
 // what the thread-env row proves, and the line it gets when no live thread backed it (1.0.42)
 export const ENV_START_NOTE = '(the start settings; the probe proves what the thread sees)'
 export const ENV_UNPROVEN_NOTE = '(start flags only: not proven in a live thread)'
-// config selftest.probeMaxTokens (usage tokens): the cost cap of the probe thread. Not set: 40000 for a probe that asks for no connector (its context holds no connector tool list),
+// config selftest.probeMaxTokens (usage tokens): the cost cap of the probe thread. Not set: 40000 for a probe that asks for no connector
 export const PROBE_MAX_TOKENS = 40_000
 export const PROBE_MAX_TOKENS_CONNECTORS = 80_000
 export const PROBE_MAX_CALLS = 12
@@ -110,7 +110,7 @@ export function ioOf(h: Host): Io {
   }
 }
 
-// a host whose HOME is a temp folder and whose key-value store is its own: the deliver code path runs on it, never on the user's folders or pending questions
+// a host whose HOME is a temp folder and whose key-value store is its own
 function isolated(h: Host, home: string): Host {
   const mem = new Map<string, unknown>()
   return { ...h, env: { get: async n => (n === 'HOME' ? home : undefined) }, store: { get: async k => mem.get(k), set: async (k, v) => void mem.set(k, v) } }
@@ -143,7 +143,7 @@ export async function baselineCheck(h: Host): Promise<Out> {
   return r.ok ? pass(r.text.replace(/^desk static baseline: /, '')) : fail(r.text, 'lean_doctor fix writes the baseline')
 }
 
-// 1.0.45 (deskinbox.ts): the desk looks at lean-agent's own state WITHOUT a permission prompt. Its shell asks for every command (the baseline above), so what it needs is not a shell:
+// 1.0.45 (deskinbox.ts): the desk looks at lean-agent's own state WITHOUT a permission prompt. Its shell asks for every command
 export async function readPromptCheck(h: Host): Promise<Out> {
   const home = await homeDir(h)
   const path = deskSettingsPath(home)
@@ -158,9 +158,9 @@ export function paneCheck(env: Env): Out {
   return env.pane === 'none' ? fail('the pane is not registered for this session', 'type /lean-agent:pane') : pass(`pane ${env.pane} for this session`)
 }
 
-// A thread's own settings (threadSettings) and the argv of its start (threadSpawn) must not carry what only the DESK is given: ENABLE_CLAUDEAI_MCP_SERVERS=false and the other
+// A thread's own settings (threadSettings) and the argv of its start (threadSpawn) must not carry what only the DESK is given
 const SHARED = ['CLAUDE_CODE_DISABLE_CRON', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY']
-// 1.0.43: the connectors switch is PER THREAD (connectors.ts): a thread that asks for no connector must carry false, one that asks for one true (config threads.connectors on: true for every
+// 1.0.43: the connectors switch is PER THREAD (connectors.ts): a thread that asks for no connector must carry false, one that asks for one true
 export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
   const home = await homeDir(h)
   const shared = new Set([...SHARED, ...(env.declared ?? [])])
@@ -193,16 +193,16 @@ export async function threadEnvCheck(h: Host, env: Env): Promise<Out> {
   const leaks = envLeaks(first, deskOnly, userOff)
   if (leaks.length) return fail(`a thread would receive desk-only settings: ${leaks.join('; ')}`, 'lean_doctor mcp shows where connectors are on; the thread start argv is built in leantools.ts threadSpawn', { label: `thread env leak (${leaks.length})` })
   if (bad.length) return fail(`a thread's start carries the wrong connectors switch: ${bad.join('; ')}`, 'lean_doctor mcp shows what each thread got; connectors.ts decides, leantools.ts threadSpawn builds the flag; config threads.connectors', { label: `thread connectors env wrong (${bad.length})` })
-  // The desk's own settings env may be applied to the desk's process, and a thread started from it inherits that: seen, named, not a failure by itself (the thread probe is the proof of
+  // The desk's own settings env may be applied to the desk's process, and a thread started from it inherits that
   const inherited = deskOnly.filter(k => k !== CONNECTORS_ENV && (env.processEnv?.[k] ?? '') !== '')
   const note = inherited.length ? `; the desk's process also has ${inherited.join(', ')} (a thread started from it may inherit them: the probe shows what a thread sees)` : ''
-  // 1.0.42: what this row proves is the START (settings and argv); only the probe thread proves what a thread sees (markEnv rewrites the note when no live thread backed it)
+  // 1.0.42: what this row proves is the START (settings and argv); only the probe thread proves what a thread sees
   const what = mode === 'on' ? 'true for every thread (config threads.connectors on)' : mode === 'off' ? 'false for every thread (config threads.connectors off)' : 'false for a thread that asks for no connector and true for one that does'
   return pass((userOff ? `connectors are off by your own settings (declared) ${ENV_START_NOTE}; none of ${deskOnly.length - 1} desk-only keys is in a thread's settings` : `a thread's START carries ${CONNECTORS_ENV}=${what} ${ENV_START_NOTE}; none of ${deskOnly.length - 1} desk-only keys is in its settings`) + note)
 }
 const PROBE_NAME = /^[\w.:@-]+$/ // the names the probe passes as `needs` (a display name with a space is not one)
 
-// the thread-env row after the probe's outcome is known: PASS keeps its note only when a live thread backed it (the thread-probe row passed or is still running);
+// the thread-env row after the probe's outcome is known: PASS keeps its note only when a live thread backed it
 export function markEnv(items: Item[]): Item[] {
   const probe = items.find(i => i.id === 'thread-probe')
   const running = items.some(i => i.id === 'message-state' && /^waits for the probe thread/.test(i.reason))
@@ -210,12 +210,12 @@ export function markEnv(items: Item[]): Item[] {
   return items.map(i => (i.id === 'thread-env' && i.status === 'PASS' && i.reason.includes(ENV_START_NOTE) ? { ...i, reason: i.reason.replace(ENV_START_NOTE, ENV_UNPROVEN_NOTE) } : i))
 }
 
-// what a thread's own start and settings (`given`) carry that only the desk should: a desk-only key (the connectors switch is judged per thread by envMismatch)
+// what a thread's own start and settings (`given`) carry that only the desk should: a desk-only key
 export function envLeaks(given: Record<string, string>, deskOnly: string[], _userOff = false): string[] {
   return deskOnly.filter(k => k !== CONNECTORS_ENV && k in given).map(k => `${k} is in a thread's settings`)
 }
 
-// the connectors switch a thread's start carries (`given`) against what it should carry (`want`: it asked for a connector, or config threads.connectors on); null = right.
+// the connectors switch a thread's start carries (`given`) against what it should carry
 export function envMismatch(given: Record<string, string>, want: boolean, userOff: boolean): string | null {
   const v = given[CONNECTORS_ENV]
   const isTrue = /^(true|1|yes|on)$/i.test(String(v ?? ''))
@@ -226,7 +226,7 @@ export function envMismatch(given: Record<string, string>, want: boolean, userOf
   return null
 }
 
-// write a file, deliver it through the real deliver code path to a temp target, ask again (identical = already delivered); nothing outside a temp folder
+// write a file, deliver it through the real deliver code path to a temp target, ask again (identical = already delivered)
 export async function deliverCheck(h: Host): Promise<Out> {
   const dir = await tempDir(h)
   try {
@@ -265,7 +265,7 @@ export async function worktreeCheck(h: Host): Promise<Out> {
   return pass(`${Object.keys(reg).length} registered, ${stale.length} stale${more ? `, ${more} not looked at (cap ${ANALYSE_CAP})` : ''}, analysed in ${Date.now() - t0} ms`)
 }
 
-// scope desk, marked selftest: written, read back, retired at once (a retired item is not injected anywhere); retired even when a step fails
+// scope desk, marked selftest: written, read back, retired at once (a retired item is not injected anywhere)
 export async function memoryCheck(h: Host): Promise<Out> {
   const home = await homeDir(h)
   let id: string | undefined
@@ -328,14 +328,14 @@ export function realProbeIO(h: Host, root: string): ProbeIO {
   }
 }
 
-// config selftest.probeMaxTokens: the usage tokens the probe thread may use before the job stops it. Not set (or not a number of 1000 or more): 40000, and 80000 when the probe probes
+// config selftest.probeMaxTokens: the usage tokens the probe thread may use before the job stops it. Not set
 export async function probeCap(h: Host, home: string, connectors = false): Promise<number> {
   const cfg: any = await readConfig(h, home).catch(() => ({}))
   const v = cfg?.selftest?.probeMaxTokens ?? cfg?.['selftest.probeMaxTokens']
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v
   return typeof n === 'number' && Number.isFinite(n) && n >= 1000 ? Math.floor(n) : connectors ? PROBE_MAX_TOKENS_CONNECTORS : PROBE_MAX_TOKENS
 }
-// 1.0.48: what part of a probe that went over the cap is lean-agent's and what is the user's environment. `p` is the thread's first request by part (ctxparts.ts); the probe's usage is about
+// 1.0.48: what part of a probe that went over the cap is lean-agent's and what is the user's environment
 const envOf = (p: Parts | undefined): number => Object.entries(p?.mcpServers ?? {}).filter(([n]) => !isOwn(n)).reduce((n, [, t]) => n + t, 0)
 export const bestParts = (r: { first?: Parts; last?: Parts } | null | undefined): Parts | undefined => (r?.last && envOf(r.last) > envOf(r.first) ? r.last : r?.first ?? r?.last)
 export function costSplit(p: Parts | undefined, tokens: number, cap: number): { env: number; modShare: number; text: string; named: string } | null {
@@ -367,7 +367,7 @@ export async function probeServers(h: Host): Promise<string[]> {
   return names.slice(0, SERVERS_MAX)
 }
 
-// 1.0.43 (threadallow.ts): ONE plain Bash call of the class a thread really makes (the screenshot's `rg -n -A14 -M 300 '<regex>' <own scratch note>`): a read-only rg over a file in
+// 1.0.43 (threadallow.ts): ONE plain Bash call of the class a thread really makes
 export const PROBE_BASH_LINE = 'Bash command=rg -n -A1 PROBE <cwd>/brief.md (<cwd> = your working dir).'
 export const PROBE_BASH_EXAMPLE = 'rg -n -A1 PROBE <cwd>/brief.md'
 
@@ -384,7 +384,7 @@ export const probeBrief = (servers: string[]): string =>
     'End: lean_report state=done, one line: SELFTEST-PROBE {"env":"<value>","bash":"ok","refused":"","servers":{"<name>":{"n":<0-3 seen>,"first":"<tool>","q":<1 or 2>}}}',
   ].join('\n')
 
-// A probe that proved nothing about threads (1.0.42): a SKIP that names the cause and how to clear it, never "run again when the block is gone". `text` is what the thread (or the
+// A probe that proved nothing about threads (1.0.42): a SKIP that names the cause and how to clear it, never "run again when the block is gone"
 const one = (s: string): string => s.replace(/\s+/g, ' ').trim()
 const LIMIT_SHAPE = /usage limit|rate limit|limit reached|limit resets|out of (?:usage|credits)/i
 const REFUSAL_SHAPE = /refus|not allowed|denied|guard|lean_run|worker-haiku|reader-haiku|strict mode|permission/i
@@ -399,12 +399,12 @@ export function unprovenProbe(kind: 'blocked' | 'silent', text: string, thread: 
   return out(skip(`the probe thread reported blocked: "${t}": ${none}`, `answer what it waits for at the desk (the transcript is in selftest.json, probeSession), then type "run the selftest"`))
 }
 
-// The probe's answer, judged by script: each requested server must have at least one tool of ITS OWN in the thread (a name the thread made up does not count)
+// The probe's answer, judged by script: each requested server must have at least one tool of ITS OWN in the thread
 export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, servers: string[], o: { userOff: boolean; connectors: string[]; hints: (name: string) => Promise<string>; thread?: string; connectorsOn?: boolean }): Promise<Item[]> {
   const items: Item[] = []
   const rep = report === null ? null : parseProbeReport(report)
   if (!rep) {
-    // no report in 5 minutes is not proof of a fault (a usage limit, a question waiting for an approval, a slow model): a SKIP that says so; a report without the line is a FAIL
+    // no report in 5 minutes is not proof of a fault (a usage limit, a question waiting for an approval, a slow model): a SKIP that says so
     items.push(report === null ? unprovenProbe('silent', '', o.thread ?? 'the probe thread') : { id: 'thread-probe', ...fail('the probe thread reported, but not the SELFTEST-PROBE line', 'run the selftest again; if it repeats, lean_doctor export', { label: 'thread probe gave no answer' }), ms: 0 })
     return items
   }
@@ -417,7 +417,7 @@ export async function judgeProbe(h: Host, io: ProbeIO, report: string | null, se
   else if (sawTrue && o.connectorsOn === false && !o.userOff) items.push({ id: 'thread-probe', ...fail(`the probe thread asked for no connector and sees ENABLE_CLAUDEAI_MCP_SERVERS=${rep.env}: every thread would carry the connectors' tool list in every request`, 'lean_doctor mcp shows what each thread got; connectors.ts decides, leantools.ts threadSpawn builds the flag; config threads.connectors', { label: 'connectors on in a thread that asked for none' }), ms: 0 })
   else if (!rep.env && rep.refused) items.push({ id: 'thread-probe', ...skip(`the thread guard refused ${refusedStep(rep.refused)}: "${rep.refused}": the env value was not read, so what a thread sees was not proven (the servers below were still judged)`, `the refusal is a bug of the probe brief, not of your setup: lean_doctor export, then tell the desk; lean_doctor check lists the guard rule that repeats`), ms: 0 })
   else items.push({ id: 'thread-probe', ...pass(`the probe thread (haiku, low) ran as a normal thread and reported; it saw ENABLE_CLAUDEAI_MCP_SERVERS=${seen}${refused}`), ms: 0 })
-  // 1.0.43: a thread's plain read-only Bash command (rg over a file of its own folder) ran with no permission prompt; a thread that waited on one never reaches this report (pollProbe)
+  // 1.0.43: a thread's plain read-only Bash command (rg over a file of its own folder) ran with no permission prompt
   const bash = rep.bash.trim()
   if (bash.toLowerCase() === 'ok') items.push({ id: 'thread-permission', ...pass('a thread ran a plain read-only Bash command (rg -n -A1 PROBE on a file of its own folder) with no permission prompt'), ms: 0 })
   else if (bash) items.push({ id: 'thread-permission', ...skip(`the probe thread's read-only Bash call did not run as asked ("${bash.slice(0, 100)}"): the permission rules were not proven`, 'the thread guard or a tool of the thread refused it: lean_doctor check lists the guard rule that repeats; docs/thread-permissions.md'), ms: 0 })
@@ -464,11 +464,11 @@ async function removeProbe(h: Host, io: ProbeIO, id: string): Promise<string> {
 
 const PROBE_IDS = /^(thread-probe|thread-permission|thread-mcp|message-state)(:|$)/
 
-// 1.0.43: the probe thread that sits on a permission prompt (its own mod recorded the ask: permwait.ts): the one FAIL this selftest exists for. Seen after 20 s of waiting, not after 5 minutes.
+// 1.0.43: the probe thread that sits on a permission prompt (its own mod recorded the ask: permwait.ts)
 export const PERMISSION_WAIT_MS = 20_000
 export const permissionFail = (command: string): Out => fail(`a thread prompts for a read-only command: permission rules missing (${command.replace(/\s+/g, ' ').slice(0, 120)})`, 'lean_doctor fix writes the read-only allow rules (threadallow.ts) into the live thread folders, new threads get them at start; docs/thread-permissions.md says which rule covers which command; one thread: lean_thread allow-rule tN <class>', { label: 'FAIL thread prompts for a read-only command' })
 
-// Called by the selftest JOB (jobwork.ts selftestWork, every 5 s; never a desk timer) while selftest.json says a probe runs: reads the probe's report; the answer, a timeout (5 min),
+// Called by the selftest JOB (jobwork.ts selftestWork, every 5 s; never a desk timer) while selftest.json says a probe runs
 let polling = false
 export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; notice: string | null }> {
   if (polling || busy) return { done: false, notice: null }
@@ -485,10 +485,10 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
     const rec = mine.find(r => r.state === 'done' && /SELFTEST-PROBE/.test(r.text))
     const blocked = mine.find(r => r.state === 'blocked')
     const late = now - (p.startedAt ?? now) > PROBE_WAIT_MS
-    // 1.0.43: the probe thread sits on a permission prompt for a Bash command (its own mod recorded the ask, permwait.ts) and has not reported: the rules are missing, not a slow model
+    // 1.0.43: the probe thread sits on a permission prompt for a Bash command
     const asked = !rec ? await readPermission(h, home, p.id).catch(() => null) : null
     const prompted = asked && asked.tool === 'Bash' && now - asked.ts > PERMISSION_WAIT_MS ? asked : null
-    // the cost cap (selftest.probeMaxTokens, usage tokens): a probe that has not reported yet and has used more than the cap is stopped here, not left to run (1.0.42)
+    // the cost cap (selftest.probeMaxTokens, usage tokens): a probe that has not reported yet and has used more than the cap is stopped here, not left to run
     const cap = await probeCap(h, home, p.connectorsOn === true)
     let tokens: number | null = null
     let over = false
@@ -520,7 +520,7 @@ export async function pollProbe(h: Host, env: Env): Promise<{ done: boolean; not
       const parts = over ? await readParts(h, home, p.id).catch(() => null) : null
       gone = await removeProbe(h, io, p.id).catch(() => '')
       if (over) {
-        // 1.0.48: the figure is the WHOLE probe's usage (every request, cache write 1.25 x, read 0.1 x), not the first prompt. When what the user's own environment put into the context
+        // 1.0.48: the figure is the WHOLE probe's usage (every request, cache write 1.25 x, read 0.1 x), not the first prompt
         const split = costSplit(bestParts(parts), tokens ?? 0, cap)
         // FAIL-COST replaces the probe row (the rows of what it did report stay): the cost is a fact about the probe, whatever it answered
         const cost = split?.env ? skip(`WARN the probe used ${tokens} tokens, cap ${cap}: lean-agent's own part is about ${split.modShare} (within the cap), the rest is your environment${split.named ? ` (${split.named})` : ''}: ${split.text}`, `nothing in lean-agent to fix; turn that connector off for threads that do not need it (do not name it in their brief or needs; lean_config set threads.connectors auto, or off), or trim the biggest server above (lean_doctor overhead lists them by thread); selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `WARN thread probe ${tokens} tokens, ${split.env} of its context are your servers` }) : fail(`the probe used ${tokens} tokens, cap ${cap} (connectors probed: ${probedText(p)}): ${p.connectorsOn ? "a connector's tool list is in every request of the probe: a server with a huge tool list? " : 'it asked for no connector, so the floor of a lite thread is over its cap: '}tell the desk${rec ? ' (it did report: its rows below were judged)' : ' (the thread was stopped before it reported)'}${split ? `; ${split.text}` : ''}`, `lean_doctor export, then tell the desk; ${session ? `the transcript is ${session.transcript} (selftest.json: probeSession)` : 'the conversation stays in the app\'s list'}; lean_config set selftest.probeMaxTokens <n> raises the cap, selftest.threadProbe false skips the probe`, { label: `FAIL-COST thread probe ${tokens} tokens over ${cap}` })
@@ -577,7 +577,7 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
       const needs = servers.filter(n => PROBE_NAME.test(n))
       const s = await io.start(probeBrief(servers), needs)
       if (!s.ok || !s.id) return fail(`the probe thread could not be started: ${s.text.slice(0, 140)}`, 'lean_thread list; claude --version; the selftest runs again with: run the selftest')
-      // what the probe's start carried: the thread's own record (connectors.json, written by the start), else what the start decides for these names (a canned probe has no folder)
+      // what the probe's start carried: the thread's own record (connectors.json, written by the start), else what the start decides for these names
       const rec = await readConnectors(h, home, s.id)
       const conn = await threadConnectors(h, home, needs)
       started.probe = { state: 'running', version: env.version, id: s.id, startedAt: await h.clock.now(), servers, connectors: rec ? rec.names : conn.names, connectorsOn: rec ? rec.on : conn.on }
@@ -604,9 +604,9 @@ export async function runSelftest(h: Host, env: Env): Promise<{ ok: boolean; tex
     ]
     const ran = await runChecks(checks)
     const probe = started.probe
-    // the rows of an earlier probe of this version stay (the user sees what was proven); a probe now running leaves its start row and the pending message row
+    // the rows of an earlier probe of this version stay (the user sees what was proven)
     const pend: Item[] = probe ? [{ id: 'message-state', ...skip('waits for the probe thread to finish', 'lean_doctor check shows the finished selftest'), ms: 0 }] : []
-    // an earlier probe that pollProbe finished while these checks ran: its rows and state are newer than the ones read at the start (never overwritten by the stale "running")
+    // an earlier probe that pollProbe finished while these checks ran: its rows and state are newer than the ones read at the start
     const now2 = await readResult(h)
     const finished = !probe && prev?.probe?.state === 'running' && now2?.version === env.version && now2.probe?.state === 'done' ? now2 : null
     const kept = finished ? finished.items.filter(i => PROBE_IDS.test(i.id)) : !probe && skipProbe && carried.length ? carried : []

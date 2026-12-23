@@ -53,7 +53,7 @@ export function parseBrief(brief: string, title: string): { goal: string; doneWh
   return { goal, ...(doneWhen ? { doneWhen: oneLine(doneWhen, DONE_WHEN_MAX) } : {}) }
 }
 
-// pure: the verdict line of a done report, the LAST "goal: reached|partly|not reached [- evidence]" line (markdown marks around it are ignored)
+// pure: the verdict line of a done report, the LAST "goal: reached|partly|not reached [- evidence]" line
 export function parseVerdict(text: string): { verdict: Verdict; evidence: string } | null {
   const lines = text.split('\n')
   for (let n = lines.length - 1; n >= 0; n--) {

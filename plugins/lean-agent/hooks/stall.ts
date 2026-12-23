@@ -75,10 +75,10 @@ async function tickOnce(h: Host, deps: StallDeps): Promise<StallNotice[]> {
     // a thread that keeps stopping after "next:" (continuepending.ts gave up continuing it) is in the stall state even while its session is idle
     const halted = truth && (truth.word === 'idle' || truth.word === 'running' || truth.word === 'stuck') ? await haltedSince(h, home, id) : null
     if (truth && halted) truth = { ...truth, word: 'stalled', stalledMs: Math.max(0, now - halted) }
-    // idle with no report (1.0.31; field: three threads sat "idle · no report yet" and only a full listing found them): ONE notice per idle spell (keyed by the last activity)
+    // idle with no report (1.0.31; field: three threads sat "idle · no report yet" and only a full listing found them)
     const lastRec = t ? deskRecs.filter(r => r && r.from === id && (r.kind === 'report' || r.kind === 'ask')).pop() : undefined
     const authTr = t ? await readTurn(h, home, id) : null // why the last turn ended (turnreason.ts); a thread that cannot run because of the login has its own one alert (authwatch.ts): not "idle with no report" on top
-    // a safeguard flag stopped the turn (no nudge is sent, so no "ended" alert): keep-going and an earlier progress report do not silence its one idle alert
+    // a safeguard flag stopped the turn (no nudge is sent, so no "ended" alert)
     const flagged = !!(t && authTr && authTr.sid === t.sid && isFlagged(authTr))
     const idle0 = t && truth ? idleNoReport({ word: truth.word, keepGoing: !flagged && t.keepGoing === true, lastAt: truth.lastAt, now, minutes: cfg.idleAlertMinutes, since: Math.max(Number(t.lastWake) || 0, Number(t.created) || 0), lastRec: flagged ? undefined : lastRec }) : null
     // the report rule (1.0.32, endnudge.ts): a turn that ended without a final report, nudged, and still none after idleAlertMinutes: ONE desk alert per spell; it replaces

@@ -88,7 +88,7 @@ const FORGE_FLAG = /^(-w|--web|--template|-t|--output-file|--out(put)?-?file|--f
 export function readOnlyForge(w: string[]): boolean {
   const [prog, a, b, c] = w
   if (prog !== 'gh' && prog !== 'az') return false
-  // also: an @file value for az (it reads the file; gh's `--author @me` is fine), --debug/--verbose (request headers), a bundled short flag with w or t (-cw)
+  // also: an @file value for az (it reads the file; gh's `--author @me` is fine), --debug/--verbose
   if (w.some(x => FORGE_FLAG.test(x) || (prog === 'az' && /^@|=@/.test(x)) || /^--(debug|verbose)$/.test(x) || /^-[a-zA-Z]*[wt][a-zA-Z]*$/.test(x))) return false
   if (prog === 'gh') return !ghDenied(w.slice(1)) && ((a === 'pr' && ['view', 'list', 'status'].includes(b ?? '')) || (a === 'search' && b === 'prs'))
   return !azDenied(w.slice(1)) && a === 'repos' && b === 'pr' && (c === 'list' || c === 'show')
@@ -296,7 +296,7 @@ function segEval(seg: Seg, depth: number, v: Verdict) {
     }
     if (b === 'gh') { if (ghDenied(w.slice(i + 1))) v.write = true; v.forge ??= ghWrite(w.slice(i + 1)); return }
     if (b === 'az') { if (azDenied(w.slice(i + 1))) v.write = true; v.forge ??= azWrite(w.slice(i + 1)); return }
-    // an interpreter's own code (python -c "subprocess.run(['az', ...])", node -e, a heredoc on its stdin) is not lexed as a shell: its strings are scanned as text
+    // an interpreter's own code (python -c "subprocess.run(['az', ...])", node -e, a heredoc on its stdin) is not lexed as a shell
     if (INTERP.test(b)) { for (const x of [...w.slice(i + 1), ...seg.docs]) if (/\b(az|gh)\b/.test(x)) v.forge ??= textForgeWrite(x); return }
     if (b === 'lean-agent') { if (LEAN_OUT.test('lean-agent ' + w.slice(i + 1).join(' '))) v.write = true; return }
     if (b === 'git') {

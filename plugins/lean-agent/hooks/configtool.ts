@@ -107,7 +107,7 @@ export function reportOf(cfg: Cfg): Report {
         continue
       }
       const near = nearestKey(l.path)
-      // a group name (desk, threads, ...) written as a bare key with a value that is not an object ({}, a text, a number, null, a list): the group holds settings, it is not one
+      // a group name (desk, threads, ...) written as a bare key with a value that is not an object ({}, a text, a number, null, a list)
       if (isContainer(l.path)) r.problems.push(`"${l.path}" is a group of settings (${l.path}.<name>) and must hold an object; ${l.value === null ? 'null' : Array.isArray(l.value) ? 'a list' : typeof l.value} is not read (it is kept: lean_config unset ${l.path} removes it)`)
       else r.problems.push(`unknown setting "${l.path}"${near ? `: did you mean ${near}?` : ''} (not read by any 1.0.x version; it is kept: lean_config unset ${l.path} removes it)`)
       r.keys.push(l.path)
@@ -305,7 +305,7 @@ export async function configTool(h: Host, a: ConfigArgs): Promise<ConfigResult> 
     return { ok: true, text: getText(ld.cfg, e) }
   }
   if (action !== 'set' && action !== 'unset') return { ok: false, text: 'lean_config: action must be list, get, set, unset or validate' }
-  // unset of a key nothing reads (validate named it: "not read by any 1.0.x version"): removed from the file on the user's word, never automatically; only a key validate flags
+  // unset of a key nothing reads (validate named it: "not read by any 1.0.x version")
   if (action === 'unset' && key && !findEntry(key)) {
     const ld = await load(h, home)
     if (ld.error) return { ok: false, text: `config.json ${ld.error}: not changed (fix the file first: lean_config validate)` }

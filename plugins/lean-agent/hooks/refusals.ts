@@ -58,7 +58,7 @@ function basePattern(rawText: string, agent: string): Pattern {
   return { key: `other:${who}:${text.slice(0, 50)}`, label: `${who}: ${text.slice(0, 120)}`, fix: 'read the refusal text; it names what was refused and why' }
 }
 
-// the rule id of a refusal (the second field of the one refusal record, feedback.ts logRefusal): from the shape of the guard's text, in this
+// the rule id of a refusal (the second field of the one refusal record, feedback.ts logRefusal)
 const RULE_FIX: Record<string, string> = {
   'retry-limit': 'the same brief a third time never works: change what is asked, split it, or report blocked',
   'desk-routing': 'the desk routes: start or ask a thread (lean_thread new / send); it does not run tools itself',
@@ -133,7 +133,7 @@ export function missingWhat(tool: string, resultText: string): string | null {
   const s = serverOf(tool)
   return s ? `mcp ${s}` : tool.slice(0, 80) || null
 }
-// the answer lines of a worker that could not finish its step: `split: ...`, `missing: ...`, `refused: ...` (the keywords found, never the text)
+// the answer lines of a worker that could not finish its step: `split: ...`, `missing: ...`, `refused: ...`
 export function workerLines(text: string): string[] {
   const out: string[] = []
   for (const l of text.split('\n')) {

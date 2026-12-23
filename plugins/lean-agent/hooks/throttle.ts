@@ -113,7 +113,7 @@ export async function newWorkGate(h: Host, priority: Priority): Promise<{ refuse
 // ---- lean_review prepare: the same window rules before any reviewer is started
 // { stop } refuses the prepare (blocked, capped); { note } is a line for the reply (throttled: the reviewer agents must run on haiku, the guard refuses sonnet).
 // review.holdWhenThrottled (default true; 1.0.33): a FULL review the throttle would run on haiku, on a diff one haiku pass cannot read (passBytes, reviewarea.ts), is HELD instead of run: such a
-// pass reads a part of the diff, the record tool refuses green for it, and the attempt is spent. `confirm` is the user's word ("go": a weaker haiku review, never green); urgent threads are not held.
+// pass reads a part of the diff, the record tool refuses green for it, and the attempt is spent. `confirm` is the user's word
 const holdOn = async (h: Host): Promise<boolean> => {
   const v = await cfgRaw(h, 'review.holdWhenThrottled').catch(() => undefined)
   return !(v === false || v === 'false')

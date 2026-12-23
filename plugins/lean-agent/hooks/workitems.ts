@@ -1,5 +1,5 @@
 // Work items and PRs belong to the TASK (1.0.31). A thread row (thread.json) carries `workItem: {id, org?, project?}` and `pr: {number, repo?, host?}`: set by `lean_thread new`
-// (workitem / pr, or taken by script from the brief and the user's typed prompt, unambiguous forms only), by `continues: tN` (inherited), or corrected with `set tN workitem|pr <value>`.
+// (workitem / pr, or taken by script from the brief and the user's typed prompt, unambiguous forms only), by `continues: tN`
 import { leanDir, readJson, threadsDir, writeJson } from './state'
 import type { Host } from './state'
 import { addItem } from './memory'
@@ -9,7 +9,7 @@ import { recentPrompts } from './humanprompts'
 export type WorkItemRef = { id: number; org?: string; project?: string; type?: string /* 1.0.56: Task | Bug | User Story ...: set when the thread created the item (prtextgate.ts adoptCreated) */ }
 export type PrRef = { number: number; repo?: string; host?: string; org?: string; project?: string }
 export type Refs = { workItem?: WorkItemRef; pr?: PrRef }
-// what a thread row holds (thread.json). `pr` may also hold the ownership record of ownpr.ts (id, since, url, how): only `number` is read here
+// what a thread row holds (thread.json). `pr` may also hold the ownership record of ownpr.ts (id, since, url, how)
 export type RefHolder = { id?: string; state?: string; title?: string; finished?: number; workItem?: WorkItemRef; pr?: Record<string, unknown>; task?: string }
 
 const N = (s: string | undefined): number | null => {
@@ -205,7 +205,7 @@ const NEW_WORDS = /\b(new|separate|fresh|another|different|second)\s+thread\b/i
 export const userSaidNewThread = async (h: Host): Promise<boolean> => (await recentPrompts(h).catch(() => [])).some(p => NEW_WORDS.test(p.text))
 
 export type Prepared = { refs: Refs; from?: string; how: string[]; notes: string[] }
-// before a thread is created (an error stops `new` before any folder exists): the references from workitem / pr, the thread it continues, the brief and the user's last typed
+// before a thread is created (an error stops `new` before any folder exists)
 export async function prepareRefs(h: Host, home: string, i: { workitem?: unknown; pr?: unknown; continues?: unknown; force?: unknown; text?: string; title?: string }): Promise<Prepared | string> {
   const refs: Refs = {}
   const how: string[] = []

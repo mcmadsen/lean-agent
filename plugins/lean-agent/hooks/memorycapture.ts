@@ -2,7 +2,7 @@
 //   explicit words ("remember", "from now on", "going forward", "always", "never", "don't ... again") -> stored at once (source user-typed) and one notice line
 //   softer corrections ("no, I said", "that's wrong", "I told you") -> stored as a CANDIDATE and shown ONCE, in the next reply, as one line to confirm or drop
 //   a text that would LOOSEN a safety rule (permissions, approvals, pushes, sends) is never stored active on this path: a candidate, with a clear line
-//   the typed command /lean-agent:remember <text> is the user's explicit word: stored, whatever it says (unless it is a secret, too long ...)
+//   the typed command /lean-agent:remember <text> is the user's explicit word: stored, whatever it says
 import { isHumanPrompt } from './humanprompts'
 import { harnessProblem, modStrip, modText, typedText } from './harnesstext'
 import { threadsDir } from './state'
@@ -33,7 +33,7 @@ export function classify(text: string): { command?: string; explicit: string[]; 
 
 const undo = (id: string, ctx: Ctx) => (ctx.role === 'desk' ? `undo: lean_memory retire ${id}` : `undo: ask the desk to lean_memory retire ${id}`)
 
-// a thread prompt the mod wrote: mod text (cheap, first), or its own start brief (brief.md: the prompt of a start, a review or Fix brief)
+// a thread prompt the mod wrote: mod text (cheap, first), or its own start brief
 async function threadText(h: Host, home: string, id: string, raw: string): Promise<boolean> {
   if (modText(raw)) return true
   const b = /^t\d+$/.test(id) ? flat(String(await h.fs.read(`${threadsDir(home)}/${id}/brief.md`).catch(() => ''))) : ''

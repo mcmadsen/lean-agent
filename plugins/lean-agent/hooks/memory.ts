@@ -126,7 +126,7 @@ export function overlap(a: Set<string>, b: Set<string>): number {
 }
 const NEG = /\b(never|not|don'?t|do not|stop|no longer|avoid|without)\b/i
 
-// A rule that would LOOSEN a safety rule (permissions, approvals, pushes, sends) is never captured on its own: it needs the user's explicit command.
+// A rule that would LOOSEN a safety rule (permissions, approvals, pushes, sends) is never captured on its own
 export function loosensSafety(text: string): boolean {
   const t = text.toLowerCase()
   if (/\b(never|don'?t|do not|must not|shouldn'?t|not)\b.{0,50}\bwithout (asking|approval|permission|confirm\w*|review|checking|my ok)/.test(t)) return false
@@ -414,7 +414,7 @@ export function groupItems(items: Item[], now: number, closed: ReadonlySet<strin
   }
   return [...out.values()].sort((a, b) => idNum(a.id) - idNum(b.id))
 }
-// the items of a full scope to offer for retirement, the first one best: expired (a date that passed), of a closed thread, a near copy, an unconfirmed candidate,
+// the items of a full scope to offer for retirement, the first one best: expired
 export function fullCandidates(here: Item[], now: number, closed: ReadonlySet<string>): FullCand[] {
   const grouped = new Map(groupItems(here, now, closed).map(c => [c.id, c]))
   const order: Record<Group, number> = { expired: 0, closed: 1, duplicate: 2, unconfirmed: 3 }

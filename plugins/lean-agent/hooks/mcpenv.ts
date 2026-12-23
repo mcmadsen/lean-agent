@@ -230,7 +230,7 @@ export async function mcpRows(h: Host, home: string): Promise<string[]> {
 }
 
 // ---- fix: a non-secret value into the user settings env block
-// `replace`: the caller says the user asked to CHANGE a value that is already set (without it an existing non-empty, different value stays)
+// `replace`: the caller says the user asked to CHANGE a value that is already set
 export async function setSettingsEnv(h: Host, home: string, name: unknown, value: unknown, replace = false): Promise<{ ok: boolean; text: string }> {
   const bad = nameProblem(name) ?? valueProblem(value)
   if (bad) return { ok: false, text: `mcp-env: ${bad}` }
@@ -406,7 +406,7 @@ export async function writeThreadSettings(h: Host, path: string, text: string, s
 // Plain non-secret values go into the settings env block once (a name the block already sets is left alone). Command entries and
 // anything secret-looking stay in mcp-env.json (made user-only). Returns the lines to tell the user (names only) and whether to retry.
 export async function importMcpEnv(h: Host, home: string): Promise<{ lines: string[]; retry: boolean }> {
-  // a file that is not the user's own, or that others can write, is never read (the live one and the archive each): nothing is imported from it
+  // a file that is not the user's own, or that others can write, is never read (the live one and the archive each)
   const trusted = async (p: string) => ((await h.fs.exists(p).catch(() => false)) ? ((await userOnly(h, p)) ? 'yes' : 'no') : 'none')
   const liveOk = await trusted(mcpEnvPath(home))
   const oldOk = await trusted(LEGACY_ENV(home))

@@ -69,7 +69,7 @@ export function rulesDirs(map: MapEntry[]): Set<string> {
   return out
 }
 // where a NEW rule file goes: the repo's own folder for the area (nearest `.claude/rules` at or above it), else the way the repo keeps its
-// rules (beside the area when it keeps them per area), never a folder scheme the repo does not use. null: the repo has no rule folder at all
+// rules (beside the area when it keeps them per area), never a folder scheme the repo does not use. null
 export function placeNew(map: MapEntry[], area: string, name: string): { path: string; reason: string } | null {
   const dirs = rulesDirs(map)
   if (!dirs.size) return null

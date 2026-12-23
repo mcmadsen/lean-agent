@@ -19,12 +19,12 @@ export type StartParts = {
   effort: string
   remote: string[] // threads.remoteControl: [] or ['--remote-control', name]
   tools: string[] // threadToolsArgv (orchestrate.ts): [] or ['--tools', list]
-  spawn: string[] // threadSpawn (leantools.ts): the connectors --settings, [] when the user switched connectors off for threads
+  spawn: string[] // threadSpawn (leantools.ts): the merged --settings (connectors env, remoteControlAtStartup false)
   mirror: string[] // mirrorArgv (mcpmirror.ts): [] or ['--mcp-config', file]
   prompt: string
   // 1.0.50 threads.cwd worktree (threadwt.ts): the session's cwd is its worktree, so only user-level settings load (`--setting-sources user`: no project
   // CLAUDE.md, skills, hooks, MCP or settings), the thread's settings file comes with `--settings` (its env carries the connectors switch, so the
-  // spawn `--settings` is left out) and its guide, which no folder CLAUDE.md delivers any more, goes in as `--append-system-prompt`
+  // spawn `--settings` is left out; remoteControlAtStartup is in the file too) and its guide, which no folder CLAUDE.md delivers any more, goes in as `--append-system-prompt`
   wt?: { settings: string; guide: string }
 }
 

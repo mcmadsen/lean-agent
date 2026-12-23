@@ -47,7 +47,7 @@ export async function autoRestartOn(h: Host, home: string): Promise<boolean> {
   return cfg?.threads?.autoRestart !== false
 }
 
-// config threads.stopGraceMinutes (default 3): ms after the stop record at which a still-working session is restarted anyway (every tool call of it is refused by then)
+// config threads.stopGraceMinutes (default 3): ms after the stop record at which a still-working session is restarted anyway
 export async function stopGraceMs(h: Host, home: string): Promise<number> {
   const cfg = await readJson<{ threads?: { stopGraceMinutes?: unknown } } | null>(h, `${leanDir(home)}/config.json`, null)
   const m = cfg?.threads?.stopGraceMinutes

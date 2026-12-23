@@ -52,6 +52,8 @@ export async function threadSessionRows(h: Host): Promise<string[]> {
     out.push(`${keep ? 'note' : 'FIX '} stale thread sessions: ${stale.length} stopped session(s) of threads that have a newer session stay in the app's list (${[...by].map(([id, n]) => `${id}: ${n}`).join(', ')})${why.length ? `; ${why.slice(0, 3).join('; ')}` : ''}${keep ? '; threads.removeOld is false, so they are kept (lean_config unset threads.removeOld removes them next time)' : '; doctor fix removes them with claude rm (their conversations are kept, nothing is forced; a refusal is left as it is)'}`)
   } else out.push('ok   no stale thread sessions')
   if (kept.length) out.push(`note ${kept.length} old thread session(s) stay in the app's list, not removed by lean-agent (${kept.slice(0, 3).join('; ')})`)
+  const far = threads.filter(t => t.state === 'closed' && t.remotes?.length)
+  if (far.length) out.push(`note ${far.reduce((n, t) => n + t.remotes!.length, 0)} remote session(s) of ${far.length} closed thread(s) may still show in the Claude app's sidebar (Remote Control registered them): lean_doctor remote-sessions lists them, archive them by hand`)
   // the app lists a session under the name it was started with
   const odd = threads.filter(t => t.state === 'open' && t.sid).flatMap(t => {
     const bad = nameProblem(rows.find(a => a.sid === t.sid), sessionName(t.id, t.title, t.gen ?? 1))
@@ -67,6 +69,7 @@ export async function removeStaleSessions(h: Host, only?: string, asked = false)
   if (!asked && !(await threadsConfig(h, home)).removeOld) return []
   const { stale, rows, current } = await find(h, home)
   const lines: string[] = []
+  let plain = false
   for (const id of new Set(stale.map(s => s.id))) {
     if (only && id !== only) continue
     const t = await readJson<Thread | null>(h, `${threadsDir(home)}/${id}/thread.json`, null)
@@ -76,10 +79,12 @@ export async function removeStaleSessions(h: Host, only?: string, asked = false)
     if (now?.id !== id) continue
     if (c.left.length) now.oldLeft = c.left
     else delete now.oldLeft
+    if (t.remotes) now.remotes = t.remotes
     await saveThread(h, home, now)
-    if (c.removed) lines.push(`stale thread sessions of ${id}: ${c.removed} removed from the background session list (\`claude agents\`; conversations kept)`)
+    if (c.removed) lines.push(`stale thread sessions of ${id}: ${c.removed} removed from the background session list (\`claude agents\`; conversations kept)${c.side ? `. ${c.side}` : ''}`)
+    if (c.removed && !c.side) plain = true
     for (const l of c.left) lines.push(`${id}: old session ${l}`)
   }
-  if (lines.some(l => l.startsWith('stale thread sessions of'))) lines.push(SIDEBARS)
+  if (plain) lines.push(SIDEBARS)
   return lines
 }

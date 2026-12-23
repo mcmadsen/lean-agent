@@ -1,12 +1,12 @@
 // The desk's model and effort pin (sonnet / medium since 1.0.47, the user's decision; config.json `desk` overrides) against what the session really runs on.
-// A desk the app started on an expensive model (opus, fable) is switched to the pin here; when that is not possible the pane says so in a
+// A desk the app started on an expensive model (opus, fable) is switched to the pin here
 import { atomicWrite, homeDir, leanDir, mkdirp, readJson } from './state'
 import type { Host } from './state'
 import { DESK_DEFAULT, DESK_EFFORT_CHANGED, DESK_FAMILIES, deskChoice, deskEffortConfigured, modelFamily } from './models'
 import type { Choice } from './models'
 import { setNotice } from './notices'
 
-// `session` / `tries`: the session whose attempts could not apply the pin, and how many (deskauto: two tries are a reason for the automatic restart)
+// `session` / `tries`: the session whose attempts could not apply the pin, and how many
 export type DeskModelState = { running: string; pin: Choice; at: number; why?: string; session?: string; tries?: number }
 export const NOTICE_KEY = 'desk-model' // the pin could not be applied (cleared when a request runs on it)
 export const NOTICE_SET = 'desk-model-set' // the mod applied it (one line, until the next session's attempt)

@@ -92,7 +92,7 @@ async function profiles(h: Host, home: string, k: Known): Promise<Record<string,
   return out
 }
 
-// `desk:` and `threads:` lines: the value of ENABLE_CLAUDEAI_MCP_SERVERS each will really get (from the fragments the mod writes), so a mismatch is visible
+// `desk:` and `threads:` lines: the value of ENABLE_CLAUDEAI_MCP_SERVERS each will really get
 export async function envLines(h: Host, home: string, connectorsOnDesk: boolean): Promise<string[]> {
   const deskV = deskSettings({ connectors: connectorsOnDesk }).env[CONNECTORS_ENV] ?? '(not set: the engine default, on)'
   const own = await userDisablesConnectors(h, home)
@@ -113,7 +113,7 @@ export async function envLines(h: Host, home: string, connectorsOnDesk: boolean)
 }
 // what the newest LIVE sessions' starts carried (connectors.json of each thread folder): "t7 true (requested: Acme), t8 false (none requested)"; at most ROWS_MAX, newest first
 // (one small read each: lean_doctor mcp has a budget of 30 file operations in a big desk, desknever.ts). lean_thread list says it for every thread.
-// Through the live-thread index (threadidx.ts), never a listing of every folder: lean_doctor check runs this on the desk's path (desknever.test.ts).
+// Through the live-thread index (threadidx.ts), never a listing of every folder: lean_doctor check runs this on the desk's path
 const ROWS_MAX = 5
 async function threadRows(h: Host, home: string): Promise<string[]> {
   const ids = (await liveNames(h, home)).map(e => e.name).filter(n => /^t\d+$/.test(n)).sort((a, b) => Number(b.slice(1)) - Number(a.slice(1))).slice(0, ROWS_MAX)

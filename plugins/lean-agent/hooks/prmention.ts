@@ -1,5 +1,5 @@
 // WORK ITEM MENTIONS IN A PR (1.0.56). One pure module, no I/O, every input injected. On Azure DevOps a work item is mentioned as "#<id>" (and "!<id>" is a PR); the Azure Boards prefix (see AB) is the GitHub
-// syntax that connects a GitHub repository to Azure Boards, so it is written ONLY for a GitHub repository. A PR links only its own Task or Bug: never the parent User Story (or any
+// syntax that connects a GitHub repository to Azure Boards, so it is written ONLY for a GitHub repository
 export const AB = 'A' + 'B#'
 export type PrHost = 'ado' | 'github' | 'other'
 export const isAdoOrigin = (url: string): boolean => /(^|[@/.])(dev\.azure\.com|ssh\.dev\.azure\.com|vs-ssh\.visualstudio\.com)\b|\.visualstudio\.com\b/i.test(url)
@@ -7,7 +7,7 @@ export const isGithubOrigin = (url: string): boolean => /(^|[@/.])github\.com\b/
 // the PR host of a remote url: what decides the syntax
 export const prHostOf = (originUrl: string): PrHost => (isAdoOrigin(originUrl) ? 'ado' : isGithubOrigin(originUrl) ? 'github' : 'other')
 
-// the mention of work item `id` in a PR text of this host: "#12" on Azure DevOps (and anywhere not GitHub), the Azure Boards prefix + 12 on GitHub
+// the mention of work item `id` in a PR text of this host: "#12" on Azure DevOps
 export const mentionOf = (host: PrHost, id: number | string): string => (host === 'github' ? `${AB}${id}` : `#${id}`)
 
 export type Mention = { token: string; id: number; form: 'ab' | 'hash'; index: number }
@@ -48,7 +48,7 @@ function verdict(id: number, c: MentionCtx): { code: 'parent' | 'story' | 'forei
 }
 
 export type MentionResult = { findings: MentionFinding[]; text: string; changed: boolean }
-// the findings of one text and the corrected text: prefixed -> "#12" on Azure DevOps, a parent / story / foreign mention dropped (with the label it stood in when nothing else is left)
+// the findings of one text and the corrected text: prefixed -> "#12" on Azure DevOps, a parent / story / foreign mention dropped
 export function checkMentions(text: string, c: MentionCtx): MentionResult {
   const findings: MentionFinding[] = []
   const edits: { at: number; len: number; to: string | null }[] = []
@@ -67,7 +67,7 @@ export function checkMentions(text: string, c: MentionCtx): MentionResult {
   for (const e of [...edits].sort((a, b) => b.at - a.at)) out = out.slice(0, e.at) + (e.to ?? '\u0000') + out.slice(e.at + e.len)
   return { findings, text: tidy(out), changed: out !== text }
 }
-// removes the \u0000 marks of dropped mentions and what they leave: ", ,", "()", a trailing comma, an empty bullet, a label with nothing after it ("Related work items:")
+// removes the \u0000 marks of dropped mentions and what they leave: ", ,", "()", a trailing comma, an empty bullet, a label with nothing after it
 function tidy(s: string): string {
   return s
     .split('\n')

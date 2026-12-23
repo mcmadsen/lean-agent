@@ -1,12 +1,12 @@
 // WORK ITEM FIELDS (1.0.38): what ado-workitem-create and ado-workitem-update may set, checked and rendered by script (no model, no host, no network).
 //
-// The table below is the ONLY list. A thread names a field by its short name (`state`, `iteration` ...) or, for the allow-list, by its Azure DevOps reference name
+// The table below is the ONLY list. A thread names a field by its short name
 export const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/
 
 export type FieldKind = 'text' | 'html' | 'path' | 'int' | 'severity' | 'number' | 'date'
 export type FieldDef = { name: string; ref: string; kind: FieldKind; max: number; doc: string }
 
-// the named fields: what the short names mean, in the order they are written to the patch (the assignee before the state, the rest by name)
+// the named fields: what the short names mean, in the order they are written to the patch
 export const NAMED_FIELDS: FieldDef[] = [
   { name: 'title', ref: 'System.Title', kind: 'text', max: 255, doc: 'title' },
   { name: 'description', ref: 'System.Description', kind: 'html', max: 10_000, doc: 'description (HTML in Azure DevOps: plain text is converted)' },

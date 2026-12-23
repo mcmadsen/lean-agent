@@ -5,18 +5,18 @@
 //   timer tick      100 ms   anything heavier is a job (bgjob.ts)
 //   desk tool call  500 ms   of the mod's own work (a tool that waits for a child process the user asked for is a "waiting tool": see WAITING_TOOLS)
 export const BUDGET = { sessionStartMs: 300, renderMs: 50, timerMs: 100, toolMs: 500 } as const
-// the specs run in CI on a loaded machine: they fail above this many times the budget in wall time (the count of file operations and processes is the exact assertion)
+// the specs run in CI on a loaded machine: they fail above this many times the budget in wall time
 export const SPEC_FACTOR = 10
 
 export const budgetOf = (event: string, tool = ''): number => (event === 'session.start' ? BUDGET.sessionStartMs : event === 'ui.render' ? BUDGET.renderMs : tool ? BUDGET.toolMs : /^timer /.test(event) ? BUDGET.timerMs : 0)
 
 // A tool of lean-agent that WAITS for what the user or a thread asked for, with the desk's event loop free (a child process runs, the mod awaits it): `lean_run` waits for a test
-// run or a CI check (4.8 s to 37 s in the field log). Its time is the work's, not a slow handler: it is neither recorded as slow nor counted for MOD-SLOW.
+// run or a CI check (4.8 s to 37 s in the field log). Its time is the work's, not a slow handler
 export const WAITING_TOOLS: readonly string[] = ['lean_run']
 
 // ---- the phase label: what the slowest step of a slow handler was
 // Every process the mod runs and every named step of the session start leaves one entry (label, start, end) in a small ring, and every file operation counts one. A handler that
-// turns out slow asks "which entry overlaps me the longest, and how many file operations ran meanwhile": one timestamp per call, nothing read, nothing written.
+// turns out slow asks "which entry overlaps me the longest, and how many file operations ran meanwhile"
 type Entry = { label: string; start: number; end: number }
 const RING = 64
 const ring: Entry[] = []
@@ -50,7 +50,7 @@ export const resetPhases = (): void => {
   stepOps.clear()
 }
 // 1.0.48: the pane's own build of the view leaves ONE label for the whole call, with its counters ("render view: 520 file ops, 1.1 s (threads: 480 ops, 0.9 s)"): the file operations and the
-// time of every named step were counted by renderhost.ts as the step ran (a counter and a timestamp, no file work), so a slow ui.render says WHICH step was slow, not only "N file ops".
+// time of every named step were counted by renderhost.ts as the step ran
 const renders: { label: string; start: number; end: number }[] = []
 export function noteRender(label: string, start: number, end = Date.now()): void {
   renders.push({ label: label.slice(0, 110), start, end })
@@ -65,7 +65,7 @@ export function phaseOf(from: number, to: number, fs0: number, fs1 = ops, event 
   if (event === 'ui.render') {
     const r = renderLabel(from, to)
     const n = fs1 - fs0
-    // the view's own label covers the build; what ran outside it (the cards, a process, another handler's file work meanwhile) is named: "render rest: 12 file ops"
+    // the view's own label covers the build; what ran outside it (the cards, a process, another handler's file work meanwhile) is named
     const rest = r ? Math.max(0, n - Number(/: (\d+) file ops/.exec(r)?.[1] ?? 0)) : n
     const own = phaseOf(from, to, fs0, fs1)
     return [r || (n >= 100 ? `render view: ${n} file ops` : ''), rest >= 20 && r ? `rest: ${rest} file ops` : '', /^process /.test(own) ? own.replace(/, \d+ file ops$/, '') : ''].filter(Boolean).join(', ').slice(0, 140)

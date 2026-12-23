@@ -164,7 +164,7 @@ export function enforce(res: Result, ctx: Context): Verdict {
     if (!cands.length) continue
     const sym = r.symbol.split(' (')[0]!
     const names = [sym, ...cands.map(c => c.split(':')[0]!)]
-    // a finding of any category that names the symbol stops the automatic one (a small copy the reviewer wrote up as a minor style finding stays minor)
+    // a finding of any category that names the symbol stops the automatic one
     if (!findings.some(f => mention(f, names))) add({ severity: 'major', category: 'duplication', path: ctx.prep.symbols.find(s => s.name === sym)?.path ?? sym, line: 0, text: `${sym} duplicates existing code: ${cands.join(', ').slice(0, 200)}`, fix: `reuse the existing code instead${r.why ? `: ${r.why}` : ''}` })
   }
   const reasons: string[] = []

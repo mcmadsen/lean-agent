@@ -29,7 +29,7 @@ export async function readLeanThreadCfg(h: Host, home: string): Promise<LeanThre
   return leanThreadCfg(await readJson<any>(h, `${leanDir(home)}/config.json`, {}))
 }
 
-// the clause the start / restart reply carries after "mcp: … · plugins: …": the lean defaults in force, and the config keys that change them
+// the clause the start / restart reply carries after "mcp: … · plugins: …"
 export function leanNote(c: LeanThreadCfg): string {
   const plugins = c.plugins === 'all' ? 'all plugins' : `lean-agent${c.plugins.length ? ` + ${c.plugins.join(', ')}` : ' only'}`
   return `lean base: plugins ${plugins}, skills ${c.skills === 'all' ? 'all listed' : "lean-agent's only"}, MCP ${c.mcp === 'all' ? 'all available' : c.mcp === 'project' ? "the project's, the rest deferred" : 'all deferred'} (config threads.plugins / skills / mcp)`

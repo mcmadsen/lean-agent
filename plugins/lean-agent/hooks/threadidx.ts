@@ -28,7 +28,7 @@ export async function liveNames(h: Host, home: string): Promise<{ name: string; 
   if (idx) return Object.keys(idx.ids).filter(n => NAME.test(n)).map(name => ({ name, kind: 'dir' }))
   const ents = await h.fs.list(threadsDir(home)).catch(() => [] as { name: string; kind: string }[])
   if (ents.length <= SMALL) return ents
-  // a big desk whose index is not built yet (the first minute after an update, or a job that could not run): the newest folders only, where the live threads are; never nothing, never every folder
+  // a big desk whose index is not built yet (the first minute after an update, or a job that could not run)
   return ents.filter(e => NAME.test(e.name)).sort((a, b) => num(b.name) - num(a.name)).slice(0, FALLBACK)
 }
 
@@ -81,7 +81,7 @@ export async function buildIndex(h: Host): Promise<{ count: number; folders: num
     if (t?.state === 'open' || t?.state === 'parked') ids[e.name] = t.state
     else if (t?.state === 'closed') closed.push(e.name)
   }
-  // a thread saved while the scan ran: look again at the live ones of the old index and the newest folders right before the write (the window is milliseconds, not the whole scan)
+  // a thread saved while the scan ran: look again at the live ones of the old index and the newest folders right before the write
   const old = await readIndex(h, home)
   const again = new Set<string>([...Object.keys(old?.ids ?? {}), ...ents.map(e => e.name).sort((a, b) => num(b) - num(a)).slice(0, 100)])
   for (const name of again) {
@@ -97,7 +97,7 @@ export async function buildIndex(h: Host): Promise<{ count: number; folders: num
   return { count: Object.keys(ids).length, folders: ents.length }
 }
 
-// the pane's list (view.ts): the live threads, the newest closed ones and any thread named in `extra` (a closed one with an unread message)
+// the pane's list (view.ts): the live threads, the newest closed ones and any thread named in `extra`
 export async function viewNames(h: Host, home: string, extra: Iterable<string> = []): Promise<{ name: string; kind: string }[]> {
   const idx = await readIndex(h, home)
   if (!idx) return liveNames(h, home)

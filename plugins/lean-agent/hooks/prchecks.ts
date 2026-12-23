@@ -1,5 +1,5 @@
 // 1.0.31: the PR best practices a script can check before a PR is created (no model, nothing sent): the repo's guidelines (prguide.ts), the size of the change, a secrets scan of
-// the diff, and whether the commit has a recorded green test run (else the PR is proposed as a draft). Each has a switch: config.json `pr.checks` (false = all off, or {guide|size|draft|secrets: false}).
+// the diff, and whether the commit has a recorded green test run (else the PR is proposed as a draft). Each has a switch
 import { homeDir, leanDir, readJson, threadsDir } from './state'
 import type { Host } from './state'
 import { checkOn } from './prvote'
@@ -75,7 +75,7 @@ const git = async (h: Host, dir: string, ...a: string[]): Promise<string | null>
   const r = await h.process.run(['git', '-C', dir, ...a], { timeoutMs: 30_000 }).catch(() => null)
   return r && r.exitCode === 0 ? r.stdout : null
 }
-// the commit and whether tracked files differ from it (unknown = dirty): taken BEFORE a run, so a build that rewrites tracked files does not mark itself dirty
+// the commit and whether tracked files differ from it (unknown = dirty)
 export async function treeState(h: Host, cwd: string): Promise<{ sha: string; dirty: boolean } | undefined> {
   if (!cwd) return undefined
   const sha = ((await git(h, cwd, 'rev-parse', 'HEAD')) ?? '').trim()
@@ -83,7 +83,7 @@ export async function treeState(h: Host, cwd: string): Promise<{ sha: string; di
   return { sha, dirty: st === null || !!st.trim() }
 }
 // called after every lean_run command: the commit it ran on (when cwd is a checkout), the exit code and the first line of the summary.
-// `before` (treeState before the run): its dirty flag holds when no commit happened during the run; after a commit (gates commit) the tree after counts
+// `before` (treeState before the run): its dirty flag holds when no commit happened during the run; after a commit
 export async function noteRun(h: Host, thread: string, cwd: string, exit: number, line: string, cmd = '', x: { before?: { sha: string; dirty: boolean }; gates?: string[] } = {}): Promise<void> {
   try {
     const sha = cwd ? ((await git(h, cwd, 'rev-parse', 'HEAD')) ?? '').trim() : ''
@@ -154,7 +154,7 @@ export async function createChecks(h: Host, a: CreateIn): Promise<CreateOut> {
     if (r.findings.length) notes.push(findingsText(r.findings))
     if (r.title !== a.title || r.body !== a.body) out = { title: r.title, body: r.body }
   }
-  // 1.0.56 (prmention.ts, config prs.checkText / prs.requiredText): the work item mentions (Azure DevOps "#<id>", GitHub the Azure Boards prefix)
+  // 1.0.56 (prmention.ts, config prs.checkText / prs.requiredText): the work item mentions
   const host = prHostOf(origin)
   if (host !== 'other') {
     const g = await gatePrText(h, a.thread, host, { title: out.title ?? a.title, body: out.body ?? a.body }, { read: a.readItem })

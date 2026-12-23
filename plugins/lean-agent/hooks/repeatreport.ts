@@ -67,7 +67,7 @@ export async function noteReport(h: Host, home: string, id: string, rep: { state
       await countReport(h, home, id, rep.ts, true, rep.text.length).catch(() => undefined)
       return `recorded, NOT sent to the desk: you still wait and nothing new was said (${repeats} similar report${repeats > 1 ? 's' : ''} since ${hhmm(run.since)}). The desk's card says "waiting${run.target ? ` for ${run.target}` : ''} since ${hhmm(run.since)} (${repeats} repeat${repeats > 1 ? 's' : ''})"; one waiting report goes through per ${WAIT_THROTTLE_MS / 60_000} minutes, and a changed state, a question, blocked, done or an error always does. Do other work or end your turn, and report when something changes.`
     }
-    // goes through: a new report, or the one waiting report of this 30 minutes (it keeps the run's start and count, so the card still says "since")
+    // goes through: a new report, or the one waiting report of this 30 minutes
     await writeJson(h, file, {
       state, norm: normText(rep.text), target: REPEATABLE.has(state) ? waitTarget(rep.text) || run?.target || '' : '',
       since: run ? run.since : rep.ts, last: rep.ts, repeats: run ? run.repeats || 0 : 0,
@@ -80,7 +80,7 @@ export async function noteReport(h: Host, home: string, id: string, rep: { state
   }
 }
 
-// the list's word for a thread whose last report was a wait, with nothing done since: "waiting for worker since 13:42 (3 repeats)", else ''
+// the list's word for a thread whose last report was a wait, with nothing done since
 export async function waitLine(h: Host, home: string, id: string): Promise<string> {
   try {
     const r = await readJson<LastReport | null>(h, lastReportFile(home, id), null)

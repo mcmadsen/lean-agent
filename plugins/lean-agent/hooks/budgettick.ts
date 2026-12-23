@@ -3,7 +3,7 @@
 //     no auto restart: parked threads are skipped by all of them); when the window is below the line again or has reset, the threads THIS tick parked are resumed
 //     (window-resume). A thread the user parked is never touched (thread.json windowParked marks ours). One notice each way.
 //   softCheckpointTick: a thread over its soft checkpoint size (threads.softCheckpointTokens, default 80k; the per-thread limit moves it) whose session is idle with work left
-//     is checkpointed and restarted by script (the automatic restart path: fresh session, handover, snapshot) once per session; a working thread was told by its own warn line.
+//     is checkpointed and restarted by script (the automatic restart path: fresh session, handover, snapshot) once per session
 import { homeDir, leanDir, readJson, readJsonl, threadsDir, writeJson } from './state'
 import { dayOf } from './ledger'
 import { cfgNum } from './budgetcfg'
@@ -81,7 +81,7 @@ export async function softBudgetTick(h: Host, deps: TickDeps): Promise<string[]>
       if (rec.hardTokens !== undefined && rec.hardTokens !== hard) { delete rec.hard; delete rec.hardTokens } // the cap was changed or removed: the refusal ends, a new cap is announced again
       if ((rec as { hardUsd?: number }).hardUsd !== undefined) { delete rec.hard; delete (rec as { hardUsd?: number }).hardUsd } // a USD cap of 1.0.33: no longer enforced
       let changed = have?.budget !== rec.budget || have?.hardTokens !== rec.hardTokens || (have as { hardUsd?: number } | null)?.hardUsd !== undefined
-      // the hard cap (threads.hardTokens, none by default): the only level that stops a thread: told to report and stop, new Agent calls refused (guard.ts reads budget.json)
+      // the hard cap (threads.hardTokens, none by default): the only level that stops a thread
       if (hard !== null && spent >= hard && !rec.hard) {
         rec.hard = now
         rec.hardTokens = hard

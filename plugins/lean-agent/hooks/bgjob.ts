@@ -10,7 +10,7 @@ import type { Host } from './state'
 import { dropNodePick, pickNode } from './nodepick'
 import { failedReport, queueReport } from './prreport'
 
-export const JOB_NAMES: Record<string, string> = { worktrees: 'worktree analysis', prune: 'worktree prune', cleanscan: 'cleanup scan', cleanrun: 'cleanup (your answer)', cleanup: 'cleanup', selftest: 'selftest', export: 'feedback export', check: 'doctor check', fix: 'doctor fix', budget: 'usage summary', prcheck: 'PR check' }
+export const JOB_NAMES: Record<string, string> = { worktrees: 'worktree analysis', prune: 'worktree prune', cleanscan: 'cleanup scan', cleanrun: 'cleanup (your answer)', cleanup: 'cleanup', selftest: 'selftest', export: 'feedback export', check: 'doctor check', fix: 'doctor fix', budget: 'usage summary', prcheck: 'PR check', remotes: 'remote sessions list' }
 const name = (kind: string): string => JOB_NAMES[kind] ?? kind
 
 export type JobCfg = { maxMinutes: number }
@@ -90,7 +90,7 @@ const FINAL = ['done', 'error', 'interrupted']
 const quiet = (e: any): boolean => SILENT.includes(String(e.kind)) || (e.kind === 'check' && e.key === 'pane') // (the live-thread index, the pane's own check: nobody needs to hear of them)
 
 // at most: two stats; a read of at most 4 KB when the pointer or jobs/ended.json changed; for each end not told yet: its job file once (a finished one) and the told mark.
-// The ends: the pointer's when a reader judges it over (no pid, process gone), and ended.json's rows (1.0.66: two jobs run at once, and the next start replaces the pointer)
+// The ends: the pointer's when a reader judges it over (no pid, process gone), and ended.json's rows
 export async function jobTick(h: Host): Promise<{ notices: string[]; toast?: string }> {
   const home = await homeDir(h)
   const now = Number(await h.clock.now())

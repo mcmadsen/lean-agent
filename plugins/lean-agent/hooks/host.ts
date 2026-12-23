@@ -27,7 +27,7 @@ export function safeRun(run: Run, home: () => Promise<string | undefined>, exist
 }
 
 // $ is only ever spelled $.noun.event(...): the helpers get this thin host instead of $ itself
-// (1.0.43) the label of a process in the slow log's "phase": the first two words only, and only when they are plain words (an argument may be a prompt)
+// (1.0.43) the label of a process in the slow log's "phase": the first two words only, and only when they are plain words
 const word = (s: unknown): string => (typeof s === 'string' && /^[\w.-]{1,24}$/.test(s) ? s : '')
 const labelOf = (argv: readonly string[]): string => `process ${[word(argv[0]), word(argv[1])].filter(Boolean).join(' ')}`.trim()
 

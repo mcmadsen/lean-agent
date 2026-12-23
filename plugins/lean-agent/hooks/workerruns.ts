@@ -60,7 +60,7 @@ export async function readRuns(h: Host, since = 0): Promise<Run[]> {
 // ---- haiku first, measured (the why-sonnet refusal)
 export const HAIKU_MIN_OK = 5
 export const HAIKU_MIN_RATE = 0.8
-// "haiku succeeded 6 of 7 times on edit here", or '' when this project has no such record (at least 5 successful haiku runs of the job and >= 80%)
+// "haiku succeeded 6 of 7 times on edit here", or '' when this project has no such record
 export function haikuRecordText(runs: Run[], project: string, job: string): string {
   const mine = runs.filter(r => r.agent === 'worker-haiku' && r.job === job && r.project === project)
   const ok = mine.filter(r => r.ok).length

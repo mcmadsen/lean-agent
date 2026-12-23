@@ -6,7 +6,7 @@
 //
 // Quoting: every value is POSIX single-quoted (a quote becomes '\''), so a quote, $, a backtick, a backslash or a newline in a title is a literal
 // character in bash and zsh. Every flag is `--name=<quoted value>` so a value that starts with a dash is never read as an option. A JSON body is
-// built with JSON.stringify first (newlines become \n: one line), then quoted. A value that looks like a secret is never printed: no command then.
+// built with JSON.stringify first (newlines become \n: one line), then quoted. A value that looks like a secret is never printed
 import { COMMENT_TYPES, STATUS_CODES } from './deskactions'
 
 export const shq = (s: string): string => `'${s.replace(/\0/g, '').replace(/'/g, `'\\''`)}'`

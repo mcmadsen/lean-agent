@@ -9,6 +9,7 @@ export type Io = {
   jsonl(path: string): any[]
   list(path: string): string[]
   exec(args: string[], cwd?: string): string
+  write(path: string, text: string): void
   append(path: string, text: string): void
 }
 export function run(io: Io, dry: boolean): { text: string; code: number; plan?: PlanRow[] }

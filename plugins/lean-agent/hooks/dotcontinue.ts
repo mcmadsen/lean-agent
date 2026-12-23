@@ -30,7 +30,7 @@ export async function armDot(h: Host, sid: string, served: string | null): Promi
   }
 }
 
-// the user's own message: an event with no origin at all (an older engine) counts, an injected one (a relayed report, a wake, a task notice) does not
+// the user's own message: an event with no origin at all (an older engine) counts, an injected one
 const typedByUser = (e: { text?: unknown; isMeta?: unknown; origin?: { kind?: unknown } | null }, inApp: boolean): boolean =>
   typeof e.text === 'string' && e.isMeta !== true && (!e.origin || typeof e.origin.kind !== 'string' ? true : isHumanPrompt(e, inApp))
 

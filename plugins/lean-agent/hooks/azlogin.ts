@@ -60,7 +60,7 @@ export async function azWorked(h: Host): Promise<void> {
   }
 }
 
-// What a thread is shown for a refusal text: the text itself when it does not name the login, the full text the first time, then the short line (once per thread and episode)
+// What a thread is shown for a refusal text: the text itself when it does not name the login, the full text the first time, then the short line
 export async function azThread(h: Host, thread: string, text: string): Promise<string> {
   try {
     if (!azExpired(text)) return text

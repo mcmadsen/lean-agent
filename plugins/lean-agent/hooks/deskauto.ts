@@ -106,7 +106,7 @@ async function takeAutoStart(h: Host, sid: string): Promise<Started | null> {
   return rec
 }
 
-// What the handover that was served lists as open: questions, requests, approvals, grants, threads (the same lines the old desk's mod wrote)
+// What the handover that was served lists as open: questions, requests, approvals, grants, threads
 export function handoverDigest(body: string): string {
   const sec = (title: string): string[] => {
     const m = new RegExp(`\\n## ${title}[^\\n]*\\n([^]*?)(?=\\n## |\\n<!--|$)`).exec(`\n${body}`)

@@ -5,7 +5,7 @@
 //                  is no symlink, its real path is exactly <real ~/.lean-agent>/<its path> (no link anywhere in the path) and it is on the same device;
 //   quiet()        nothing in it was modified in the last max(days, 1) days (a file: its mtime; a folder: its own mtime and `find -mtime`, which also looks
 //                  at everything inside); an answer that did not come (find timed out) counts as "touched";
-//   liveCorpus()   what the OPEN, PARKED, CLOSING and unreadable threads (and the desk's handover) say: a path one of them names is protected.
+//   liveCorpus()   what the OPEN, PARKED, CLOSING and unreadable threads (and the desk's handover) say
 import { runningSessions } from './worktreeprune'
 import type { Sess } from './worktreeprune'
 import { homeDir, leanDir, readJson, realPath, threadsDir } from './state'
@@ -92,7 +92,7 @@ export async function guard(h: Host, home: string, path: string): Promise<Guarde
   const st: any = await h.fs.stat(path).catch(() => null)
   if (!st) return { ok: false, why: 'it is gone already' }
   if (st.isLink === true) return { ok: false, why: 'it is a symbolic link' }
-  // the real paths come from the file system's own answer: when it gives none, nothing can be said about links in the path (realPath() would hand the input back)
+  // the real paths come from the file system's own answer: when it gives none, nothing can be said about links in the path
   const leanReal = ((await h.fs.stat(lean, { resolve: true }).catch(() => null)) as { realPath?: string } | null)?.realPath?.replace(/(.)\/+$/, '$1')
   const real = ((await h.fs.stat(path, { resolve: true }).catch(() => null)) as { realPath?: string } | null)?.realPath?.replace(/(.)\/+$/, '$1')
   if (!leanReal || !real) return { ok: false, why: 'the file system gave no real path for it' }
@@ -127,7 +127,7 @@ export const idleDays = async (h: Host, path: string): Promise<number | null> =>
 }
 
 // ---- what a live thread names
-// incomplete: why the corpus cannot be trusted to name everything (too many thread folders, a file that exists and could not be read whole): the plan is then BLOCKED
+// incomplete: why the corpus cannot be trusted to name everything (too many thread folders, a file that exists and could not be read whole)
 export type Corpus = { text: string; live: Set<string>; closed: Map<string, number>; unknown: Set<string>; incomplete: string }
 const FILES = ['thread.json', 'notes.md', 'state.json', 'brief.md', 'scratch/notes.md']
 export const MAX_THREAD_FOLDERS = 3000
@@ -178,7 +178,7 @@ export function cwdIn(ss: Sess[], ...paths: string[]): Sess | undefined {
 }
 
 // ---- the typed order
-// "cleanup now" and its plain variants, typed by the user (recorded by the desk, never by a tool or a thread). An ORDER, not a question about what could be cleaned.
+// "cleanup now" and its plain variants, typed by the user (recorded by the desk, never by a tool or a thread)
 export function asksCleanup(text: string): boolean {
   const t = text.toLowerCase().replace(/[`'"“”‘’]/g, ' ').replace(/\s+/g, ' ').trim()
   if (/\b(don t|dont|do not|never|no need|not now|without|later|first show|just show|only show|what would)\b/.test(t)) return false

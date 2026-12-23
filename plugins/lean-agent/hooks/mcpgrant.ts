@@ -1,7 +1,7 @@
 // MCP access is opt-in per job: a worker or reader of lean-agent has no MCP tools by default (agents/*.md `tools:`), and a thread grants a
 // server for ONE job with brief lines `allow-mcp: <server>[, <server>]` (read-only tools) and, for a write tool, `allow-mcp-write: <server>`.
 // The guard records the lines like allow-cmd (guard.ts parseGrants) and answers here for every MCP tool call of a lean-agent subagent.
-// `reader-mcp` (agents/reader-mcp.md) is the one definition whose tool list can carry MCP tools; this guard restricts it to the granted servers.
+// `reader-mcp` (agents/reader-mcp.md) is the one definition whose tool list can carry MCP tools
 import { isOwn, nameMatches, serverOf } from './profile'
 
 export type McpGrants = { mcp?: string[]; mcpWrite?: string[] }
@@ -20,14 +20,14 @@ export function isWriteTool(tool: string): boolean {
 export const isMcpTool = (tool: unknown): tool is string => typeof tool === 'string' && tool.startsWith('mcp__')
 const granted = (list: string[] | undefined, server: string) => (list ?? []).some(x => nameMatches(x, server))
 
-// the desk's refusal of any MCP tool that is neither lean-agent's nor the app's (guard.ts deskDenial): it says WHY and what to do instead
+// the desk's refusal of any MCP tool that is neither lean-agent's nor the app's (guard.ts deskDenial)
 export const deskMcpRefusal = (tool: string) =>
   `lean-agent strict mode: ${tool} refused: the desk does not call MCP servers: start a thread; its reader-mcp worker uses allow-mcp: <server> (lean_doctor mcp shows what is visible). A claude.ai connector also needs the thread started with needs: <connector>: connectors are off in a thread that does not ask for one`
 
 // the grant the USER gave through the desk (mcpwrite.ts, signed, read by the guard per call): THIS thread, THIS server, write tools (`tools` empty = every
 // write tool of the server, else exactly those tool names), until it expires. Nothing a brief says can create one.
 export type UserMcpWrite = { server: string; tools: string[] }
-// the SAME server: the exact name (case aside). Never a prefix, a suffix, a punctuation or a connector-prefix match: a grant for one server never opens another
+// the SAME server: the exact name (case aside). Never a prefix, a suffix, a punctuation or a connector-prefix match
 export const sameServer = (a: string, b: string): boolean => !!a && a.toLowerCase() === b.toLowerCase()
 export const userWriteCovers = (u: UserMcpWrite | null | undefined, tool: string): boolean =>
   !!u && sameServer(u.server, serverOf(tool)) && isWriteTool(tool) && (u.tools.length === 0 || u.tools.some(t => toolPart(`mcp__s__${t}`) === toolPart(tool)))

@@ -3,7 +3,7 @@
 // sessions (checkpoint restart 4.3 and 6.0 s, delivery sweep 6.1 s, usage-limit resume 2.2 s) and every pane render (2.0 to 4.1 s) waited for it, or for the one listing already in flight.
 // Now a detached `sh` (one spawn that returns at once, low priority, never more than one at a time) writes { at, rows } atomically; the handlers read the file (one stat, a read only
 // when it changed) and ask for a fresh one when it is older than FRESH_MS. They never wait for it: a snapshot older than STALE_MS is "no listing" (null), which every caller already
-// reads as "do not act on a guess". A caller that ACTS on the answer right away (a stop, a restart, a resume) still asks `listAgents` (threads.ts): always fresh, never from here.
+// reads as "do not act on a guess". A caller that ACTS on the answer right away (a stop, a restart, a resume) still asks `listAgents`
 import { homeDir, leanDir } from './state'
 import type { Host } from './state'
 import { parseAgents } from './threads'
@@ -27,7 +27,7 @@ export const refreshArgv = (file: string): string[] => [
 // state: fresh = rows; stale = older than STALE_MS
 export type Snap = { rows: AgentRow[] | null; state: 'fresh' | 'stale' | 'failed' | 'none'; at: number; exit?: number }
 const memo = { key: '', at: 0, rows: null as AgentRow[] | null, exit: 0, kicked: 0, forced: false }
-// a pressed button (resetViewCache) and the specs: the next read asks for a fresh listing whatever the file's age (it still never waits for it)
+// a pressed button (resetViewCache) and the specs: the next read asks for a fresh listing whatever the file's age
 export const resetSnapshotMemo = (): void => {
   Object.assign(memo, { key: '', at: 0, rows: null, exit: 0, kicked: 0, forced: true })
 }

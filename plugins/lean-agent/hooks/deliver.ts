@@ -101,7 +101,7 @@ export const overwriteQuestion = (thread: string, name: string, label: string, b
 const OVERWRITE_WORD = /^\s*["'`“‘]?overwrite(?![\w-])/i
 // ... and not a question or a condition ("Overwrite? no, save a copy", "overwrite only if it is identical", "overwrite, but not notes.md")
 const typedWord = (t: string): boolean => OVERWRITE_WORD.test(t) && !/^\s*["'`“‘]?overwrite\s*\?/i.test(t) && !/^\s*["'`“‘]?overwrite\W*(?:only if|unless|no|not|but|except|never)(?![\w-])/i.test(t)
-// the question as the desk is told to ask it: the options one per line "- Label: description" (the typed-word hint is a separate last line, never part of a description)
+// the question as the desk is told to ask it: the options one per line "- Label: description"
 const optionLines = (q: { options: { label: string; description: string }[] }): string => q.options.map(o => `- ${o.label}: ${o.description}`).join('\n')
 const TYPED_HINT = 'You may also type "overwrite" (first word of your message).'
 const askText = (head: string, q: { question: string; options: { label: string; description: string }[] }, hint = ''): string =>
@@ -124,7 +124,7 @@ async function dropPending(h: Host, thread: string, file: string, to: string): P
 // under the user's home and not hidden or lean-agent's own state, and at most DRAFT_MAX bytes.
 export const DRAFT_MAX = 256 * 1024
 const mine = (home: string, real: string): boolean => under(real, `${leanDir(home)}/feedback-drafts`) || under(real, `${leanDir(home)}/feedback-export`)
-// the configured feedback folder, checked: { dest, folderReal, label } or a refusal text (shared by the copy of a draft and by save-draft)
+// the configured feedback folder, checked: { dest, folderReal, label } or a refusal text
 async function feedbackTarget(h: Host, home: string, to: string | undefined, what: string): Promise<{ dest: { folder: string; label: string }; folderReal: string; label: string } | { text: string }> {
   const c = await feedbackConfig(h, home)
   if (!wantsFolder(c.dest)) return { text: `feedback.destination is ${c.dest}: a feedback draft is ${what} only when it includes folder (lean_config set feedback.destination folder, and feedback.folder <path>). Nothing was ${what}` }
@@ -180,7 +180,7 @@ const dirName = (p: string): string => p.slice(0, Math.max(0, p.lastIndexOf('/')
 const DRAFT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(md|txt)$/
 export async function saveDraft(h: Host, i: { text?: string; name?: string; to?: string; root?: string }): Promise<{ ok: boolean; text: string }> {
   const home = await homeDir(h)
-  // a draft the mod saves carries the plugin version it was written against (draftnote.ts): a "Plugin version: lean-agent X" line under its title when it has none
+  // a draft the mod saves carries the plugin version it was written against (draftnote.ts)
   const inst = await installedOf(h, i.root)
   const body = typeof i.text === 'string' ? (inst && !VERSION_LINE.test(i.text) && i.text.trim() ? stampVersion(i.text, inst) : i.text) : ''
   if (!body.trim()) return { ok: false, text: 'save-draft needs text: the draft to write. Nothing was saved' }
@@ -273,7 +273,7 @@ export async function deliver(h: Host, i: DeliverIn): Promise<{ ok: boolean; tex
       const asked = pendOver.some(p => p.thread === thread && p.file === real && p.to === (i.to ?? ''))
       // (nothing pending: a long message that merely starts with "Overwrite ..." is a coding instruction, so it must be short or name the file, as before 1.0.37)
       const typed = pendOver.length === 0 || asked ? [...(await recentPrompts(h))].reverse().find(p => p.ts > usedTs && now - p.ts <= OK_TTL_MS && typedWord(p.text) && (asked || p.text.length <= 40 || p.text.includes(name))) : undefined
-      // a USER-TYPED standing rule (deliverrule.ts) for this file: the mod's own unedited delivery (its sha equals the ledger's) is replaced without the question
+      // a USER-TYPED standing rule (deliverrule.ts) for this file: the mod's own unedited delivery
       const rule = await ruleFor(h, home, thread, name, dest)
       const own = !!mine && mine.sha256 === old.sha
       const answeredOver = oAt > 0 && now - oAt <= OK_TTL_MS
@@ -353,7 +353,7 @@ export async function bindDeliverAnswers(h: Host, questions: unknown, answers: u
       if (!('folder' in dest) || !name) continue
       const canon = isOver ? overwriteQuestion(p.thread, name, dest.label, await keepBackup(h)) : deliverQuestion(p.thread, name, dest.label)
       const opts = Array.isArray(q.options) ? (q.options as { label?: unknown; description?: unknown }[]) : []
-      // 1.0.37: the LABELS decide, whatever description text the desk pasted (in the field it appended the typed-word hint to the last description and the answer was not accepted)
+      // 1.0.37: the LABELS decide, whatever description text the desk pasted
       if (text !== canon.question || q.multiSelect === true || opts.length !== canon.options.length || [...opts.map(o => o?.label)].sort().join('\n') !== [...canon.options.map(c => c.label)].sort().join('\n')) continue
       const a = given && typeof given[text] === 'string' ? (given[text] as string).trim() : ''
       const realFile = await realPath(h, norm(p.file))
